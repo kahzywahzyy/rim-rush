@@ -1151,10 +1151,10 @@ function hints(){
  let a=pad.ps?['R2','L2','□','△','Options','✕','○']:['RT','LT','X','Y',pad.name==='Xbox 360'?'Start':'Menu','A','B'];
 
  $('padhelp').hidden=!pad.active;
- let drive=pad.ps?'○':'B',face=pad.ps?'R1':'RB',swipe=pad.ps?'✕':'A';
- $('padhelp').innerHTML='<b>Streetball &nbsp; / &nbsp; '+(pad.name||'Gamepad')+'</b><br>Left stick moves. '+a[0]+' dashes. Tap '+drive+' with a direction to drive — diagonally toward the hoop for a Euro step. Tap again late in a move to cancel into the next one and chain. Hold '+a[2]+' or the right stick down, then release in green to shoot. Time every finish. Hold for a layup and release in green. Steer sideways for a scoop or dash toward the hoop to dunk. Hold '+a[3]+' in the lane to self-lob. Release either dunk in green. Jump with '+a[2]+' to rebound.<br><br><b>Post</b> &nbsp; Hold '+face+' to back down. '+drive+' with left spins, right takes a drop step. Shoot close for a hook.<br><br><b>Right-stick flicks · right hand</b><br>← Cross &nbsp; ↖ Between &nbsp; ↙ Behind &nbsp; ↓ Stepback<br>↑ In and out &nbsp; ↗ Euro &nbsp; → Hesitate<br>Mirror the directions with the left hand. Mix moves to catch a defender leaning the wrong way.<br><br><b>Defense</b> &nbsp; '+face+' to face up, '+swipe+' to swipe, '+a[2]+' to jump and swat. Chase the deflection. Right stick up or down to contest. Chase the loose ball with the left stick.<br><br>'+a[4]+' pauses. '+(pad.ps?'Create':pad.name==='Xbox 360'?'Back':'View')+' toggles print. D-pad selects, '+a[5]+' confirms, '+drive+' resumes.';
+ let drive=pad.ps?'○':'B',face=pad.ps?'R1':'RB',postBtn=pad.ps?'L1':'LB',swipe=pad.ps?'✕':'A';
+ $('padhelp').innerHTML='<b>Streetball &nbsp; / &nbsp; '+(pad.name||'Gamepad')+'</b><br>Left stick moves. '+a[0]+' dashes. Tap '+drive+' with a direction to drive — diagonally toward the hoop for a Euro step. Tap again late in a move to cancel into the next one and chain. Hold '+a[2]+' or the right stick down, then release in green to shoot. Time every finish. Hold for a layup and release in green. Steer sideways for a scoop or dash toward the hoop to dunk. Hold '+a[3]+' in the lane to self-lob. Release either dunk in green. Jump with '+a[2]+' to rebound.<br><br><b>Post</b> &nbsp; Hold '+postBtn+' to back down. '+drive+' with left spins, right takes a drop step. Shoot close for a hook.<br><br><b>Right-stick flicks · right hand</b><br>← Cross &nbsp; ↖ Between &nbsp; ↙ Behind &nbsp; ↓ Stepback<br>↑ In and out &nbsp; ↗ Euro &nbsp; → Hesitate<br>Mirror the directions with the left hand. Mix moves to catch a defender leaning the wrong way.<br><br><b>Defense</b> &nbsp; '+face+' to face up, '+swipe+' to swipe, '+a[2]+' to jump and swat. Chase the deflection. Right stick up or down to contest. Chase the loose ball with the left stick.<br><br>'+a[4]+' pauses. '+(pad.ps?'Create':pad.name==='Xbox 360'?'Back':'View')+' toggles print. D-pad selects, '+a[5]+' confirms, '+drive+' resumes.';
  if(phase==='loose')return ['LS Chase',a[0]+' Dash',a[2]+' Rebound'];
- return off===me?['LS Move',a[0]+' Turbo',face+' Post',drive+' Drive',a[3]+' Lob','RS Dribble',a[2]+' Shoot',a[4]+' Moves']:['LS Move',face+' Face up','RS Contest',swipe+' Swipe',a[2]+' Block',a[4]+' Help'];
+ return off===me?['LS Move',a[0]+' Turbo',postBtn+' Post',drive+' Drive',a[3]+' Lob','RS Dribble',a[2]+' Shoot',a[4]+' Moves']:['LS Move',face+' Face up','RS Contest',swipe+' Swipe',a[2]+' Block',a[4]+' Help'];
 }
 function scoreLabels(){
  let guest=onlineRole==='guest',tags=document.querySelectorAll('#score strong');
@@ -1241,7 +1241,7 @@ function pickController(){
  if(other&&(!cur||performance.now()-padActiveAt>1500)){padActiveAt=performance.now();return other}
  return cur||other||all.find(o=>o.a.some(n=>abs(n)>.4))||all[0]
 }
-const scanList=[['a0','Push LEFT stick right'],['a1','Push LEFT stick down'],['a2','Push RIGHT stick right'],['a3','Push RIGHT stick down'],[0,'Bottom face · ✕ / A'],[1,'Right face · ○ / B'],[2,'Left face · □ / X'],[3,'Top face · △ / Y'],[5,'Right bumper · R1 / RB'],[7,'Right trigger · R2 / RT'],[9,'Options / Start'],[6,'Left trigger · L2 / LT'],[8,'Create / View / Back'],[12,'D-pad up'],[13,'D-pad down'],[14,'D-pad left'],[15,'D-pad right']];
+const scanList=[['a0','Push LEFT stick right'],['a1','Push LEFT stick down'],['a2','Push RIGHT stick right'],['a3','Push RIGHT stick down'],[0,'Bottom face · ✕ / A'],[1,'Right face · ○ / B'],[2,'Left face · □ / X'],[3,'Top face · △ / Y'],[4,'Left bumper · L1 / LB'],[5,'Right bumper · R1 / RB'],[7,'Right trigger · R2 / RT'],[9,'Options / Start'],[6,'Left trigger · L2 / LT'],[8,'Create / View / Back'],[12,'D-pad up'],[13,'D-pad down'],[14,'D-pad left'],[15,'D-pad right']];
 function mappingStep(o,skip=false){
  const s=padScan,g=o.g;
  if(!s)return;
@@ -1531,7 +1531,7 @@ function postStep(dt){
    ai.usedPost=true;
    ai.wantPost=Math.random()<.62;
  }
- const trigger=run?ai.wantPost:p===cpu?remoteInput.post:down('KeyC')||pad.buttons[5];
+ const trigger=run?ai.wantPost:p===cpu?remoteInput.post:down('KeyC')||pad.buttons[4];
  const active=live&&trigger&&!st.wait;
  if(!active){
    if(posting){if(run)ai.wantPost=false;posting=false}
@@ -3067,7 +3067,7 @@ function guestDraw(dt){
 function guestInput(action=''){
  if(onlineRole!=='guest'||paused)return;
  let shift=down('ShiftLeft')||down('ShiftRight');
- transmit({type:'input',action,x:+down('KeyD')-down('KeyA')+pad.x,z:+down('KeyS')-down('KeyW')+pad.z,turbo:shift||pad.turbo,lock:shift||pad.lock,post:down('KeyC')||!!pad.buttons[5],hands:down('KeyE')||!!pad.up,id:frameData?.id,mark:off.fin?.t??hold})
+ transmit({type:'input',action,x:+down('KeyD')-down('KeyA')+pad.x,z:+down('KeyS')-down('KeyW')+pad.z,turbo:shift||pad.turbo,lock:shift||pad.lock,post:down('KeyC')||!!pad.buttons[4],hands:down('KeyE')||!!pad.up,id:frameData?.id,mark:off.fin?.t??hold})
 }
 function receiveNet(m){
  if(!m||!onlineRole)return;
