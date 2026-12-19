@@ -1154,7 +1154,7 @@ function hints(){
  let drive=pad.ps?'○':'B',face=pad.ps?'R1':'RB',postBtn=pad.ps?'L1':'LB',swipe=pad.ps?'✕':'A';
  $('padhelp').innerHTML='<b>Streetball &nbsp; / &nbsp; '+(pad.name||'Gamepad')+'</b><br>Left stick moves. '+a[0]+' dashes. Tap '+drive+' with a direction to drive — diagonally toward the hoop for a Euro step. Tap again late in a move to cancel into the next one and chain. Hold '+a[2]+' or the right stick down, then release in green to shoot. Time every finish. Hold for a layup and release in green. Steer sideways for a scoop or dash toward the hoop to dunk. Hold '+a[3]+' in the lane to self-lob. Release either dunk in green; let go outside the green before the catch to cancel -- animation stops, ball stays live off the glass, no catch. Jump with '+a[2]+' to rebound.<br><br><b>Post</b> &nbsp; Hold '+postBtn+' to back down. '+drive+' with left spins, right takes a drop step. Shoot close for a hook.<br><br><b>Right-stick flicks · right hand</b><br>← Cross &nbsp; ↖ Between &nbsp; ↙ Behind &nbsp; ↓ Stepback<br>↑ In and out &nbsp; ↗ Euro &nbsp; → Hesitate<br>Mirror the directions with the left hand. Mix moves to catch a defender leaning the wrong way.<br><br><b>Defense</b> &nbsp; '+face+' to face up, '+swipe+' to swipe, '+a[2]+' to jump and swat. Chase the deflection. Right stick up or down to contest. Chase the loose ball with the left stick.<br><br>'+a[4]+' pauses. '+(pad.ps?'Create':pad.name==='Xbox 360'?'Back':'View')+' toggles print. D-pad selects, '+a[5]+' confirms, '+drive+' resumes.';
  if(phase==='loose')return ['LS Chase',a[0]+' Dash',a[2]+' Rebound'];
- return off===me?['LS Move',a[0]+' Turbo',postBtn+' Post',drive+' Drive',a[3]+' Lob','RS Dribble',a[2]+' Shoot',a[4]+' Moves']:['LS Move',face+' Face up','RS Contest',swipe+' Swipe',a[2]+' Block',a[4]+' Help'];
+ return off===me?['LS Move',a[0]+' Turbo',postBtn+' Post',drive+' Drive',a[3]+' Lob',a[0]+'+LS↑ Stand dunk','RS Dribble',a[2]+' Shoot',a[4]+' Moves']:['LS Move',face+' Face up','RS Contest',swipe+' Swipe',a[2]+' Block',a[4]+' Help'];
 }
 function scoreLabels(){
  let guest=onlineRole==='guest',tags=document.querySelectorAll('#score strong');
@@ -1345,6 +1345,8 @@ function pollPadInner(dt){
    
    if(phase==='loose'&&press(2))rebound(me);
    if(phase==='live'&&off===me&&press(3))startLob(me);
+   if(phase==='live'&&off===me&&pad.turbo&&lz<-.62&&range(me)<=1.35&&hypot(me.vx,me.vz)<1.7&&!pad.standLatch){pad.standLatch=true;startStandingDunk(me)}
+   if(!(pad.turbo&&lz<-.62))pad.standLatch=false;
    if(phase==='finish'&&off===me&&(prevB[2]&&!b[2]||prevB[3]&&!b[3]||pad.dunkStick&&ry<.42))releaseFinish(me);
    if(phase!=='finish'||ry<.42)pad.dunkStick=false;
    if(off===me&&(phase==='live'||phase==='gather')){
@@ -1701,10 +1703,19 @@ function rimDrive(p){
  return boost&&approach>1.28&&r<3.18&&p.z>-.28
 }
 
+const RESTRICTED=1.35; // restricted arc under the hoop
 function startLob(p){if(onlineRole==='guest'){guestInput('KeyL');return}
  if(p!==off||phase!=='live'||clearNeeded||p.jump||p.stun||carry)return;
- if(range(p)<1.6||range(p)>5.25||p.z<.55){flash('LOB FROM THE LANE',.65);return}
- postReset();ruleReset();startFinish(false,true);sound('shoot')
+ if(range(p)>5.25||range(p)>=1.6&&p.z<.55){flash('LOB FROM THE LANE',.65);return}
+ postReset();ruleReset();
+ // In/near the restricted arc: standing lob -- two hands float it up soft
+ // off the glass, then throw it in. Further out: the running self lob.
+ startFinish(false,true,false,range(p)<1.6);sound('shoot')
+}
+function startStandingDunk(p){if(onlineRole==='guest'){guestInput('StandDunk');return}
+ if(p!==off||phase!=='live'||clearNeeded||p.jump||p.stun||carry||posting)return;
+ if(range(p)>RESTRICTED||hypot(p.vx,p.vz)>1.7)return; // standing, in the arc
+ postReset();ruleReset();startFinish(false,false,true);sound('shoot')
 }
 function rebound(p){if(onlineRole==='guest'){guestInput('Space');return}
  if(phase!=='loose'||p.jump||p.fin||p.stun||p.reaching)return;
@@ -1717,10 +1728,10 @@ function cancelLob(p,f){
  // Nobody catches it; both players chase it like any other loose ball.
  const pos=ball.position.clone();
  let target,rem;
- if(f.t<.14){target=V(f.hand*.27,3.55,-.27);rem=max(.12,(.14-f.t)/1.14)}
+ if(f.t<(f.glassT??.14)){target=V(f.hand*.27,3.55,-.27);rem=max(.12,((f.glassT??.14)-f.t)/1.14)}
  else{const keep=f.t;f.t=.51;target=finPath(p,f,1.6);f.t=keep;rem=max(.09,(.51-f.t)/1.14)}
  const v=target.sub(pos).divideScalar(rem);v.y+=.5*12.8*rem;
- if(f.t>=.14){v.x+=f.hand*.8;v.z+=1.6} // already off the glass: carry out past the rim instead of settling on it
+ if(f.t>=(f.glassT??.14)){v.x+=f.hand*.8;v.z+=1.6} // already off the glass: carry out past the rim instead of settling on it
  const dx=f.toX-p.x,dz=f.toZ-p.z,dl=hypot(dx,dz)||1;
  p.fin=null;p.follow=0;p.vx=dx/dl*1.5;p.vz=dz/dl*1.5;
  looseStart(v,'lob');flash('LOB CANCELLED',.6,'#ffb08a')
@@ -1848,8 +1859,8 @@ function boardArms(p,s,b,hint,h){
  b.lerp(goal,reach);hint.set(.87*s,-.55,.15)
 }
 
-function startFinish(posted,lob=false){
- const p=off,d=range(p),dunk=lob||!posted&&rimDrive(p),side=Math.sign(p.x)||p.side;
+function startFinish(posted,lob=false,standing=false,standLob=false){
+ const p=off,d=range(p),dunk=lob||standing||!posted&&rimDrive(p),side=Math.sign(p.x)||p.side;
  let sideInput=p===me?(+down('KeyD')-down('KeyA')+pad.x):onlineRole?(remoteInput.x||0):0;
  let scoop=!dunk&&!posted&&(abs(sideInput)>.45||abs(p.x)>1.05||p.z<0);
  let hand=abs(sideInput)>.45?Math.sign(sideInput):abs(p.x)>.5?side:p.side;
@@ -1861,12 +1872,12 @@ function startFinish(posted,lob=false){
   yaw:p.yaw,spin:Math.atan2(sin(theta-p.yaw),cos(theta-p.yaw)),start:ball.position.clone(),release:dunk?.72:posted?.63:scoop?.59:.61,
   react:.17+Math.random()*.21,contest:Math.random()<cpuLevel(.46,.72,.9),blocked:false,swat:null};
  
- f.lob=lob;f.lobDelay=lob?.4:0;f.t=-f.lobDelay;
+ f.lob=lob;f.standing=standing;f.standLob=standLob;f.twoHand=standing||standLob;f.glassT=standLob?.24:.14;f.lobDelay=standLob?.55:lob?.4:0;f.t=-f.lobDelay;
  f.center=.64*(f.release+f.lobDelay)-f.lobDelay;
  beginPressure();f.openZone=(lob?.089:dunk?.074:posted?.082:.095)*(dunk||lob?1:1-.06*cl((d-1.6)/1.5));f.zone=max(dunk||lob?.055:.046,f.openZone*(1-pressure*.62));frozenZone=f.zone;
  f.mark=p===cpu&&(typeof onlineRole==='undefined'||onlineRole!=='host')?f.center+(Math.random()-.5)*cpuLevel(.29,.185,.135):-1;
  p.vx=p.vz=0;p.move=null;phase='finish';hold=0;queued='';chainTime=0;flight=null;
- $('tip').hidden=true;$('combo').textContent=({dunk:lob?'SELF LOB':'POWER DUNK',hook:'JUMP HOOK',scoop:'SCOOP',layup:'FINGER ROLL'})[kind];
+ $('tip').hidden=true;$('combo').textContent=standing?'STANDING DUNK':standLob?'STANDING LOB':({dunk:lob?'SELF LOB':'POWER DUNK',hook:'JUMP HOOK',scoop:'SCOOP',layup:'FINGER ROLL'})[kind];
 }
 function finWeight(f){
  let u=f.t;return (f.lob?smooth((u+f.lobDelay)/.1):smooth(u/.17))*(1-smooth((u-.76)/.34))
@@ -1875,7 +1886,7 @@ function finLift(f){
  const t=f.t;
  if(t<.2)return 0;
  let rise=cl((t-.2)/.41),fall=cl((t-.61)/.43);
- return (f.kind==='dunk'?1.17:f.kind==='hook'?.57:.77)*(rise*(2-rise)-fall*fall);
+ return (f.twoHand?.94:f.kind==='dunk'?1.17:f.kind==='hook'?.57:.77)*(rise*(2-rise)-fall*fall);
 }
 function finPath(p,f,h){
  let u=f.t,s=f.hand,load=smooth(u/.21),up=smooth((u-.19)/.38);
@@ -1886,9 +1897,13 @@ function finPath(p,f,h){
   target.lerp(V(0,3.39,0),smooth((u-.51)/.151));target.y-=.387*smooth((u-.661)/.069);
   
   if(f.lob&&u<.51){
-   let glass=V(s*.27,3.68,-.27),out=u<.14,t=cl(out?(u+f.lobDelay)/(.14+f.lobDelay):(u-.14)/.37);
-   let fly=out?f.start.clone().lerp(glass,t):glass.lerp(target,t*t);
-   fly.y=out?fly.y+2.54*t*(1-t):mix(3.68,target.y,smooth(t))+.17*sin(pi*t);
+   let glass=V(s*.27,3.68,-.27),gt=f.glassT??.14,out=u<gt,t=cl(out?(u+f.lobDelay)/(gt+f.lobDelay):(u-gt)/(.51-gt));
+   let fly;
+   if(out&&f.standLob){ // two hands float it up over the head, then toss to glass
+    let hold=V(p.x*.55,2.52,p.z*.55-.12),up2=smooth(cl(t/.55)),toss=smooth(cl((t-.45)/.55));
+    fly=f.start.clone().lerp(hold,up2).lerp(glass,toss);fly.y+=.55*sin(pi*toss)
+   }else{fly=out?f.start.clone().lerp(glass,t):glass.lerp(target,t*t);
+    fly.y=out?fly.y+2.54*t*(1-t):mix(3.68,target.y,smooth(t))+.17*sin(pi*t)}
    return fly
   }
   return f.start.clone().lerp(target,load);
@@ -1913,14 +1928,15 @@ function finArm(p,s,b,hint,h){
   b.lerp(local,w);hint.set(s*.84,-.8,.44);
  }else{
   let support=local.clone().add(V(s*.14,-.04,.064));
-  support.lerp(V(s*.72,h+.31,.1),smooth((f.t-.18)/.24));b.lerp(support,w)
+  if(!(f.twoHand&&f.t<.62))support.lerp(V(s*.72,h+.31,.1),smooth((f.t-.18)/.24));
+  b.lerp(support,w)
  }
 }
 function finFoot(p,s,a,b,k){
  const f=p.fin;if(!f)return;
  
  let lift=finLift(f),w=cl(lift/.76),drive=s===f.hand;
- if(f.lob&&f.t<.22){
+ if(f.lob&&!f.standLob&&f.t<.22){
   const progress=cl((f.t+f.lobDelay)/(.22+f.lobDelay)),stride=s* sin(progress*4*pi)*sin(pi*progress);
   b.z+=stride*.42;b.y+=.22*max(0,-stride)
  }
@@ -1930,7 +1946,7 @@ function finFoot(p,s,a,b,k){
 function finStep(dt){
  const f=off.fin;f.t+=dt*1.14;let t=f.t;
  if(f.blocked||phase!=='finish'){if(t>1.11)off.fin=null;return}
- if(f.lob&&t>=.14&&t-dt<.14&&phase==="finish")sound("bounce");let stride=cl((t+f.lobDelay)/(.68+f.lobDelay)),step=stride*(2-stride);
+ if(f.lob&&t>=(f.glassT??.14)&&t-dt<(f.glassT??.14)&&phase==="finish")sound("bounce");let stride=cl((t+f.lobDelay)/(.68+f.lobDelay)),step=f.twoHand?smooth(cl(t/.6))*.85:stride*(2-stride);
  off.x=mix(f.x,f.toX,step);off.z=mix(f.z,f.toZ,step);off.yaw=f.yaw+f.spin*smooth(t/.39);
  if(def===me)human(dt);else if(onlineRole)remoteMove(dt);
  else{
@@ -2015,6 +2031,7 @@ function finishContact(){
 function shotStart(){if(onlineRole==='guest'){guestInput('Space');return}
 if(phase!=='live'||off.jump>0||clearNeeded||carry)return;
 let posted=posting;postReset();if(off.move){off.side=off.move.t;off.move=null}
+if(range(off)<=1.35&&!posted&&hypot(off.vx,off.vz)<1.7&&(off===me?(down('ShiftLeft')||down('ShiftRight')||pad.turbo)&&(down('KeyW')||pad.z<-.6):onlineRole&&remoteInput.turbo&&remoteInput.z<-.6)){ruleReset();startFinish(false,false,true);return}
 if(range(off)<2.48||rimDrive(off)||posted&&range(off)<3.1){ruleReset();startFinish(posted);return}
 phase='gather';beginPressure();hold=0;queued='';$('tip').hidden=true;$('combo').textContent='';ai.attempt=0;ai.read=.18+Math.random()*.19;shotSide=off.side;aim=range(off)<2.12?.42:.58;
 let r=max(.4,range(off)),ax=off.x/r,az=off.z/r,ix=0,iz=0;
@@ -3067,7 +3084,7 @@ function sendFrame(){
  for(let o of objects)for(let n of [...o.position,...o.quaternion,...o.scale])transforms.push(Math.round(n*1000));
  let f=off.fin;
  rememberZone();transmit({type:'frame',id:attemptId,transforms,phase,paused,off:off.id,clock,hold,aim,zone:zone(),clearNeeded,posting,pulse,shake,elapsed,
- fin:f&&{t:f.t,release:f.release,lob:f.lob,lobDelay:f.lobDelay,kind:f.kind,mark:f.mark,center:f.center,zone:f.zone,hand:f.hand},
+ fin:f&&{t:f.t,release:f.release,lob:f.lob,lobDelay:f.lobDelay,kind:f.kind,mark:f.mark,center:f.center,zone:f.zone,hand:f.hand,standing:f.standing,standLob:f.standLob,twoHand:f.twoHand,glassT:f.glassT},
  stats:players.map(p=>[p.score,p.move?.t??p.side,p.vx,p.vz,Math.round(p.stam*100)/100]),combo:$('combo').textContent,flash:$('flash').textContent,color:$('flash').style.color,
  bar:ruleBadge.lastChild.style.transform,rule:ruleBadge.hidden?'':ruleBadge.firstChild.textContent,sounds:netSounds.splice(0)})
 }
@@ -3105,7 +3122,7 @@ function receiveNet(m){
     rememberRelease(m);
     releaseFinish(cpu);release()
    }else if(phase==='live'){
-    if(k==='Space')shotStart();else if(k==='KeyL')startLob(cpu);else if(typeof k==='string'&&Object.hasOwn(moves,k))dribbleMove(k)
+    if(k==='Space')shotStart();else if(k==='KeyL')startLob(cpu);else if(k==='StandDunk')startStandingDunk(cpu);else if(typeof k==='string'&&Object.hasOwn(moves,k))dribbleMove(k)
    }
   }else if(['live','gather','finish','air'].includes(phase)){
    if(k==='Space')jump(cpu);if(k==='KeyQ')steal(cpu)
