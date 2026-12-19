@@ -226,7 +226,7 @@ let me=player(0),cpu=player(1),players=[me,cpu];
 // Original Rim Rush soundtrack, "Last Light". No samples, network, or media files.
 ;(()=>{
   const button=document.getElementById('audio');
-  let ctx,bus,beatBus,master,noise,keys,bass,echo,enabled=true,frame=0,next=0;
+  let ctx,bus,beatBus,master,noise,keys,bass,echo,enabled=true,away=false,frame=0,next=0;
   const last=Object.create(null);
   function paint(){
     button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path d="'+(enabled?'M16 9q3 3 0 6M19 5q6 7 0 14':'M16 9l6 6m0-6-6 6')+'"/></svg>';
@@ -240,11 +240,22 @@ let me=player(0),cpu=player(1),players=[me,cpu];
       if(node.goal===value)return;
       node.goal=value;node.gain.setTargetAtTime(value,ctx.currentTime,time);
     };
-    gain(master,enabled&&!document.hidden?.85:0);
+    gain(master,enabled&&!away&&!document.hidden?.85:0);
     gain(bus,Math.max(0,Math.min(1,prefs.sfx??.75)));
     gain(beatBus,Math.max(0,Math.min(1,prefs.music??.35))*(home?1:.38),.18);
   }
+  function silence(){
+    away=true;
+    if(!ctx||!master)return;
+    try{master.goal=0;master.gain.cancelScheduledValues(ctx.currentTime);master.gain.setValueAtTime(0,ctx.currentTime);ctx.suspend().catch(()=>{})}catch(e){}
+  }
+  function wake(){
+    if(document.hidden)return;
+    away=false;levels();
+    if(ctx&&ctx.state!=='closed')ctx.resume().catch(()=>{});
+  }
   function unlock(){
+    away=false;
     if(!enabled)return;
     try{
       if(!ctx){
@@ -271,7 +282,7 @@ let me=player(0),cpu=player(1),players=[me,cpu];
         keys=wave([0,1,.25,.12,.026,.09,.008,.018]);bass=wave([0,1,.56,.205,.073,.044,.015]);
         levels();next=ctx.currentTime+.055;setInterval(schedule,85);
       }
-      if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+      if(ctx.state!=='closed')ctx.resume().catch(()=>{});levels();
     }catch(e){enabled=false;paint()}
   }
   // Generate a pitched partial or a filtered patch of noise with natural decay.
@@ -432,7 +443,13 @@ let me=player(0),cpu=player(1),players=[me,cpu];
     if(e.code==='KeyM'&&!e.target.matches?.('input')){e.preventDefault();toggle()}else unlock();
   },true);
   window.addEventListener('pointerdown',unlock,true);
-  document.addEventListener('visibilitychange',levels);
+  document.addEventListener('visibilitychange',()=>document.hidden?silence():wake());
+  window.addEventListener('blur',silence);
+  window.addEventListener('focus',wake);
+  window.addEventListener('pagehide',silence);
+  window.addEventListener('pageshow',wake);
+  document.addEventListener('freeze',silence);
+  document.addEventListener('resume',wake);
   button.addEventListener('click',toggle);
   paint();
 })();
