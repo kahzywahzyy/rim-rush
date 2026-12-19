@@ -77,7 +77,7 @@ body:has(#rrLobby:not([hidden])) :is(#brand,#score,#tools,#strip,#meter,#flash,#
  .pips i{width:23px;height:7px;border-radius:3px;background:#ffffff26;overflow:hidden;display:block;transform:skewX(-14deg)}
  .pips b{display:block;height:100%;width:100%;background:var(--blue)}
  @media(max-width:690px){#stam{top:calc(3% + 50px);gap:11px;padding:5px 9px}.pips i{width:17px}}
- </style>
+ #rr.locker .rrChip{width:1.29em;height:1.29em}#rr.locker .rrRow{height:2.94em}#rr.locker .rrBody{width:min(23em,92vw)}#rr.locker .rrRow>div{gap:.28em}</style>
 <div id="brand"><svg viewBox="0 0 48 48" stroke="currentColor" stroke-width="3.2" fill="none"><circle cx="24" cy="24" r="21" fill="#ff743b"/><path d="M10 8Q31 20 38 40M6 36Q22 16 42 12M3 19Q19 25 18 44M23 3Q27 24 45 27"/></svg><div>RIM RUSH<small>SUNSET PARK</small></div></div>
 <div id="score"><strong style="color:var(--blue)">YOU</strong><b id="your">0</b><div id="clock"><span id="time">12</span><small>TO 21</small></div><b id="their">0</b><strong style="color:var(--red)">CPU</strong></div>
 <div id="stam" aria-label="Reach-in stamina"><div class="stamRow"><span>YOU</span><div class="pips" id="stamMe"><i><b></b></i><i><b></b></i><i><b></b></i></div></div><div class="stamRow"><span>CPU</span><div class="pips" id="stamCpu"><i><b></b></i><i><b></b></i><i><b></b></i></div></div></div><div id="tools"><button id="print" title="Halftone shading (H)" aria-label="Halftone shading" aria-pressed="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="1.1"/><circle cx="12" cy="5" r="1.32"/><circle cx="19" cy="5" r="1.54"/><circle cx="5" cy="12" r="1.7600000000000002"/><circle cx="12" cy="12" r="1.98"/><circle cx="19" cy="12" r="2.2"/><circle cx="5" cy="19" r="2.42"/><circle cx="12" cy="19" r="2.64"/><circle cx="19" cy="19" r="2.8600000000000003"/></svg></button><button id="audio" aria-label="Toggle sound" title="Sound (M)"></button><button id="help" title="How to play">?</button><button id="pause" title="Pause (Esc)" aria-label="Pause">Ⅱ</button></div>
@@ -201,6 +201,254 @@ function shadow(w,h){let m=plane(scene,shadowMat,0,.012,0,w,h);m.rotation.x=-pi/
 const ball=group(scene),bs=shadow(.54,.38);mesh(ball,new T.SphereGeometry(.152,20,14),0xff6813);
 for(let i=0;i<2;i++)mesh(ball,new T.TorusGeometry(.152,.005,5,38),0x281727).rotation.y=i*pi/2;
 for(let s of [-1,1]){let pts=[];for(let i=0;i<48;i++){let a=i*pi/24,b=s*(.23+.5*sin(a)**2);pts.push(V(.152*cos(a)*cos(b),.152*sin(b),.152*sin(a)*cos(b)))}mesh(ball,new T.TubeGeometry(new T.CatmullRomCurve3(pts,true),48,.005,5,true),0x281727)}
+const shoeNames=['Club 89','Jet Low','Orbit','Air Shift'],swatches=[0xfff6de,0x172238,0xca3038,0x13cec5,0xff7733,0xb6f550,0x8659e9,0x643635];
+const shoeCache=new Map();
+function makeKicks(model,upper,trim,sole){
+ const key=[model,upper,trim,sole].join();
+ if(shoeCache.has(key))return shoeCache.get(key);
+ const high=model===0,jet=model===1,orbital=model===2;
+ const A=swatches[upper],B=swatches[trim],C=swatches[sole],D=0x12182b,E=0xfff9e7;
+ const pos=[],cols=[],colors=new Map();
+ function face(c,...pts){
+  if(!colors.has(c))colors.set(c,new T.Color(c));
+  let col=colors.get(c);
+  for(let i=2;i<pts.length;i++)for(let a of [pts[0],pts[i-1],pts[i]]){pos.push(...a);cols.push(col.r,col.g,col.b)}
+ }
+ function bridge(a,b,c,closed=true){
+  for(let i=0;i<a.length-(closed?0:1);i++){let j=(i+1)%a.length;face(c,a[i],a[j],b[j],b[i])}
+ }
+ function pipe(c,a,b,r,n=6){
+  let axis=V(...b).sub(V(...a)).normalize(),u=axis.clone().cross(abs(axis.y)>.9?V(1,0,0):V(0,1,0)).normalize(),v=axis.clone().cross(u);
+  const ring=p=>Array.from({length:n},(_,i)=>V(...p).addScaledVector(u,r*cos(2*pi*i/n)).addScaledVector(v,r*sin(2*pi*i/n)).toArray());
+  let x=ring(a),y=ring(b);bridge(x,y,c);face(c,...x);face(c,...y)
+ }
+ function line(c,r,...points){for(let i=1;i<points.length;i++)pipe(c,points[i-1],points[i],r)}
+if(model===3){
+ const R=trim===2?0xc61932:B,W=sole===0?0xfffbf1:C,G=upper===0?0xc5c2bf:A,U=upper===0?0xf5f5f2:A,N=0x181925;
+ // Sections from heel to toe. The two edges of the red overlay are independent.
+ const z=[126,122,115,101,85,64,43,19,-5,-25,-39,-54,-70,-83,-94,-103,-116,-131,-149,-175,-201,-214,-223,-225];
+ const w=[6,35,54,65,70,71,71,70,69,69,70,73,77,80,83,85,86,86,85,82,70,55,31,5];
+ const base=[14,8,3,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,3,7,11,17,24];
+ const soleH=[45,45,49,53,53,53,52,50,47,44,41,39,36,33,31,30,29,28,28,28,29,30,33,36];
+ const red=[70,75,78,79,79,77,74,70,66,62,60,64,69,73,72,52,50,61,62,63,64,67,58,48];
+ const roof=[99,121,134,141,138,126,120,119,123,134,146,158,151,143,135,126,113,100,88,80,72,68,59,50];
+ function width(i,y){
+  let t=cl((y-soleH[i])/(roof[i]-soleH[i]));
+  return w[i]*(1-.095*t-.28*smooth((t-.69)/.31))*(1-.065*sin(pi*i/20)*sin(pi*t))
+ }
+ for(let sign of [-1,1]){
+  let last;
+  for(let i=0;i<z.length;i++){
+   const a=base[i],h=soleH[i],r=red[i],t=roof[i],x=w[i],P=(X,y)=>[X*sign,y,z[i]];
+   let rows=[P(0,a),P(x*.895,a),P(x*.975,a+4),P(x,a+9),P(x*1.02,h-5),P(x,h),P(x*1.012,h+2),P(width(i,r-3)+2,r-3),P(width(i,r)+2,r),P(width(i,r),r)];
+   for(let j=1;j<=8;j++){let y=mix(r,t,j/8);rows.push(P(width(i,y),y))}
+   rows.push(P(0,t+1.3));
+   const outsole=i>18?R:i>=9&&i<14?W:N;
+   if(last)for(let j=1;j<rows.length;j++){
+    let col=j<3?outsole:j<6?W:j<=9?R:i>16?U:i<9&&j>15?U:G;
+    face(col,last[j-1],last[j],rows[j],rows[j-1])
+   }
+   if(i===0||i===z.length-1)for(let j=1;j<rows.length;j++)face(j<6?W:j<=9?R:U,rows[j-1],rows[j],P(0,rows[j][1]),P(0,rows[j-1][1]));
+   last=rows
+  }
+  function pt(Z,y,o=2){
+   let i=0;while(i<z.length-2&&Z<z[i+1])i++;
+   let f=cl((z[i]-Z)/(z[i]-z[i+1]));
+   return [sign*((o>=5?max(70,mix(width(i,y),width(i+1,y),f)):mix(width(i,y),width(i+1,y),f))+o),y,Z]
+  }
+  function stripe(color,pts,o=2){
+   let old;
+   for(let [Z,low,hi] of pts){
+    let now=Array.from({length:6},(_,j)=>pt(Z,mix(low,hi,j/5),o));
+    if(old)bridge(old,now,color,false);old=now
+   }
+  }
+  stripe(U,[[78,103,104],[51,92,112],[27,86,106],[1,77,108],[-19,67,114],[-37,61,112],[-49,63,92],[-66,69,85],[-80,73,85],[-63-33,73,74]],1.3);
+  stripe(G,[[75,103,104],[45,94,106],[18,86,104],[-6,79,109],[-23,70,119],[-36,66,122],[-46,78,117],[-56,84,112],[-65,89,97]],2.6);
+  // Sunset Park: a split sun above two court lines.
+  let sunDisc=[];
+  for(let i=0;i<=32;i++){
+    let angle=pi*i/32, t=cos(angle);
+    sunDisc.push([7+33*t,91,91+21*sin(angle)])
+  }
+  stripe(R,sunDisc,5);
+  stripe(R,[[47,84,84],[42,84,88],[21,84,88],[1,84,88],[-27,84,88],[-33,88,88]],5);
+  stripe(R,[[31,77,77],[26,77,81],[8,77,81],[-14,77,81],[-18,81,81]],5);
+  line(G,1.54,...Array.from({length:9},(_,i)=>pt(7+7*sin(pi*i/8),91+2.6*i,5.7)));
+  line(G,1.42,...Array.from({length:13},(_,i)=>pt(36-4.83*i,102-5*sin(pi*i/12),5.85)));
+  for(let i=2;i<21;i++){
+   let a=pt(z[i],red[i]-2,2.55),b=pt(z[i+1],red[i+1]-2,2.55);
+   pipe(trim===2?0x9a1528:R,a,b,.59,4)
+  }
+  for(let j=0;j<3;j++){
+   let x=-62-7*j;
+   stripe(E,[[x,45,45],[x-2,45,53],[x-6,45,53],[x-8,53,53]],4)
+  }
+  // Cushion window, raised rim and three inset pillars.
+  let capsule=(r,o)=>Array.from({length:24},(_,k)=>{
+   let theta=(k<12?k:k-1)*pi/11;
+   let Z=39+(k<12?27:-27)+r*sin(theta);
+   return [sign*(73+o),24+Z*.024+r*cos(theta),Z]
+  });
+  bridge(capsule(9.5,1.8),capsule(8,2.6),0xccc7c4);
+  bridge(capsule(8,2.6),capsule(6.9,.85),0x777882);
+  face(0x555867,...capsule(6.9,.85));
+  for(let a of [15,39,63])pipe(0xe2dac2,[sign*74,19+a*.024,a],[sign*74,29+a*.024,a],4.5,8);
+  line(0xfffbf1,.58,[sign*77,28,11],[sign*77,29,68]);
+  for(let i=3;i<22;i++)pipe(i>18?R:N,[sign*w[i]*.90,base[i]+1,z[i]],[sign*w[i]*.979,base[i]+4,z[i]],.95,4);
+  for(let i=16;i<21;i++)for(let j=1;j<6;j++){
+   let f=j/6,y=mix(roof[i],roof[i+1],f)+1.22;
+   let Z=mix(z[i],z[i+1],f);
+   pipe(0xdad9d5,[0,y,Z],[sign*mix(w[i],w[i+1],f)*.56,y-1.05,Z],.39,4)
+  }
+ }
+ const loop=(x,r,y)=>Array.from({length:24},(_,j)=>{let a=j*pi/12;return [x*cos(a),y+18*sin(a)**2-5*sin(a),28+r*sin(a)]});
+ bridge(loop(69,84,100),loop(67,81,119),U);
+ bridge(loop(67,81,119),loop(62,77,124),E);
+ bridge(loop(62,77,124),loop(53,69,122),U);
+ bridge(loop(53,69,122),loop(52,67,110),0x989697);face(0x474249,...loop(52,67,110));
+ const zz=[-155,-143,-129,-117,-103,-90,-78,-67,-57,-48],yy=[89,99,112,123,136,147,154,164,174,174];
+ for(let i=0;i<9;i++){
+  let f=(j,x)=>[x,yy[j],zz[j]];
+  face(U,f(i,-38),f(i,38),f(i+1,38),f(i+1,-38));
+  for(let d of [-1,1]){
+   if(i>=7)continue;
+   let a=f(i,d*36),b=f(i+1,-d*36);
+   pipe(G,a,f(i+1,d*36),7);
+   pipe(i===6?R:0x999791,a,[a[0],a[1]+3,a[2]-2],i===6?8:4.7);
+   a[1]+=4;b[1]+=4;a[2]-=5;b[2]-=5;
+   line(E,3.68,a,[0,(a[1]+b[1])/2+5,(a[2]+b[2])/2-4*d],b)
+  }
+ }
+ for(let i=-1;i<=1;i++)pipe(R,[-10,172+i*2,-61],[10,172+i*2,-61],.86);
+}else{
+
+ const z=[-225,-220,-204,-178,-146,-113,-81,-49,-18,12,43,77,104,119,125],
+ w=[7,36,64,82,88,87,81,74,71,72,77,78,69,46,9],
+ bottom=[29,24,14,5,1,0,1,4,9,6,1,0,1,5,10],
+ height=high?[59,78,91,100,105,113,131,154,181,194,210,217,210,198,178]:jet?[54,67,81,89,94,100,113,125,145,149,133,143,154,146,129]:[68,79,91,101,110,118,132,150,167,175,166,175,188,177,155];
+ const mid=z.map((a,i)=>[48,46,41,37,37,38,39,42,48,50,51,53,56,58,59][i]+(orbital?9:jet?-5:0));
+ function edge(i,y,scale=1){return [w[i]*scale,y,z[i]]}
+ function section(i){
+  const m=mid[i],h=height[i],b=bottom[i],extra=orbital?1.1:1;
+  return [edge(i,b,.9*extra),edge(i,b+6,extra),edge(i,b+13,extra),edge(i,m-6,extra*1.02),edge(i,m,1),edge(i,m+6,.956),edge(i,m+(h-m)*.4,.97),edge(i,m+(h-m)*.77,.84),edge(i,h-.5,.53),edge(i,h,0)]
+ }
+ let slices=z.map((_,i)=>section(i));
+ for(let sign of [-1,1]){
+  const flip=p=>[p[0]*sign,p[1],p[2]];
+  for(let i=0;i<z.length-1;i++){
+   let a=slices[i],b=slices[i+1];
+   let tones=[D,high?B:D,C,C,jet?B:D,i<3||i>=10?B:A,i<3||i>11?B:A,A,A];
+   for(let j=0;j<9;j++)face(tones[j],...[a[j],b[j],b[j+1],a[j+1]].map(flip));
+  }
+  for(let i of [0,z.length-1])for(let j=0;j<9;j++){const a=slices[i][j],b=slices[i][j+1];face([D,D,C,C,D,B,B,A,A][j],flip(a),flip(b),[0,b[1],b[2]],[0,a[1],a[2]])}
+  function panel(c,points,offset=2){
+   function side(i,y){
+    let a=slices[i],j=1;while(j<9&&a[j][1]<y)j++;
+    return mix(a[j-1][0],a[j][0],cl((y-a[j-1][1])/max(.01,a[j][1]-a[j-1][1])))
+   }
+   const lines=[];
+   for(let [i,y] of points){if(lines.at(-1)?.i!==i)lines.push({i,lo:y,hi:y});else{let a=lines.at(-1);a.lo=min(y,a.lo);a.hi=max(y,a.hi)}}
+   let last;
+   for(let {i,lo,hi} of lines){
+    let curve=Array.from({length:10},(_,k)=>{let y=mix(lo,hi,k/9);return flip([side(i,y)+offset,y,z[i]])});
+    if(last)bridge(last,curve,c,false);
+    last=curve
+   }
+  }
+  if(high){
+   panel(B,[[4,48],[5,72],[5,45],[6,105],[6,49],[7,89],[7,67]],4);
+   panel(B,[[8,57],[9,97],[9,57],[10,146],[10,58],[11,155],[11,59],[12,141],[12,60],[13,145]],3);
+   panel(D,[[7,154],[7,128],[8,179],[8,151],[9,192],[9,162],[10,206],[10,170],[11,211],[11,175],[12,202],[12,171],[13,190],[13,156]],5);
+   panel(B,[[8,145],[8,127],[9,157],[9,132],[10,165],[10,137],[11,169],[11,144],[12,165],[12,142],[13,155],[13,137]],6);
+  }else if(jet){
+   panel(B,[[3,41],[4,45],[4,38],[5,53],[5,40],[6,64],[6,43],[7,82],[7,48],[8,106],[8,56],[9,119],[9,75],[10,113],[10,96]],4);
+   for(let i=5;i<=9;i++)line(D,2.6,flip([w[i]*.98+3,mid[i]+10,z[i]]),flip([w[i+1]*.88, height[i+1]-18,z[i+1]]));
+   panel(B,[[9,59],[10,69],[10,55],[11,87],[11,56],[12,103],[12,58],[13,117],[13,69],[14,106]],6)
+  }else{
+   panel(B,[[1,41],[2,62],[2,31],[3,72],[3,24],[4,68],[4,26],[5,55],[5,35],[6,62],[6,31],[7,92],[7,37],[8,113],[8,44],[9,97],[9,35],[10,82],[10,26],[11,101],[11,28],[12,129],[12,34],[13,135],[13,43],[14,120]],7);
+   for(let i of [5,7,9])line(C,5.2,flip([w[i]*1.06,mid[i],z[i]]),flip([w[i]*.98+5,height[i]-32,z[i]]),flip([w[i]*.55,height[i],z[i]]));
+  }
+  for(let i=1;i<14;i++){
+   let x=w[i]*(orbital?1.115:1.02);
+   if(i>2&&i<12)pipe(D,flip([x,bottom[i]+5,z[i]]),flip([x,bottom[i]+11,z[i]]),1.35,4);
+   if(high&&i>1&&i<13)for(let t of [.1,.55]){
+    let pt=u=>flip([mix(w[i],w[i+1],u)*1.021,mix(mid[i],mid[i+1],u)-8,mix(z[i],z[i+1],u)]);
+    pipe(0xb29c84,pt(t),pt(t+.3),.82,4)
+   }
+  }
+ }
+ for(let i=0;i<14;i++)face(D,edge(i,bottom[i],-.9),edge(i,bottom[i],.9),edge(i+1,bottom[i+1],.9),edge(i+1,bottom[i+1],-.9));
+ for(let i=3;i<=5;i++)for(let x of [-30,-15,0,15,30])pipe(D,[x,height[i]-1,z[i]],[x,height[i]+.25,z[i]],2,5);
+ const cuff=high?228:jet?161:190;
+ const ring=(x,r,y)=>Array.from({length:16},(_,i)=>[x*cos(i*pi/8),y+(high?9:5)*sin(i*pi/8),(high?21:jet?29:25)+r*sin(i*pi/8)]);
+ bridge(ring(81,91,cuff-45),ring(81,89,cuff-5),high?D:A);
+ bridge(ring(81,89,cuff-5),ring(73,82,cuff+2),B);
+ bridge(ring(73,82,cuff+2),ring(66,74,cuff),D);
+ face(D,...ring(66,74,cuff));
+ let tongue=high?235:jet?170:202;
+ const laceZ=[-139,-119,-100,-83,-70,-62,-59],laceY=[height[5]+2,height[6]+1,height[7]-2,height[8]-6,height[9]+2,tongue-14,tongue];
+ for(let i=0;i<6;i++){
+  const P=(n,x)=>[x,laceY[n],laceZ[n]];
+  face(i===5?B:high?E:A,P(i,-41),P(i,41),P(i+1,41),P(i+1,-41));
+  if(i>=5||jet&&i===4)continue;
+  for(let d of [-1,1]){
+   pipe(D,P(i,43*d),P(i+1,43*d),6);
+   let knot=P(i,42*d);knot[1]+=3;
+   pipe(C,knot,[knot[0],knot[1]+3,knot[2]-2],5);
+   let a=P(i,41*d),b=P(i+1,-41*d);
+   a[1]+=5;b[1]+=5;a[2]-=6;b[2]-=6;
+   line(high?E:jet?B:C,3.1,a,[0,(a[1]+b[1])/2+7,(a[2]+b[2])/2-5*d],b)
+  }
+ }
+ if(!high)line(B,5,[0,cuff-44,115],[0,cuff+17,123],[0,cuff+17,105],[0,cuff-6,100]);
+}
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(cols,3));geo.computeVertexNormals();geo.scale(.001,.001,.001);
+ if(shoeCache.size>=20){let first=shoeCache.keys().next().value;let old=shoeCache.get(first);shoeCache.delete(first);old.dispose()}
+ shoeCache.set(key,geo);return geo
+}
+const kicksMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.72,flatShading:true,side:T.DoubleSide});
+function buildShoe(shoe,model,upper,trim,sole){
+ shoe.rotation.order='YXZ';shoe.userData.shape=model;let geo=makeKicks(model,upper,trim,sole);
+ if(shoe.children.length)shoe.children[0].geometry=geo;
+ else {let obj=mesh(shoe,geo,kicksMat,0,0,0);obj.castShadow=true;orb(shoe,cream,0,.13,0,.06,.06,.06,1)}
+}
+
+function articulateLeg(l,k,b){
+ let shoe=l.shoe,model=shoe.userData.shape??3;
+ const y=[.228,.161,.19,.128][model],z=[.021,.029,.025,.028][model];
+ const pivot=V(0,.116,.016);
+ // Rotate at the ankle. Keep the lowest tread on or above the hardwood.
+ shoe.position.copy(b).add(V(0,0,.016)).sub(pivot.applyQuaternion(shoe.quaternion));
+ let floor=Infinity;
+ const geo=shoe.children[0].geometry;
+ if(!geo.userData.treads){
+  let v=geo.attributes.position,points=new Map();
+  for(let i=0;i<v.count;i++){
+   let z=v.getZ(i),y=v.getY(i);
+   if(!points.has(z)||points.get(z)>y)points.set(z,y)
+  }
+  geo.userData.treads=Array.from(points)
+ }
+ for(let [toe,h] of geo.userData.treads){
+   floor=min(floor,shoe.position.y+h*cos(shoe.rotation.x)-toe*sin(shoe.rotation.x))
+ }
+ if(floor<0)shoe.position.y-=floor;
+ // Ankle anchored in the padded collar. The shank stops inside the sock.
+ const axis=V(0,1,0).applyQuaternion(shoe.quaternion);
+ const socket=V(0,y+.003,z).applyQuaternion(shoe.quaternion).add(shoe.position);
+ const ray=k.clone().sub(socket);
+ const flex=cl(ray.clone().normalize().dot(axis),-1,1);
+ const lift=.012+.048*(1-max(0,flex));
+ const anchor=socket.clone().addScaledVector(axis,lift);
+ const seam=anchor.clone().lerp(k,.40);
+ fit(l.shin,k,seam.clone().lerp(anchor,.14));
+ fit(l.sock,anchor,seam);
+ const joint=shoe.children[1];joint.scale.set(.059,.038+lift,.062);joint.position.set(0,y+.002,z);
+}
+
+
 function player(id){
 let root=group(scene),torso=group(root),head=group(torso,0,.73,0),skin=id?0xc5794a:0x86442e,jersey=id?0xf44529:0x09c8ca,trim=id?cream:0x122742,hair=id?0x32212a:0x191728;
 let shirt=cyl(torso,jersey,0,.302,0,.308,.235,.61,8);shirt.scale.z=.61;
@@ -213,8 +461,8 @@ orb(head,skin,0,.032,-.194,.033,.04,.033);box(head,0x52232a,0,-.032,-.186,.078,.
 orb(head,hair,0,.223,.017,.217,.169,.226,1);for(let i=0;i<17;i++){let a=i*2.4,r=.16*Math.sqrt(i/17);orb(head,hair,sin(a)*r,.318-r*.29+rand()*.052,cos(a)*r,.092,.088,.092)}
 cyl(head,id?0x231c2e:cream,0,.164,0,.227,.222,.075,14);
 let legs=[],arms=[];for(let s of [-1,1]){
-let shoe=group(root);box(shoe,id?cream:navy,0,.087,-.037,.181,.129,.334);box(shoe,cream,0,.036,-.046,.19,.06,.357);box(shoe,jersey,0,.102,-.12,.186,.045,.123);box(shoe,trim,0,.13,.072,.18,.086,.081);
-let thigh=cyl(root,skin,0,0,0,.104,.123,1),shorts=cyl(root,id?0xb52e29:0x163552,0,0,0,.15,.148,1),hem=cyl(root,jersey,0,0,0,.154,.154,1),shin=cyl(root,skin,0,0,0,.09,.068,1),sock=cyl(root,cream,0,0,0,.089,.084,1);
+let shoe=group(root);buildShoe(shoe,id?1:3,id?1:0,id?5:2,0);
+let thigh=cyl(root,skin,0,0,0,.104,.123,1),shorts=cyl(root,id?0xb52e29:0x163552,0,0,0,.15,.148,1),hem=cyl(root,jersey,0,0,0,.154,.154,1),shin=cyl(root,skin,0,0,0,.061,.084,1),sock=cyl(root,cream,0,0,0,.077,.066,1);
 legs.push({s,shoe,thigh,shorts,hem,shin,sock,knee:orb(root,skin,0,0,0,.102)});
 arms.push({s,upper:cyl(root,skin,0,0,0,.075,.101,1),lower:cyl(root,skin,0,0,0,.052,.082,1),elbow:orb(root,skin,0,0,0,.08),wrist:cyl(root,s===1?cream:trim,0,0,0,.065,.071,1),hand:orb(root,skin,0,0,0,.073,.09,.087),cap:orb(root,skin,0,0,0,.106)});
 }
@@ -1661,7 +1909,7 @@ let a=V(s*.137+lean,h,fadeAmt*.18),b=V(s*((attacking?.25:.395)+step*.12)+v*dx*.2
   k.copy(bend(a,b,V(s*.38,0,-1),.462))
  }
  if(fadeAmt>0){b.z-=(s===shotSide?.42:.3)*fadeAmt;b.y+=(s===shotSide?.17:.05)*fadeAmt;b.x+=s*.05*fadeAmt;k.copy(bend(a,b,V(s*.43,0,-1),.457))}
- l.shoe.rotation.x=p.fin?.41*finWeight(p.fin)*(p.fin.hand===s?1:-1):l.roll-cl(lift/.65)*.4;l.shoe.position.copy(b);l.shoe.position.y-=.116;l.shoe.rotation.y=-s*.17+l.pivot;l.knee.position.copy(k);fit(l.thigh,a,k);fit(l.shorts,a.clone().add(V(0,.052,0)),a.clone().lerp(k,.76));fit(l.hem,a.clone().lerp(k,.68),a.clone().lerp(k,.795));fit(l.shin,k,b);fit(l.sock,b,b.clone().lerp(k,.44))}
+ l.shoe.rotation.x=p.fin?.41*finWeight(p.fin)*(p.fin.hand===s?1:-1):l.roll-cl(lift/.65)*.4;l.shoe.position.copy(b);l.shoe.position.y-=.116;l.shoe.rotation.y=-s*.17+l.pivot;l.knee.position.copy(k);fit(l.thigh,a,k);fit(l.shorts,a.clone().add(V(0,.052,0)),a.clone().lerp(k,.76));fit(l.hem,a.clone().lerp(k,.68),a.clone().lerp(k,.795));articulateLeg(l,k,b)}
 let hand=p.side,path=V(),basket=attacking&&(phase==='live'||phase==='ready'||gather);
 if(basket){let old=p.drib;if(!m&&!gather)p.drib=(old+dt*(1.55+.56*speed))%1;if(p.drib<old&&phase==='live')sound('bounce');let bounce=1-(2*p.drib-1)**2;
 path.set(hand*(.545+speed*.05+.055*sin(2*pi*p.drib)),.155+bounce*(.85-.19*speed),-.263-speed*.233-.077*sin(pi*2*p.drib));
@@ -1850,7 +2098,6 @@ function footShade(){
 function ocHeight(l){return max(0,l.shoe.position.y)}
 
 const rrSkins=[0x4a271e,0x633322,0x86442e,0xb56947,0xde9966,0xffcca0],
-rrShoes=[[0x112441,0x10e0dd],[0xfef5d6,0xcc351d],[0xf95732,0x351722],[0x301b47,0xc299ff],[0x204533,0xc7fa37],[0xf9bc31,0x161d31]],
 rrHair=['Curls','Fade','High top','Top knot','Shaved'],rrWardrobe=new WeakMap();
 function dressPlayer(p,style={}){
  let d=rrWardrobe.get(p);
@@ -1864,20 +2111,15 @@ function dressPlayer(p,style={}){
   orb(styles[3],color,0,.222,.024,.214,.145,.226,1);
   cyl(styles[3],cream,0,.337,.111,.082,.082,.032,9);
   orb(styles[3],color,0,.414,.111,.117,.112,.126,1);
-  for(let {shoe,s} of p.legs){
-   for(let i=0;i<3;i++)box(shoe,cream,0,.155,-.114+i*.036,.111,.009,.012).rotation.y=(i%2?1:-1)*.12;
-   for(let i=0;i<2;i++)box(shoe,cream,s*.09,.104,.008+i*.04,.009,.078,.018).rotation.x=-.46;
-  }
   d={skin,curls,digits,styles};rrWardrobe.set(p,d)
  }
  const opt=(k,n,f=0)=>Number.isInteger(style?.[k])&&style[k]>=0&&style[k]<n?style[k]:f;
- let hair=opt('hair',5),skin=opt('skin',6,2),shoe=opt('shoe',6),num=String(style?.number??'');
+ let hair=opt('hair',5),skin=opt('skin',6,2),shoe=opt('shoe',4),num=String(style?.number??'');
  if(!/^\d{1,2}$/.test(num))num=p.id?'23':'01';
  for(let m of d.skin)m.material=mat(rrSkins[skin]);
  d.curls.forEach(o=>o.visible=hair===0);d.styles.forEach((g,i)=>{if(g)g.visible=i===hair});
  for(let l of p.legs){
-  let children=l.shoe.children,[base,accent]=rrShoes[shoe];
-  children[0].material=mat(base);children[2].material=children[3].material=mat(accent)
+  buildShoe(l.shoe,shoe,opt("upper",8,0),opt("trim",8,2),opt("sole",8,0))
  }
  sunlit(p.root);if(d.number!==num){
   d.number=num;
@@ -1887,9 +2129,9 @@ function dressPlayer(p,style={}){
   }
  }
 }
-let config={gauge:'Classic',inkColor:'Gold',gaugeSize:'Medium',anchor:'Right',showGauge:true,target:21,clock:12,byTwo:true,difficulty:'normal',music:.35,sfx:.75,halftone:true},look={number:'01',skin:2,hair:0,shoe:0},homeOpen=false;
+let config={gauge:'Classic',inkColor:'Gold',gaugeSize:'Medium',anchor:'Right',showGauge:true,target:21,clock:12,byTwo:true,difficulty:'normal',music:.35,sfx:.75,halftone:true},look={number:'01',skin:2,hair:0,shoe:3,upper:0,trim:2,sole:0},homeOpen=false;
 let rrPage='home',rrPaused=false,rrSpin=0,rrTime=0,rrIndex=0,rrAxis=0,rrPointer=null;
-const rrOptions={gauge:['Classic','Arc','Rail'],inkColor:['Gold','Ice','Rose','White','Violet'],gaugeSize:['Small','Medium','Large'],anchor:['Right','Left','Above','Bottom'],showGauge:[true,false],target:[11,15,21,31],clock:[12,14,18,24],byTwo:[false,true],difficulty:['easy','normal','hard'],halftone:[false,true],hair:[0,1,2,3,4],shoe:[0,1,2,3,4,5],skin:[0,1,2,3,4,5]};
+const rrOptions={gauge:['Classic','Arc','Rail'],inkColor:['Gold','Ice','Rose','White','Violet'],gaugeSize:['Small','Medium','Large'],anchor:['Right','Left','Above','Bottom'],showGauge:[true,false],target:[11,15,21,31],clock:[12,14,18,24],byTwo:[false,true],difficulty:['easy','normal','hard'],halftone:[false,true],hair:[0,1,2,3,4],shoe:[0,1,2,3],upper:[0,1,2,3,4,5,6,7],trim:[0,1,2,3,4,5,6,7],sole:[0,1,2,3,4,5,6,7],skin:[0,1,2,3,4,5]};
 try{
  const data={};
  for(let obj of [config,look])for(let k in obj){
@@ -1919,7 +2161,7 @@ function homeFrame(dt){
   rrTime+=dt;let narrow=cam.aspect<1.14,range=narrow?5.3:4.15;
   let x=me.x-(narrow?.53:.74)*cam.aspect;
   cam.position.set(x,1.11+.05*sin(rrTime*.65),me.z+range);cam.lookAt(x,1.04,me.z);
-  me.yaw=pi+.23+rrSpin+.06*sin(rrTime*.8);pose(me,dt,rrTime);bs.position.set(ball.position.x,.017,ball.position.z)
+  me.yaw=pi+.23+rrSpin+.06*sin(rrTime*.8);pose(me,dt,rrTime);bs.position.set(ball.position.x,.017,ball.position.z);if(rrPage==="locker"&&rrIndex>=3&&rrIndex<=6){cam.position.set(me.x-.83,.435,me.z+.84);cam.lookAt(me.x-.14,.14,me.z-.245)}
  }
  drawScene()
 }
@@ -1939,19 +2181,19 @@ const rrIcons={
  right:'M9 5L16 12 9 19',back:'M20 12H4M11 5L4 12 11 19'
 };
 function rrIcon(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" fill="'+(k==='play'?'currentColor':'none')+'"><path d="'+rrIcons[k]+'"/></svg>'}
-const rrNames={gauge:'Style',inkColor:'Fill color',gaugeSize:'Size',anchor:'Position',showGauge:'Show meter',target:'Play to',clock:'Shot clock',byTwo:'Win by two',difficulty:'CPU level',music:'Music',sfx:'Court sounds',halftone:'Halftone shading',number:'Jersey',hair:'Hair',shoe:'Sneakers',skin:'Skin tone'};
+const rrNames={gauge:'Style',inkColor:'Fill color',gaugeSize:'Size',anchor:'Position',showGauge:'Show meter',target:'Play to',clock:'Shot clock',byTwo:'Win by two',difficulty:'CPU level',music:'Music',sfx:'Court sounds',halftone:'Halftone shading',number:'Jersey',hair:'Hair',shoe:'Model',upper:'Upper',trim:'Trim',sole:'Sole',skin:'Skin tone'};
 function rrRow(k){
  let locked=!!onlineRole&&['target','clock','byTwo','difficulty'].includes(k),title=rrNames[k],v=rrPage==='locker'?look[k]:locked?matchRules[k]:config[k],content='';
  if(['music','sfx'].includes(k))content='<input aria-label="'+title+'" type="range" min="0" max="100" step="5" value="'+Math.round(v*100)+'"><output>'+Math.round(v*100)+'%</output>';
  else{
-  let desc=k==='hair'?rrHair[v]:k==='clock'?v+' s':k==='target'?v+' pts':typeof v==='boolean'?(v?'On':'Off'):v;
-  if(k==='skin'||k==='shoe'){
+  let desc=k==='shoe'?shoeNames[v]:k==='hair'?rrHair[v]:k==='clock'?v+' s':k==='target'?v+' pts':typeof v==='boolean'?(v?'On':'Off'):v;
+  if(['skin','upper','trim','sole'].includes(k)){
    desc=rrOptions[k].map(i=>{
-    let c=n=>'#'+n.toString(16).padStart(6,'0'),bg=k==='skin'?c(rrSkins[i]):'linear-gradient(135deg,'+c(rrShoes[i][0])+' 58%,'+c(rrShoes[i][1])+' 58%)';
+    let c=n=>'#'+n.toString(16).padStart(6,'0'),bg=k==='skin'?c(rrSkins[i]):c(swatches[i]);
     return '<button class="rrChip '+(i===v?'chosen':'')+'" aria-label="'+title+' '+(i+1)+'" aria-pressed="'+(i===v)+'" data-choice="'+i+'" style="background:'+bg+'"></button>'
    }).join('')
   }else if(k==='number')desc='<input aria-label="Jersey number" maxlength="2" inputmode="numeric" value="'+v+'">';
-  if(k==='skin'||k==='shoe')content=desc;
+  if(['skin','upper','trim','sole'].includes(k))content=desc;
   else content=locked?desc:'<button aria-label="Previous '+title+'" data-dir="-1">'+rrIcon('right')+'</button><span>'+desc+'</span><button aria-label="Next '+title+'" data-dir="1">'+rrIcon('right')+'</button>'
  }
  return '<div class="rrRow" '+(locked?'':'data-row ')+'data-key="'+k+'"><b>'+title+'</b><div>'+content+'</div></div>'
@@ -1964,7 +2206,7 @@ function rrBuild(i=0){
  ['Play CPU','Freestyle','Play online','Locker room','Settings'].map((s,j)=>'<button data-row class="rrAction">'+rrIcon(['play','free','online','locker','settings'][j])+s+rrIcon('right')+'</button>').join('')+
  '<div class="rrMeta">To '+config.target+' &nbsp; / &nbsp; '+config.clock+'s clock &nbsp; / &nbsp; '+(config.byTwo?'Win by 2':'Win by 1')+'</div>':
  '<h2>'+(locker?'Locker room':'Settings')+'</h2>'+
- (locker?['number','hair','skin','shoe'].map(rrRow).join('')+'<button class="rrAction" data-row data-turn>Turn player '+rrIcon('right')+'</button>':
+ (locker?['number','hair','skin','shoe','upper','trim','sole'].map(rrRow).join('')+'<button class="rrAction" data-row data-turn>Turn player '+rrIcon('right')+'</button>':
  '<button class="rrAction" data-row data-meter>Shot meter'+rrIcon('right')+'</button><button class="rrAction" data-row data-device>Controller'+rrIcon('right')+'</button><h3>'+(onlineRole?'Online match · Locked':rrPaused?'Match · Next game':'Match')+'</h3>'+['target','clock','byTwo','difficulty'].filter(k=>!onlineRole||k!=='difficulty').map(rrRow).join('')+'<h3>Audio &amp; display</h3>'+['music','sfx','halftone'].map(rrRow).join(''))+
  '<button data-row class="rrAction" data-back>'+rrIcon('back')+(rrPaused?'Back to pause':'Main menu')+'</button>';
  rrPanel.innerHTML='<div class="rrBody"><div class="rrStamp"><i></i> Sunset Park &nbsp; / &nbsp; 1 on 1</div>'+html+'</div>';
@@ -1978,7 +2220,13 @@ function rrAdjust(dir,choice){
  if(k==='number')obj[k]=String((+obj[k]+dir+100)%100).padStart(2,'0');
  else if(a)obj[k]=choice??a[(a.indexOf(obj[k])+dir+a.length)%a.length];
  else obj[k]=cl(Math.round(obj[k]*20+dir)/20);
- if(obj===look)dressPlayer(me,look);
+ if(obj===look){
+ if(k==='shoe'){
+  [look.upper,look.trim,look.sole]=[[0,2,0],[1,5,0],[6,4,0],[0,2,0]][look.shoe];
+  for(let key of ['upper','trim','sole'])rrPanel.querySelector('[data-key="'+key+'"]').outerHTML=rrRow(key)
+ }
+ dressPlayer(me,look)
+}
  if(k==='halftone'&&printing!==obj[k])togglePrint();
  if(k==='music'||k==='sfx')syncAudio();
  rrApply();row.outerHTML=rrRow(k);rrSelect(rrIndex)
@@ -2320,7 +2568,7 @@ function restartMatch(){
 }
 function startSolo(){
  freestyle=false;$('score').style.display='';
- dressPlayer(cpu,{number:'23',skin:3,hair:1,shoe:1});restartMatch()
+ dressPlayer(cpu,{number:'23',skin:3,hair:1,shoe:1,upper:1,trim:5,sole:0});restartMatch()
 }
 // Freestyle shootaround: no opponent, clock or score. Ball returns to the
 // shooter in place after a make (or anytime with B); Esc opens the menu.
@@ -2365,7 +2613,7 @@ function guestDraw(dt){
   o.quaternion.slerp(netQuat.set(arr[i++]/1000,arr[i++]/1000,arr[i++]/1000,arr[i++]/1000).normalize(),a);
   o.scale.lerp(netVec.set(arr[i++]/1000,arr[i++]/1000,arr[i++]/1000),a)
  }
- for(let p of players){p.x=p.root.position.x;p.z=p.root.position.z}
+ for(let p of players){p.x=p.root.position.x;p.z=p.root.position.z;for(let l of p.legs){let joint=l.shoe.children[1];if(joint){let i=l.shoe.userData.shape;joint.position.set(0,[.23,.163,.192,.13][i],[.021,.029,.025,.028][i]);joint.scale.set(.059,.064,.062)}}}
 }
 function guestInput(action=''){
  if(onlineRole!=='guest'||paused)return;
