@@ -605,7 +605,7 @@ chain=chainTime>0&&prev!==k?min(4,chain+1):1;chainTime=1.16;prev=k;
 off.move={start:off.root.worldToLocal(ball.position.clone()),k,dur,u:0,s,t,power,dir:k==='KeyR'?Math.sign(off.vx||s):t};if(k==='KeyR')off.stepback=1.35;sound('move');fxBurst('move',off.x,0,off.z);
 tryBreak(k,off.move.dir);if(off===me||onlineRole){$('combo').textContent=title+(chain>1?'  ×'+chain:'');if(!onlineRole&&dist(me,cpu)<2.45&&cpu.jump<=0){ai.react=.085+chain*.045;if(chain>1&&k!=='KeyR'&&!cpu.fall){cpu.vx=mix(cpu.vx,-t*1.45,.55);sound('squeak')}}}
 }
-const pad={index:-1,active:false,ps:false,buttons:[],x:0,z:0,turbo:false,lock:false,up:0,flick:null,shoot:'',neutral:true,menu:0};
+const pad={index:-1,active:false,ps:false,buttons:[],x:0,z:0,turbo:false,lock:false,up:0,flick:null,flickDir:null,shoot:'',neutral:true,menu:0};
 function inputStyle(active){
  if(pad.active===active)return;pad.active=active;hud();
  if(phase==='ready')$('tip').textContent=active?'Move to start   •   Hold '+(pad.ps?'□':'X')+', release in green':'Move to start   •   Hold Space, release in green';
@@ -615,7 +615,7 @@ function hints(){
 
  $('padhelp').hidden=!pad.active;
  let drive=pad.ps?'○':'B',face=pad.ps?'R1':'RB',swipe=pad.ps?'✕':'A';
- $('padhelp').innerHTML='<b>Streetball &nbsp; / &nbsp; '+(pad.name||'Gamepad')+'</b><br>Left stick moves. '+a[0]+' dashes. Tap '+drive+' with a direction to drive. Tap again to chain. Hold '+a[2]+' or the right stick down, then release in green to shoot. Time every finish. Hold for a layup and release in green. Steer sideways for a scoop or dash toward the hoop to dunk. Hold '+a[3]+' in the lane to self-lob. Release either dunk in green. Jump with '+a[2]+' to rebound.<br><br><b>Post</b> &nbsp; Hold '+face+' to back down. '+drive+' with left spins, right takes a drop step. Shoot close for a hook.<br><br><b>Right-stick flicks · right hand</b><br>↖ Cross &nbsp; ← Between &nbsp; ↙ Behind &nbsp; ↓ Stepback<br>↑ In and out &nbsp; → Hesitate<br>Mirror the directions with the left hand. Mix moves to catch a defender leaning the wrong way.<br><br><b>Defense</b> &nbsp; '+face+' to face up, '+swipe+' to swipe, '+a[2]+' to jump and swat. Chase the deflection. Right stick up or down to contest. Chase the loose ball with the left stick.<br><br>'+a[4]+' pauses. '+(pad.ps?'Create':pad.name==='Xbox 360'?'Back':'View')+' toggles print. D-pad selects, '+a[5]+' confirms, '+drive+' resumes.';
+ $('padhelp').innerHTML='<b>Streetball &nbsp; / &nbsp; '+(pad.name||'Gamepad')+'</b><br>Left stick moves. '+a[0]+' dashes. Tap '+drive+' with a direction to drive. Tap again to chain. Hold '+a[2]+' or the right stick down, then release in green to shoot. Time every finish. Hold for a layup and release in green. Steer sideways for a scoop or dash toward the hoop to dunk. Hold '+a[3]+' in the lane to self-lob. Release either dunk in green. Jump with '+a[2]+' to rebound.<br><br><b>Post</b> &nbsp; Hold '+face+' to back down. '+drive+' with left spins, right takes a drop step. Shoot close for a hook.<br><br><b>Right-stick flicks · right hand</b><br>← Cross &nbsp; ↖ Between &nbsp; ↙ Behind &nbsp; ↓ Stepback<br>↑ In and out &nbsp; → Hesitate<br>Mirror the directions with the left hand. Mix moves to catch a defender leaning the wrong way.<br><br><b>Defense</b> &nbsp; '+face+' to face up, '+swipe+' to swipe, '+a[2]+' to jump and swat. Chase the deflection. Right stick up or down to contest. Chase the loose ball with the left stick.<br><br>'+a[4]+' pauses. '+(pad.ps?'Create':pad.name==='Xbox 360'?'Back':'View')+' toggles print. D-pad selects, '+a[5]+' confirms, '+drive+' resumes.';
  if(phase==='loose')return ['LS Chase',a[0]+' Dash',a[2]+' Rebound'];
  return off===me?['LS Move',a[0]+' Turbo',face+' Post',drive+' Drive',a[3]+' Lob','RS Dribble',a[2]+' Shoot',a[4]+' Moves']:['LS Move',face+' Face up','RS Contest',swipe+' Swipe',a[2]+' Block',a[4]+' Help'];
 }
@@ -639,8 +639,9 @@ function flickMove(x,y){
  let side=me.move?.t??me.side;
  if(y>.86)return 'KeyR';
  if(y<-.86)return 'InOut';
- if(x*side>0)return 'Hesi';
- return y<-.38?'KeyQ':y>.38?'KeyE':'KeyF';
+ let a=-x*side;
+ if(a<=.38)return 'Hesi';
+ return y<-.52?'KeyF':y>.52?'KeyE':'KeyQ';
 }
 let padScan=null,padBlocked=false,padLayout='Auto',padDead=17,padCustomMap=null,padActiveAt=-1e9;
 const padTrig={};
@@ -772,17 +773,17 @@ function pollPadInner(dt){
  if(scanning)return;
  if(!p&&pad.index!==-1){
   if(!homeOpen&&!lobbyOpen&&pad.active&&phase!=='ready'&&phase!=='over'&&!paused)menu(true);
-  Object.assign(pad,{index:-1,buttons:[],shoot:'',flick:null,x:0,z:0,lock:false,turbo:false,up:0});inputStyle(false);menuFocus();
+  Object.assign(pad,{index:-1,buttons:[],shoot:'',flick:null,flickDir:null,x:0,z:0,lock:false,turbo:false,up:0});inputStyle(false);menuFocus();
   if(paused)$('result').textContent='Controller disconnected. Reconnect or use the keyboard.';
  }
 
  if(!p)return;
  if(pad.index!==p.index||pad.device!==padSlot(p)||o.ps!==pad.ps){
-  Object.assign(pad,{index:p.index,device:padSlot(p),name:o.name,ps:o.ps,buttons:pad.index===p.index?pad.buttons:pad.index===-1?[]:o.b.slice(),shoot:'',flick:null,neutral:true,dunkStick:false});
+  Object.assign(pad,{index:p.index,device:padSlot(p),name:o.name,ps:o.ps,buttons:pad.index===p.index?pad.buttons:pad.index===-1?[]:o.b.slice(),shoot:'',flick:null,flickDir:null,neutral:true,dunkStick:false});
   inputStyle(true);hud();menuFocus()
  }
  let b=o.b,press=i=>b[i]&&!pad.buttons[i],prevB=pad.buttons;
- let [lx,lz,rx,ry]=o.a,r=hypot(rx,ry),l=hypot(lx,lz),dead=o.cfg.dead/100,power=cl((l-dead)/(.98-dead))/max(.001,l);
+ let [lx,lz,rx,ry]=o.a,r=hypot(rx,ry),l=hypot(lx,lz),dead=o.cfg.dead/100,mag=cl((l-dead)/(.98-dead)),power=mag*(.86+.14*mag)/max(.001,l);
  if(l>.24||r>.4||b.some((v,i)=>v&&!prevB[i])){inputStyle(true);if(b.some((v,i)=>v&&!prevB[i]))unlockAudio()}
  pad.x=lx*power;pad.z=lz*power;pad.lock=b[5]||b[6];pad.turbo=b[7];pad.up=ry<-.5?1:ry>.5?-1:0;
  if(lobbyOpen){
@@ -811,26 +812,39 @@ function pollPadInner(dt){
    if(off===me&&(phase==='live'||phase==='gather')){
     if(press(1)&&phase==='live'){
       let t=me.move?.t??me.side;
-      let k=lz>.56?'KeyR':lz<-.56&&abs(lx)<.38?'InOut':lx*t>.35?'Hesi':lx*t<-.35&&lz>.2?'KeyE':me.move||prev==='KeyQ'&&chainTime>0?'KeyF':'KeyQ';
+      let k=lx*t<-.45&&lz>.52?'KeyE':lz>.56?'KeyR':lz<-.56&&abs(lx)<.38?'InOut':lx*t>.35?'Hesi':me.move||prev==='KeyQ'&&chainTime>0?'KeyF':'KeyQ';
       dribbleMove(posting?(lx<0?'KeyQ':'KeyE'):k)
     }
-    if(press(2)&&phase==='live'){shotStart();if(phase==='gather'||onlineRole==='guest')pad.shoot='button';pad.flick=null}
+    if(press(2)&&phase==='live'){shotStart();if(phase==='gather'||onlineRole==='guest')pad.shoot='button';pad.flick=null;pad.flickDir=null}
     if(pad.shoot==='button'&&!b[2]||pad.shoot==='stick'&&ry<.42){release();pad.shoot=''}
     if(phase==='live'&&!pad.shoot){
-     if(pad.neutral&&r>.63){pad.neutral=false;pad.flick={x:rx/r,y:ry/r,dt:0}}
+     let last=pad.flickDir;
+     if(!pad.flick&&r>.63&&(pad.neutral||last&&performance.now()-last.t>70&&(rx*last.x+ry*last.y)/r<.35)){
+      pad.neutral=false;pad.flick={x:rx/r,y:ry/r,sx:rx/r,sy:ry/r,r,dt:0}
+     }
      let f=pad.flick;
      if(f){
       f.dt+=dt;
-      if(f.y>.86&&ry>.48&&f.dt>=.155){shotStart();if(phase==='finish'||onlineRole==='guest')pad.dunkStick=true;if(phase==='gather'||onlineRole==='guest'){pad.shoot='stick';hold=f.dt}pad.flick=null}
-      else if(r<.38||f.dt>=.16){dribbleMove(posting?(f.x<0?'KeyQ':'KeyE'):flickMove(f.x,f.y));pad.flick=null}
+      if(r>f.r&&(rx*f.sx+ry*f.sy)/r>.55){f.r=r;f.x=rx/r;f.y=ry/r}
+      if(!posting&&r>.63&&f.dt>.05&&(rx*f.sx+ry*f.sy)/r<.35){
+       pad.flickDir={x:f.x,y:f.y,t:performance.now()};
+       dribbleMove(flickMove(f.x,f.y));
+       pad.flick={x:rx/r,y:ry/r,sx:rx/r,sy:ry/r,r,dt:0};
+      }
+      else if(f.sy>.86&&ry>.48&&f.dt>=.155){shotStart();if(phase==='finish'||onlineRole==='guest')pad.dunkStick=true;if(phase==='gather'||onlineRole==='guest'){pad.shoot='stick';hold=f.dt}pad.flick=null;pad.flickDir=null}
+      else if(r<.40||f.dt>=.16){
+       let wasPosting=posting;
+       dribbleMove(posting?(f.x<0?'KeyQ':'KeyE'):flickMove(f.x,f.y));
+       pad.flick=null;pad.flickDir=wasPosting?null:{x:f.x,y:f.y,t:performance.now()};
+      }
      }
     }
    }else{
-    pad.flick=null;pad.shoot='';
+    pad.flick=null;pad.flickDir=null;pad.shoot='';
     if(def===me&&(phase==='live'||phase==='gather'||phase==='finish'||phase==='air')){if(press(0))steal(me);if(press(2)||press(3))jump(me)}
    }
  }
- if(r<.32)pad.neutral=true;else if(off!==me||paused)pad.neutral=false;
+ if(r<.38){pad.neutral=true;pad.flickDir=null}else if(off!==me||paused){pad.neutral=false;pad.flickDir=null}
  pad.buttons=b;
 }
 
