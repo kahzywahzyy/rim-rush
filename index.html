@@ -2107,6 +2107,10 @@ function rememberRelease(m){
  let sample=historyZone.find(x=>abs(x.time-m.mark)<.0001);
  if(!sample||abs((off.fin?.t??hold)-sample.time)>.16)return;
  if(phase==='gather'){releaseSample=sample;hold=sample.time}
+ // Guest self-lob cancel: letting go outside the green before the catch
+ // cancels on the guest's own release timing. This must run before the
+ // mark below is set, or releaseFinish sees mark>=0 and never cancels.
+ if(phase==='finish'&&off.fin?.lob&&off.fin.mark<0&&!off.fin.blocked&&sample.time<.51&&abs(sample.time-off.fin.center)>off.fin.zone){cancelLob(off,off.fin);return}
  if(phase==='finish'&&off.fin&&off.fin.mark<0)
  Object.assign(off.fin,{mark:max(0,sample.time),zone:sample.zone,pressureAtRelease:sample.pressure,locked:true})
 }
