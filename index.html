@@ -82,7 +82,7 @@ body:has(#rrLobby:not([hidden])) :is(#brand,#score,#tools,#strip,#meter,#flash,#
 <div id="score"><strong style="color:var(--blue)">YOU</strong><b id="your">0</b><div id="clock"><span id="time">12</span><small>TO 21</small></div><b id="their">0</b><strong style="color:var(--red)">CPU</strong></div>
 <div id="stam" aria-label="Reach-in stamina"><div class="stamRow"><span>YOU</span><div class="pips" id="stamMe"><i><b></b></i><i><b></b></i><i><b></b></i></div></div><div class="stamRow"><span>CPU</span><div class="pips" id="stamCpu"><i><b></b></i><i><b></b></i><i><b></b></i></div></div></div><div id="tools"><button id="print" title="Halftone shading (H)" aria-label="Halftone shading" aria-pressed="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="1.1"/><circle cx="12" cy="5" r="1.32"/><circle cx="19" cy="5" r="1.54"/><circle cx="5" cy="12" r="1.7600000000000002"/><circle cx="12" cy="12" r="1.98"/><circle cx="19" cy="12" r="2.2"/><circle cx="5" cy="19" r="2.42"/><circle cx="12" cy="19" r="2.64"/><circle cx="19" cy="19" r="2.8600000000000003"/></svg></button><button id="audio" aria-label="Toggle sound" title="Sound (M)"></button><button id="help" title="How to play">?</button><button id="pause" title="Pause (Esc)" aria-label="Pause">Ⅱ</button></div>
 <div id="flash"></div><div id="combo"></div><canvas id="meter" hidden width="328" height="328" aria-label="Shot meter"></canvas><div id="tip"></div><div id="strip"></div>
-<div id="modal" hidden><article><h1 id="title">TIME OUT</h1><p id="result"></p><p id="padhelp" hidden></p><section id="keyshelp"><p><b>Offense</b> &nbsp; Move with WASD. Hold Shift to sprint. Chain Q crossover, E behind the back, F between the legs and R stepback. Vary moves to shake your defender.</p><p>Hold Space and release in green for jump shots. Tap to fake. At the rim, hold Space and release in green to lay it in, steer sideways to scoop or sprint toward the rim for a dunk. Hold L in the lane for a self-lob. Release either dunk in green. Jump with Space to rebound.</p><p><b>Post</b> &nbsp; Hold C to back down. Q spins, E takes a drop step, Space shoots a close hook.</p><p><b>Defense</b> &nbsp; Hold Shift to slide with the ball handler. Stay between them and the basket. Hold E for hands up, tap Q to steal on an exposed bounce, or Space to jump and swat. Each reach-in costs 1 of your 3 stamina bars (shown under the score) and snatches less often as bars drop — 100% / 78% / 55% / 32%, never zero. Bars refill over time; under 1 bar your contest and slide weaken until you recover. A block requires hand contact. Chase the deflection.</p></section><p><span id="ruleText">First to 21, win by 2.</span> Baskets count for 2 inside the arc and 3 outside. Turnovers after 3 seconds in the paint or 5 backing down below the free throw line. Chase loose balls and rebounds. After a change of possession, clear the arc before shooting.</p><button id="resume">Resume</button><button id="reset">Restart game</button></article></div>
+<div id="modal" hidden><article><h1 id="title">TIME OUT</h1><p id="result"></p><p id="padhelp" hidden></p><section id="keyshelp"><p><b>Offense</b> &nbsp; Move with WASD. Hold Shift to sprint. Chain Q crossover, E behind the back, F between the legs and R stepback. Vary moves to shake your defender.</p><p>Hold Space and release in green for jump shots. Tap to fake. At the rim, hold Space and release in green to lay it in, steer sideways to scoop or sprint toward the rim for a dunk. Drive diagonally without sprint and hold Space for a Euro step. Hold L in the lane for a self-lob. Release either dunk in green. Jump with Space to rebound.</p><p><b>Post</b> &nbsp; Hold C to back down. Q spins, E takes a drop step, Space shoots a close hook.</p><p><b>Defense</b> &nbsp; Hold Shift to slide with the ball handler. Stay between them and the basket. Hold E for hands up, tap Q to steal on an exposed bounce, or Space to jump and swat. Each reach-in costs 1 of your 3 stamina bars (shown under the score) and snatches less often as bars drop — 100% / 78% / 55% / 32%, never zero. Bars refill over time; under 1 bar your contest and slide weaken until you recover. A block requires hand contact. Chase the deflection.</p></section><p><span id="ruleText">First to 21, win by 2.</span> Baskets count for 2 inside the arc and 3 outside. Turnovers after 3 seconds in the paint or 5 backing down below the free throw line. Chase loose balls and rebounds. After a change of possession, clear the arc before shooting.</p><button id="resume">Resume</button><button id="reset">Restart game</button></article></div>
 <script>/*The MIT License
 
 Copyright © 2010-2023 three.js authors
@@ -830,7 +830,7 @@ function flash(s,t=.9,col='#fff'){flashTime=t;$('flash').textContent=s;$('flash'
 function check(p,first=false){
 if(first)for(let a of players){a.stam=3;a.stamWait=0}
 postReset();ruleReset();loose=carry=null;clearNeeded=false;off=p;def=p===cpu?me:cpu;phase=first?'ready':'live';clock=matchRules.clock;elapsed=hold=chain=chainTime=0;queued=prev='';flight=null;let side=p===me?1:-1;
-for(let a of players)Object.assign(a,{gait:null,vx:0,vz:0,move:null,fin:null,fade:null,stepback:0,board:false,jump:0,jab:null,reaching:0,cd:0,stun:0,follow:0,fall:0,grace:0,fallSide:1,hands:false,side:1,drib:.21,cycle:0});
+for(let a of players)Object.assign(a,{gait:null,cutTimer:0,bounce:null,blend:null,vx:0,vz:0,move:null,fin:null,fade:null,stepback:0,board:false,jump:0,jab:null,reaching:0,cd:0,stun:0,follow:0,fall:0,grace:0,fallSide:1,hands:false,side:1,drib:.21,cycle:0});
 Object.assign(p,{x:-.95*side,z:7.45,yaw:-.13*side});Object.assign(def,{x:.44*side,z:5.45,yaw:pi-.6*side});ai={power:Math.random()<.65,next:.7,dir:Math.random()<.5?-1:1,think:.58,shootAt:3+Math.random()*4,commit:0,react:0,attempt:0,dx:0,dz:0,read:0};hud();
 $('tip').hidden=false;$('tip').textContent=first?'Move to start   •   Hold '+(pad.active?(pad.ps?'□':'X'):'Space')+', release in green':p===me?'Your ball   •   Chain different moves to create space':'Guard the hoop   •   Hold Shift to stay in front';$('combo').textContent='';flash('',0)
 }
@@ -845,11 +845,93 @@ function tryBreak(k,dir){
  def.vx=-dir*3.3;def.vz=k==='KeyR'?2.8:-1.6;def.hands=false;
  shake=.086;sound('squeak');fxBurst('move',def.x,.2,def.z);flash('ANKLE BREAKER!',.81,'#ffce67');
 }
+// Dribble flight is integrated in world space. The palm controls the push;
+// floor contact and the ball's incoming speed determine the rebound.
+function bounceBall(p,m,dt,path,speed){
+ const radius=.152, target=path.clone().applyAxisAngle(up,p.yaw).add(p.root.position);
+ let d=p.bounce;
+ if(!d){
+  let start=m?m.start.clone().applyAxisAngle(up,p.yaw).add(p.root.position):target.clone();
+  d=p.bounce={pos:start,v:V(),last:target.clone(),mode:null,age:0,spin:0,turn:0,beat:0}
+ }
+ if(!dt){path.copy(d.pos).sub(p.root.position).applyAxisAngle(up,-p.yaw);return}
+ const gravity=19.6, split=m?(m.k==='Hesi'?.62:m.k==='InOut'?.56:m.k==='KeyE'?.47:.5):0;
+ if(m!==d.mode){
+  d.mode=m;d.age=0;
+  if(m){
+   let time=max(.095,m.dur*split);
+   d.v.y=cl((radius-d.pos.y)/time+gravity*time*.5,-7.5,.75);
+   d.push=true
+  }else{d.push=false;d.wait=.035}
+ }
+ d.age+=dt;
+ if(!m){
+  d.wait=max(0,(d.wait||0)-dt);
+  const ceiling=.99-.17*speed+.043*sin(d.beat*2.4)-(freestyle?0:.117*cl((2.2-dist(p,def))/1.25));
+  if(!d.push&&!d.wait&&(d.pos.y>=ceiling||d.v.y<=0)){
+   d.push=true;d.beat++;d.age=0;
+   d.v.y=-3.4-1.25*speed-.24*sin(d.beat*2.4)
+  }
+ }
+ for(const axis of ['x','z']){
+  let aimV=cl((target[axis]-d.last[axis])/dt,-9,9);
+  let rate=m?29:19;
+  d.v[axis]+=((target[axis]-d.pos[axis])*rate*rate+2*rate*(aimV-d.v[axis]))*dt;
+  d.v[axis]=cl(d.v[axis],-12,12);d.pos[axis]+=d.v[axis]*dt
+ }
+ d.last.copy(target);
+ d.pos.y+=d.v.y*dt-.5*gravity*dt*dt;d.v.y-=gravity*dt;
+ if(d.pos.y<=radius&&d.v.y<0){
+  const incoming=-d.v.y,hit=cl((radius-d.pos.y)/incoming,0,dt);
+  d.v.y=incoming*.79;
+  if(m){
+   let left=max(.09,m.dur*(1-m.u));
+   d.v.y=cl(d.v.y,.67/left+.5*gravity*left,.84/left+.5*gravity*left)
+  }else d.v.y=cl(d.v.y,5.1,5.95);
+  d.pos.y=radius+hit*d.v.y;d.push=false;
+  d.v.x*=.89;d.v.z*=.89;d.spin+=d.v.z*.88;d.turn-=d.v.x*.88;
+  if(incoming>1.5)sound('bounce')
+ }
+ if(m&&!d.push&&d.pos.y>target.y+.082&&d.v.y>0)d.v.y*=Math.exp(-28*dt);
+ if(!m){let height=cl((d.pos.y-radius)/.84);p.drib=d.v.y>=0?.5*height:1-.5*height}
+ d.spin=mix(d.spin,d.v.z*1.6,1-Math.exp(-7*dt));d.turn=mix(d.turn,-d.v.x*1.6,1-Math.exp(-7*dt));
+ ball.rotation.x+=dt*d.spin;ball.rotation.z+=dt*d.turn;
+ path.copy(d.pos).sub(p.root.position).applyAxisAngle(up,-p.yaw)
+}
+function euroInput(p){
+ const d=range(p),x=p===me?+down('KeyD')-down('KeyA')+pad.x:onlineRole?remoteInput.x||0:0;
+ if(d<1.65||d>3.85||p.z<.8||abs(x)<.43||posting)return 0;
+ const turbo=p===me?pad.turbo||down('ShiftLeft')||down('ShiftRight'):remoteInput.turbo;
+ const forward=p===me?+down('KeyW')-down('KeyS')-pad.z:-(remoteInput.z||0);
+ return !turbo&&(forward>.32||-(p.x*p.vx+p.z*p.vz)/d>1.32)?Math.sign(x):0
+}
+function euroMotion(f){
+ const a=cl((f.t+f.lobDelay)/f.lobDelay);
+ return f.hand*(smooth((a-.27)/.69)-.74*sin(pi*cl(a/.78)))*(1-smooth(f.t/.4))
+}
+function cutPose(p){
+ return {body:p.torso.quaternion.clone(),height:p.torso.position.y,lean:p.torso.position.x,hands:p.arms.map(a=>a.hand.position.clone()),age:0}
+}
+function rimRicochet(f){
+ const v=f.goal.clone().sub(f.start).multiplyScalar(1/f.dur);
+ v.y-=4*f.high/f.dur;
+ const out=V(f.goal.x,0,f.goal.z).normalize();
+ const normal=out.clone().multiplyScalar(.41+.19*cl(v.dot(out)/5,-1,1));normal.y=.88;normal.normalize();
+ v.addScaledVector(normal,-1.67*min(0,v.dot(normal)));
+ v.x+=out.x*.94;v.z+=out.z*.94;
+ v.y=cl(v.y,.94,3.46);v.clampLength(1.8,5.9);
+ return v
+}
 function dribbleMove(k){if(onlineRole==='guest'){guestInput(k);return}
 if(phase!=='live'||off.jump>0||carry)return;
-if(off.move){queued=k;return}if(postMove(k))return;
+if(off.move){let q=off.move.queue??=[];if(q.length<2)q.push(k);return}if(postMove(k))return;
 let [title,dur,power]=moves[k],s=off.side,t=['KeyR','InOut','Hesi'].includes(k)?s:-s;if(off===me&&pad.turbo||off===cpu&&onlineRole&&remoteInput.turbo)power*=1.26;
 chain=chainTime>0&&prev!==k?min(4,chain+1):1;chainTime=1.16;prev=k;
+off.blend=cutPose(off);
+const repeat=off.lastCut===k&&off.cutTimer>0;
+off.lastCut=k;off.cutTimer=.98;
+if(repeat)power*=.76;
+dur*=cl(1.055-.036*chain-.017*hypot(off.vx,off.vz),.87,1.03);
 off.move={start:off.root.worldToLocal(ball.position.clone()),k,dur,u:0,s,t,power,dir:k==='KeyR'?Math.sign(off.vx||s):t};if(k==='KeyR')off.stepback=1.35;sound('move');fxBurst('move',off.x,0,off.z);
 tryBreak(k,off.move.dir);if(off===me||onlineRole){$('combo').textContent=title+(chain>1?'  ×'+chain:'');if(!onlineRole&&dist(me,cpu)<2.45&&cpu.jump<=0){ai.react=.085+chain*.045;if(chain>1&&k!=='KeyR'&&!cpu.fall){cpu.vx=mix(cpu.vx,-t*1.45,.55);sound('squeak')}}}
 }
@@ -863,7 +945,7 @@ function hints(){
 
  $('padhelp').hidden=!pad.active;
  let drive=pad.ps?'○':'B',face=pad.ps?'R1':'RB',swipe=pad.ps?'✕':'A';
- $('padhelp').innerHTML='<b>Streetball &nbsp; / &nbsp; '+(pad.name||'Gamepad')+'</b><br>Left stick moves. '+a[0]+' dashes. Tap '+drive+' with a direction to drive. Tap again to chain. Hold '+a[2]+' or the right stick down, then release in green to shoot. Time every finish. Hold for a layup and release in green. Steer sideways for a scoop or dash toward the hoop to dunk. Hold '+a[3]+' in the lane to self-lob. Release either dunk in green. Jump with '+a[2]+' to rebound.<br><br><b>Post</b> &nbsp; Hold '+face+' to back down. '+drive+' with left spins, right takes a drop step. Shoot close for a hook.<br><br><b>Right-stick flicks · right hand</b><br>← Cross &nbsp; ↖ Between &nbsp; ↙ Behind &nbsp; ↓ Stepback<br>↑ In and out &nbsp; → Hesitate<br>Mirror the directions with the left hand. Mix moves to catch a defender leaning the wrong way.<br><br><b>Defense</b> &nbsp; '+face+' to face up, '+swipe+' to swipe, '+a[2]+' to jump and swat. Chase the deflection. Right stick up or down to contest. Chase the loose ball with the left stick.<br><br>'+a[4]+' pauses. '+(pad.ps?'Create':pad.name==='Xbox 360'?'Back':'View')+' toggles print. D-pad selects, '+a[5]+' confirms, '+drive+' resumes.';
+ $('padhelp').innerHTML='<b>Streetball &nbsp; / &nbsp; '+(pad.name||'Gamepad')+'</b><br>Left stick moves. '+a[0]+' dashes. Tap '+drive+' with a direction to drive. Tap again to chain. Hold '+a[2]+' or the right stick down, then release in green to shoot. Time every finish. Hold for a layup and release in green. Drive diagonally without turbo and shoot for a Euro step. Steer sideways for a scoop or dash toward the hoop to dunk. Hold '+a[3]+' in the lane to self-lob. Release either dunk in green. Jump with '+a[2]+' to rebound.<br><br><b>Post</b> &nbsp; Hold '+face+' to back down. '+drive+' with left spins, right takes a drop step. Shoot close for a hook.<br><br><b>Right-stick flicks · right hand</b><br>← Cross &nbsp; ↖ Between &nbsp; ↙ Behind &nbsp; ↓ Stepback<br>↑ In and out &nbsp; → Hesitate<br>Mirror the directions with the left hand. Mix moves to catch a defender leaning the wrong way.<br><br><b>Defense</b> &nbsp; '+face+' to face up, '+swipe+' to swipe, '+a[2]+' to jump and swat. Chase the deflection. Right stick up or down to contest. Chase the loose ball with the left stick.<br><br>'+a[4]+' pauses. '+(pad.ps?'Create':pad.name==='Xbox 360'?'Back':'View')+' toggles print. D-pad selects, '+a[5]+' confirms, '+drive+' resumes.';
  if(phase==='loose')return ['LS Chase',a[0]+' Dash',a[2]+' Rebound'];
  return off===me?['LS Move',a[0]+' Turbo',face+' Post',drive+' Drive',a[3]+' Lob','RS Dribble',a[2]+' Shoot',a[4]+' Moves']:['LS Move',face+' Face up','RS Contest',swipe+' Swipe',a[2]+' Block',a[4]+' Help'];
 }
@@ -1114,7 +1196,7 @@ function swipePose(p){
  return smooth(u/.39)*(1-smooth((u-.47)/.53))
 }
 function looseStart(v,source){postReset();ruleReset();
- let needsArc=clearNeeded,old=off;off.move=null;queued='';chain=chainTime=hold=0;clearNeeded=false;carry=null;
+ let needsArc=clearNeeded,old=off;off.bounce=off.blend=null;off.move=null;queued='';chain=chainTime=hold=0;clearNeeded=false;carry=null;
  phase='loose';flight=null;loose={from:old,v,t:0,source,needsArc};$('combo').textContent='';$('tip').hidden=false;
  $('tip').textContent='Loose ball   •   Run to collect or press '+(pad.active?(pad.ps?'□':'X'):'Space')+' to rebound';$('strip').innerHTML='<strong>LOOSE BALL</strong><span><kbd>'+(pad.active?'LS':'WASD')+'</kbd> Chase</span><span><kbd>'+(pad.active?(pad.ps?'R2':'RT'):'Shift')+'</kbd> Sprint</span>';
 }
@@ -1492,29 +1574,30 @@ function boardArms(p,s,b,hint,h){
  b.lerp(goal,reach);hint.set(.87*s,-.55,.15)
 }
 
-function startFinish(posted,lob=false){
+function startFinish(posted,lob=false,euro=0){
  const p=off,d=range(p),dunk=lob||!posted&&rimDrive(p),side=Math.sign(p.x)||p.side;
  let sideInput=p===me?(+down('KeyD')-down('KeyA')+pad.x):onlineRole?(remoteInput.x||0):0;
  let scoop=!dunk&&!posted&&(abs(sideInput)>.45||abs(p.x)>1.05||p.z<0);
  let hand=abs(sideInput)>.45?Math.sign(sideInput):abs(p.x)>.5?side:p.side;
  let theta=Math.atan2(p.x,p.z),nx=sin(theta),nz=cos(theta);
- let kind=dunk?'dunk':posted?'hook':scoop?'scoop':'layup';
+ if(euro)hand=euro;
+ let kind=euro?'euro':dunk?'dunk':posted?'hook':scoop?'scoop':'layup';
  let radius=dunk?.51:posted?min(1.86,max(.93,d-.42)):cl(d*.49,.73,1.22);
- let cross=dunk?-.18*hand:scoop?.16*hand:0;
+ let cross=euro?.52*hand:dunk?-.18*hand:scoop?.16*hand:0;
  let f=p.fin={kind,hand,t:0,x:p.x,z:p.z,toX:nx*radius+nz*cross,toZ:max(-.43,nz*radius-nx*cross),
   yaw:p.yaw,spin:Math.atan2(sin(theta-p.yaw),cos(theta-p.yaw)),start:ball.position.clone(),release:dunk?.72:posted?.63:scoop?.59:.61,
   react:.17+Math.random()*.21,contest:Math.random()<cpuLevel(.46,.72,.9),blocked:false,swat:null};
  
- f.lob=lob;f.lobDelay=lob?.4:0;f.t=-f.lobDelay;
+ p.bounce=null;p.blend=cutPose(p);f.euro=!!euro;f.lob=lob;f.lobDelay=euro?cl(.51-.027*hypot(p.vx,p.vz),.37,.48):lob?.4:0;f.t=-f.lobDelay;
  f.center=.64*(f.release+f.lobDelay)-f.lobDelay;
  beginPressure();f.openZone=(lob?.089:dunk?.074:posted?.082:.095)*(dunk||lob?1:1-.06*cl((d-1.6)/1.5));f.zone=max(dunk||lob?.055:.046,f.openZone*(1-pressure*.62));frozenZone=f.zone;
  f.mark=p===cpu&&(typeof onlineRole==='undefined'||onlineRole!=='host')?f.center+(Math.random()-.5)*cpuLevel(.29,.185,.135):-1;
  p.vx=p.vz=0;p.move=null;phase='finish';hold=0;queued='';chainTime=0;flight=null;
- $('tip').hidden=true;$('combo').textContent=({dunk:lob?'SELF LOB':'POWER DUNK',hook:'JUMP HOOK',scoop:'SCOOP',layup:'FINGER ROLL'})[kind];
+ $('tip').hidden=true;$('combo').textContent=({dunk:lob?'SELF LOB':'POWER DUNK',hook:'JUMP HOOK',scoop:'SCOOP',euro:'EURO STEP',layup:'FINGER ROLL'})[kind];
  sound('squeak')
 }
 function finWeight(f){
- let u=f.t;return (f.lob?smooth((u+f.lobDelay)/.1):smooth(u/.17))*(1-smooth((u-.76)/.34))
+ let u=f.t;return (f.lob||f.euro?smooth((u+f.lobDelay)/.1):smooth(u/.17))*(1-smooth((u-.76)/.34))
 }
 function finLift(f){
  const t=f.t;
@@ -1537,6 +1620,11 @@ function finPath(p,f,h){
    return fly
   }
   return f.start.clone().lerp(target,load);
+ }
+ if(f.euro){
+   let step=euroMotion(f),rise=smooth((u-.12)/.47);
+   local.set(.41*step+s*.34*rise,h+.27+.24*abs(step)+.82*rise,-.45-.12*rise);
+   return f.start.clone().lerp(local.applyAxisAngle(V(0,1,0),p.yaw).add(p.root.position),smooth((u+f.lobDelay)/.18))
  }
  if(f.kind==='scoop'){
   let sweep=smooth((u-.25)/.34);
@@ -1565,6 +1653,12 @@ function finFoot(p,s,a,b,k){
  const f=p.fin;if(!f)return;
  
  let lift=finLift(f),w=cl(lift/.76),drive=s===f.hand;
+ if(f.euro&&f.t<.22){
+  let a=cl((f.t+f.lobDelay)/(f.lobDelay+.22)),wave=sin(pi*a),drive=s*f.hand;
+  let swing=max(0,-drive*sin(2*pi*a))*wave;
+  b.z+=.29*drive*sin(2*pi*a)*swing;
+  b.x+=.071*s*swing;b.y+=.14*swing
+ }
  if(f.lob&&f.t<.22){
   const progress=cl((f.t+f.lobDelay)/(.22+f.lobDelay)),stride=s* sin(progress*4*pi)*sin(pi*progress);
   b.z+=stride*.42;b.y+=.22*max(0,-stride)
@@ -1576,7 +1670,24 @@ function finStep(dt){
  const f=off.fin;f.t+=dt;let t=f.t;
  if(f.blocked||phase!=='finish'){if(t>1.11)off.fin=null;return}
  if(f.lob&&t>=.14&&t-dt<.14&&phase==="finish")sound("bounce");let stride=cl((t+f.lobDelay)/(.68+f.lobDelay)),step=stride*(2-stride);
- off.x=mix(f.x,f.toX,step);off.z=mix(f.z,f.toZ,step);off.yaw=f.yaw+f.spin*smooth(t/.39);
+ if(!f.euro){off.x=mix(f.x,f.toX,step);off.z=mix(f.z,f.toZ,step)}off.yaw=f.yaw+f.spin*smooth(t/.39);
+ if(f.euro){
+  const cut=euroMotion(f),stride=cl((t+f.lobDelay)/(.52+f.lobDelay)),pace=mix(stride,smooth(stride),.42);
+  const offset=cut*min(.56,range(f)*.184);
+  let tx=mix(f.x,f.toX,pace)+cos(f.yaw)*offset,tz=mix(f.z,f.toZ,pace)-sin(f.yaw)*offset;
+  let free=freestyle||def.stun>0,sep=hypot(tx-def.x,tz-def.z);
+  if(!free&&sep<.76){
+   const block=.76-sep;
+   let nx=tx-def.x,nz=tz-def.z;
+   if(sep<.08){nx=off.x-def.x;nz=off.z-def.z}
+   let len=max(.01,hypot(nx,nz));
+   tx+=nx/len*block;tz+=nz/len*block
+  }
+  let maxStep=dt*6.7,distStep=max(.001,hypot(tx-off.x,tz-off.z));
+  off.x+=cl(maxStep/distStep)*(tx-off.x);off.z+=cl(maxStep/distStep)*(tz-off.z);
+  off.yaw+=cut*.31;
+  if(t>=-.02&&t-dt<-.02)sound('squeak')
+ }
  if(def===me)human(dt);else if(onlineRole)remoteMove(dt);
  else{
   if(!def.jump)toward(def,f.toX*.5+f.hand*.22,f.toZ*.49,3.35,dt);
@@ -1659,8 +1770,8 @@ function finishContact(){
 
 function shotStart(){if(onlineRole==='guest'){guestInput('Space');return}
 if(phase!=='live'||off.jump>0||clearNeeded||carry)return;
-let posted=posting;postReset();if(off.move){off.side=off.move.t;off.move=null}
-if(range(off)<2.48||rimDrive(off)||posted&&range(off)<3.1){ruleReset();startFinish(posted);return}
+let posted=posting,euro=euroInput(off);postReset();if(off.move){off.blend=cutPose(off);off.side=off.move.t;off.move=null}
+if(euro||range(off)<2.48||rimDrive(off)||posted&&range(off)<3.1){ruleReset();startFinish(posted,false,euro);return}
 phase='gather';beginPressure();hold=0;queued='';$('tip').hidden=true;$('combo').textContent='';ai.attempt=0;ai.read=.18+Math.random()*.19;shotSide=off.side;aim=range(off)<2.12?.46:.64;
 let r=max(.4,range(off)),ax=off.x/r,az=off.z/r,ix=0,iz=0;
 if(off===me){ix=+down('KeyD')-down('KeyA')+pad.x;iz=+down('KeyS')-down('KeyW')+pad.z}
@@ -1735,7 +1846,7 @@ function rememberRelease(m){
 }
 function release(){if(onlineRole==='guest'){guestInput('up');return}
 if(phase!=='gather')return;
-if(hold<.14&&clock>.1){phase='live';off.drib=.5;if(!onlineRole&&def===cpu&&dist(off,def)<2&&Math.random()<.64)jump(def);return}
+if(hold<.14&&clock>.1){phase='live';off.drib=.5;off.bounce=null;if(!onlineRole&&def===cpu&&dist(off,def)<2&&Math.random()<.64)jump(def);return}
 pose(off,0,tick);let d=range(off),contest=quality(),grade=gradeRelease(hold,aim,zone(),contest,d),err=grade.error,perfect=grade.perfect,points=pointsFor(off);
 let deep=max(0,d-6.75),base=(d<=6.75?mix(.89,.8,cl((d-3.5)/3.25))+.14*cl((3.5-d)/1.4):.8-.055*deep-.008*deep*deep);
 let chance=cl(base-err*(1.93+.22*deep)-contest*.81,.015,.97),greenMake=cl(1-.17*max(0,d-8.25),.55,1),make=(perfect&&contest<.76&&Math.random()<greenMake||Math.random()<chance);
@@ -1747,7 +1858,7 @@ ruleReset();phase='air';off.follow=.48;off.jump=.39;if(off.fade){off.vx=off.fade
 function air(dt){
 let f=flight;f.t+=dt;let a=cl(f.t/f.dur);ball.position.lerpVectors(f.start,f.goal,a);ball.position.y+=4*f.high*a*(1-a);ball.rotation.x+=dt*10;
 if(def.jump){pose(def,0,tick);if(checkBlock())return}
-if(a>=1){if(f.make){sound('swish');pulse=.36;fxBurst('score',0,3,0);endPoss((off===me?'YOU':onlineRole?'RIVAL':'CPU')+'   +'+f.points,f.points)}else{sound('rim');let dir=V(f.goal.x,0,abs(f.goal.z)+.06).normalize();looseStart(dir.multiplyScalar(3.05).add(V(0,1.6,0)),'miss');flash('OFF THE RIM',.6)}}
+if(a>=1){if(f.make){sound('swish');pulse=.36;fxBurst('score',0,3,0);endPoss((off===me?'YOU':onlineRole?'RIVAL':'CPU')+'   +'+f.points,f.points)}else{sound('rim');looseStart(rimRicochet(f),'miss');flash('OFF THE RIM',.6)}}
 }
 function defendAI(dt){
 let p=cpu,d=range(me),gap=dist(me,p);ai.react-=dt;ai.think-=dt;
@@ -1787,15 +1898,24 @@ if(phase==='gather'){hold+=dt;if(off.fade){off.vx=mix(off.vx,off.fade.dx*1.35,1-
 chainTime-=dt;if(chainTime<=0&&phase!=='finish'&&!posting)$('combo').textContent='';
 for(let p of players){
 p.stamWait=max(0,(p.stamWait||0)-dt);if(!p.stamWait&&p.stam<3)p.stam=min(3,p.stam+dt*.5);
-p.stepback=max(0,(p.stepback||0)-dt);p.fall=max(0,p.fall-dt);p.grace=max(0,p.grace-dt);p.jump=max(0,p.jump-dt);if(!p.jump)p.board=false;p.cd=max(0,p.cd-dt);p.stun=max(0,p.stun-dt);p.follow=max(0,p.follow-dt);let pre=p.reaching;p.reaching=max(0,pre-dt);
+p.cutTimer=max(0,(p.cutTimer||0)-dt);p.stepback=max(0,(p.stepback||0)-dt);p.fall=max(0,p.fall-dt);p.grace=max(0,p.grace-dt);p.jump=max(0,p.jump-dt);if(!p.jump)p.board=false;p.cd=max(0,p.cd-dt);p.stun=max(0,p.stun-dt);p.follow=max(0,p.follow-dt);let pre=p.reaching;p.reaching=max(0,pre-dt);
 if(pre>0&&p.reaching===0&&!p.touched)p.stun=.18;
 if(!active&&phase!=='loose'&&phase!=='finish'){p.vx*=.92;p.vz*=.92}
+if(p.blend&&(p.blend.age+=dt)>.145)p.blend=null;
 let dx=p.vx*dt,dz=p.vz*dt,m=p.move;
 if(m){let last=m.u;m.u=min(1,last+dt/m.dur);let delta=(smooth(m.u)-smooth(last))*m.power;
 if(m.post){[dx,dz]=postDelta(m,last)}else if(m.k==='KeyR'){let r=max(.4,range(p));dx=dx*.14+delta*(p.x/r+.13*m.dir);dz=dz*.14+delta*p.z/r}
 else{dx=dx*.35+m.t*delta;dz=dz*.64-delta*.19}
-const impact=m.k==='Hesi'?.62:m.k==='InOut'?.56:m.k==='KeyE'?.47:.5;if(last<impact&&m.u>=impact)sound('bounce');
-if(m.u>=1){p.side=m.t;p.move=null;p.drib=.5;if(queued){let k=queued;queued='';dribbleMove(k)}}}
+if(!m.post&&p.blend&&p.gait){
+ let retain=(1-smooth(p.blend.age/.096))*.72;
+ dx=mix(dx,p.gait.vx*dt,retain);dz=mix(dz,p.gait.vz*dt,retain)
+}
+if(m.u>=1||m.queue?.length&&!m.post&&m.u>=(m.k==='Hesi'?.91:.843)&&p.bounce&&!p.bounce.push&&p.bounce.pos.y>.53){
+ p.side=m.t;p.move=null;p.drib=.5;
+ if(m.queue?.length&&p===off&&phase==='live'){
+  let next=m.queue.shift();dribbleMove(next);if(p.move)p.move.queue=m.queue
+ }
+}}
 p.x=cl(p.x+dx,-7.08,7.08);p.z=cl(p.z+dz,-1.06,9.88);
 p.cycle+=hypot(dx,dz)*4.7;
 if(phase==='loose'||p.fin)continue;let target=p===off?Math.atan2(p.x,p.z):Math.atan2(p.x-off.x,p.z-off.z);target=p.jump&&p.jab?p.jab.yaw:postYaw(p,target);p.yaw+=Math.atan2(sin(target-p.yaw),cos(target-p.yaw))*(1-Math.exp(-16*dt))
@@ -1901,6 +2021,16 @@ if(!attacking&&p.jump&&p.jab){
   p.torso.rotation.x-=.096*step;
   p.torso.rotation.y+=m.s*plant*(m.k==='KeyE'?.29:-.225)
  }
+ if(p.fin?.euro){
+  const shift=euroMotion(p.fin);p.torso.rotation.z-=.24*shift;p.torso.rotation.y+=.38*shift;
+  p.torso.position.y-=.094*abs(shift);p.torso.position.x+=.105*shift
+ }
+ if(p.blend){
+  let weight=1-smooth(p.blend.age/.145);
+  p.torso.quaternion.slerp(p.blend.body,weight);
+  p.torso.position.y=h=mix(p.torso.position.y,p.blend.height,weight);
+  p.torso.position.x=lean=mix(p.torso.position.x,p.blend.lean,weight)
+ }
  p.head.rotation.x=-p.torso.rotation.x-.075;postPose(p);
  if(!posting||p!==off){
   let lookUp=p.fin?finWeight(p.fin):max(upshot,phase==='air'?.78:0);
@@ -1925,7 +2055,7 @@ let a=V(s*.137+lean,h,fadeAmt*.18),b=V(s*((attacking?.25:.395)+step*.12)+v*dx*.2
  if(fadeAmt>0){b.z-=(s===shotSide?.42:.3)*fadeAmt;b.y+=(s===shotSide?.17:.05)*fadeAmt;b.x+=s*.05*fadeAmt;k.copy(bend(a,b,V(s*.43,0,-1),.457))}
  l.shoe.rotation.x=p.fin?.41*finWeight(p.fin)*(p.fin.hand===s?1:-1):l.roll-cl(lift/.65)*.4;l.shoe.position.copy(b);l.shoe.position.y-=.116;l.shoe.rotation.y=-s*.17+l.pivot;l.knee.position.copy(k);fit(l.thigh,a,k);fit(l.shorts,a.clone().add(V(0,.052,0)),a.clone().lerp(k,.76));fit(l.hem,a.clone().lerp(k,.68),a.clone().lerp(k,.795));articulateLeg(l,k,b)}
 let hand=p.side,path=V(),basket=attacking&&(phase==='live'||phase==='ready'||gather);
-if(basket){let old=p.drib;if(!m&&!gather)p.drib=(old+dt*(1.55+.56*speed))%1;if(p.drib<old&&phase==='live')sound('bounce');let bounce=1-(2*p.drib-1)**2;
+if(basket){let old=p.drib;if(!m&&!gather&&(phase!=='live'||posting))p.drib=(old+dt*(1.55+.56*speed))%1;let bounce=1-(2*p.drib-1)**2;
 path.set(hand*(.545+speed*.05+.055*sin(2*pi*p.drib)),.155+bounce*(.85-.19*speed),-.263-speed*.233-.077*sin(pi*2*p.drib));
 
 if(m){
@@ -1942,7 +2072,20 @@ if(p.board&&p.jump){
   path.lerp(V(p.side*.07,h+.42,-.46),smooth(p.jump/.23));
  }
  postBall(p,path,m,u);if(m&&u<.31)path.lerp(m.start,1-smooth(u/.31));if(gather)path.lerp(V(.118*shotSide,h+.475+.68*upshot,-.46),smooth(hold/.19));
-ball.position.copy(path).applyAxisAngle(up,p.yaw).add(p.root.position);if(carry){carry.t+=dt;ball.position.lerp(carry.at,1-smooth(carry.t/.28));path.copy(ball.position).sub(p.root.position).applyAxisAngle(up,-p.yaw);if(carry.t>=.28)carry=null}ball.rotation.z+=dt*hand*3.1;ball.rotation.x+=dt*(1+speed*5)}
+if(phase==='live'&&!m&&!posting&&!p.board&&!carry){
+ const distance=dist(p,def),pressure=freestyle?0:cl((2.3-distance)/1.42);
+ const guardSide=(def.x-p.x)*cos(p.yaw)-(def.z-p.z)*sin(p.yaw);
+ const shield=pressure*cl(.55+hand*guardSide*.7);
+ path.x+=hand*.075*shield;path.z+=.155*shield;
+ path.z-=.045*cl((p.gait?.run||0)*1.5);
+}
+const liveBounce=phase==='live'&&!posting&&!carry&&!m?.post&&!p.board;
+if(liveBounce)bounceBall(p,m,dt,path,speed);
+else{
+ if(gather&&p.bounce)path.lerp(p.bounce.pos.clone().sub(p.root.position).applyAxisAngle(up,-p.yaw),1-smooth(hold/.19));
+ if(!gather)p.bounce=null
+}
+ball.position.copy(path).applyAxisAngle(up,p.yaw).add(p.root.position);if(carry){carry.t+=dt;ball.position.lerp(carry.at,1-smooth(carry.t/.28));path.copy(ball.position).sub(p.root.position).applyAxisAngle(up,-p.yaw);if(carry.t>=.28)carry=null}if(!liveBounce){ball.rotation.z+=dt*hand*3.1;ball.rotation.x+=dt*(1+speed*5)}}
 if(p.fin&&phase==='finish'){ball.position.copy(finPath(p,p.fin,h));ball.rotation.x+=dt*4}
 for(let arm of p.arms){
 let s=arm.s,a=V(s*.292,.512,0).applyQuaternion(p.torso.quaternion).add(p.torso.position),b=V(s*.45,h+.29+.1*sin(t*5+s),-.46),hint=V(s*.83,-1,.44);
@@ -1974,7 +2117,7 @@ b.lerp(contact,weight*(1-smooth(hold/.17)*Number(gather)))}
 }else{
  let high=gait?.hands??Number(p.hands);b.set(s*mix(.792,.47,high)+turn*.054,h+mix(.389,1.039,high)+.077*sin(t*4+s)+s*push*.4,-.32-.142*high-s*turn*.102);
  if(p.reaching>0){let q=1-p.reaching/.51;if(s===p.swipe){let target=p.aimPoint.clone();target.y=cl(target.y-.12,.3,1.05);target.x+=s*(.33-.76*smooth((q-.18)/.47));target.z-=.08;b.lerp(target,swipe);hint.set(s,-.36,.4)}else b.lerp(V(s*.72,h+.37,.14),swipe)}if(p.stun>0)b.y=h+.021}
-postArm(p,s,b,hint,h);finArm(p,s,b,hint,h);defenderReach(p,s,b,h);if(slip>0){b.lerp(s===foot?V(s*.76,.09,.37):V(s*.85,h+.56+flail*.45,-.18),slip)}if(pick>0&&phase==='loose'){let local=p.root.worldToLocal(ball.position.clone());if(local.x*s>=0)b.lerp(local,pick)}if(p.hands&&p===me&&pad.up<0&&!p.reaching&&!p.jump)b.y-=.19;boardArms(p,s,b,hint,h);let diff=b.clone().sub(a);if(diff.length()>.756)b.copy(a).add(diff.setLength(.756));let e=bend(a,b,hint,.38);arm.cap.position.copy(a);arm.hand.position.copy(b);
+postArm(p,s,b,hint,h);finArm(p,s,b,hint,h);defenderReach(p,s,b,h);if(slip>0){b.lerp(s===foot?V(s*.76,.09,.37):V(s*.85,h+.56+flail*.45,-.18),slip)}if(pick>0&&phase==='loose'){let local=p.root.worldToLocal(ball.position.clone());if(local.x*s>=0)b.lerp(local,pick)}if(p.hands&&p===me&&pad.up<0&&!p.reaching&&!p.jump)b.y-=.19;boardArms(p,s,b,hint,h);if(p.blend)b.lerp(p.blend.hands[s<0?0:1],1-smooth(p.blend.age/.116));let diff=b.clone().sub(a);if(diff.length()>.756)b.copy(a).add(diff.setLength(.756));let e=bend(a,b,hint,.38);arm.cap.position.copy(a);arm.hand.position.copy(b);
  let flick=attacking&&p.follow&&shotSide===s?sin(pi*cl(p.follow/.48)):0;
  arm.hand.rotation.x=attacking?-.45-.39*homeBeat-1.08*flick:-.3+.5*air;
  arm.hand.rotation.z=s*(.36+.41*step);
@@ -2050,10 +2193,10 @@ bs.position.set(ball.position.x,.017,ball.position.z);bs.scale.setScalar(cl(1.2-
 let wide=max(1,1.28/cam.aspect),a=1-Math.exp(-5*dt),far=freestyle?me.z:max(me.z,cpu.z),side=freestyle?(phase==='loose'?(me.x+ball.position.x)/2:off.x):phase==='loose'?(me.x+cpu.x+ball.position.x)/3:(off.x*.72+def.x*.28);
 if(phase==="ready")cx=side*.71;cx=mix(cx,side*.71+(off.fin?off.fin.hand*1.36:0),a);cy=mix(cy,3.48+cl((7-far)*.42,0,2.7)+.055*abs(side),a);cz=mix(cz,max(9.85,far+7.4)+(freestyle?0:max(0,abs(me.x-cpu.x)-3)*.82)+(wide-1)*5,a);
 cam.position.set(cx+shake*sin(tick*112)*.4,cy,cz);cam.lookAt(cx*.48,1.035+max(0,cy-3.48)*.28+min(.42,(wide-1)*.32),max(.65,far*.44));
-if(phase==='live'&&off===me&&!clearNeeded&&!carry&&!posting&&range(me)<3.35&&chainTime<=0){
+if(phase==='live'&&off===me&&!clearNeeded&&!carry&&!posting&&range(me)<3.85&&chainTime<=0){
  let btn=pad.active?(pad.ps?'□':'X'):'Space';
  $('tip').hidden=false;
- $('tip').textContent=rimDrive(me)?btn+'   •   Hold to dunk, release in green':range(me)<2.48?btn+'   •   Hold for layup, release in green':(pad.active?(pad.ps?'R2':'RT'):'Shift')+'   •   Drive to dunk';
+ $('tip').textContent=euroInput(me)?btn+'   •   Euro step, release in green':rimDrive(me)?btn+'   •   Hold to dunk, release in green':range(me)<2.48?btn+'   •   Hold for layup, release in green':(pad.active?(pad.ps?'R2':'RT'):'Shift')+'   •   Drive to dunk';
 }
 $('time').textContent=String(max(0,Math.ceil(clock))).padStart(2,'0');$('time').style.color=clock<=3?'#ff6647':'#ffe498';
 flashTime-=dt;if(flashTime<0)$('flash').textContent='';stamHud();
