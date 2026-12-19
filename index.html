@@ -1996,10 +1996,11 @@ const poster=new T.ShaderMaterial({
  fragmentShader:`
  varying vec2 v;uniform sampler2D frame;uniform vec2 size;uniform float ratio;
  float luminance(vec3 rgb){return dot(rgb,vec3(.28,.59,.13));}
- vec3 sampleInk(vec2 uv){vec3 c=texture2D(frame,uv).rgb;return mix(12.92*c,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+ vec3 toInk(vec3 c){return mix(12.92*c,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(vec3(.0031308),c));}
+ vec3 sampleInk(vec2 uv){return toInk(texture2D(frame,uv).rgb);}
  float dotGrid(vec2 pos,float radius){
   vec2 cell=fract(pos)-.5;
-  float d=length(cell);float edge=.52/(4.65*ratio);
+  float d=length(cell);float edge=max(.52/(4.65*ratio),.65*fwidth(d));
   return 1.-smoothstep(radius-edge,radius+edge,d);
  }
  float noise(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
@@ -2015,12 +2016,15 @@ const poster=new T.ShaderMaterial({
   vec3 base=navy+clamp((dyes-.064)*1.12,0.,1.)*(stock-navy);
   base.r+=.052*l; base.b+=.058*c.b;
   vec2 grid=mat2(.866,-.5,.5,.866)*pix/4.65;
-  float shade=clamp(1.-l,0.,1.);
+  vec2 tap=vec2(1.16*ratio)/size;
+  vec3 drive=toInk((2.*texture2D(frame,v).rgb+texture2D(frame,v+tap).rgb+texture2D(frame,v-tap).rgb+texture2D(frame,v+vec2(tap.x,-tap.y)).rgb+texture2D(frame,v+vec2(-tap.x,tap.y)).rgb)/6.);
+  float ld=luminance(drive);
+  float shade=clamp(1.-ld,0.,1.);
   float k=dotGrid(grid,.053+.365*shade);
-  float light=dotGrid(grid+.5,.045+.195*l);
-  float red=dotGrid(mat2(.966,.259,-.259,.966)*pix/5.05,.23*max(c.r-c.b,0.));
+  float light=dotGrid(grid+.5,.045+.195*ld);
+  float red=dotGrid(mat2(.966,.259,-.259,.966)*pix/5.05,.23*max(drive.r-drive.b,0.));
   base=mix(base,navy,k*(.103+.152*shade));
-  base=mix(base,stock,light*(.035+.121*l));
+  base=mix(base,stock,light*(.035+.121*ld));
   base=mix(base,vec3(.94,.23,.09),red*.14);
   base=mix(base,navy,.235*border);
   base.r+=.12*(left.r-c.r);base.b+=.11*(right.b-c.b);
@@ -2070,17 +2074,31 @@ sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(1024,1024);
 sun.shadow.bias=-.0004;sun.shadow.normalBias=.025;
 let catcher=plane(scene,new T.ShadowMaterial({color:0x271534,opacity:.31,depthWrite:false}),0,.005,5,20,18);
 catcher.rotation.x=-pi/2;catcher.receiveShadow=true;catcher.renderOrder=-2;
-const variants=new WeakMap();
-function sunlit(root){
+const variants=new WeakMap(),playerVariants=new WeakMap();
+function sunlit(root,player=false){
+ const cache=player?playerVariants:variants;
  root.traverse(o=>{
   if(!o.isMesh||!o.material.isMeshStandardMaterial)return;
   let source=o.material;
   if(source.userData.sunset)return;
-  if(!variants.has(source)){
+  if(!cache.has(source)){
    const mat=source.clone();
-   mat.userData.sunset=true;mat.roughness=.73;
+   mat.userData.sunset=true;mat.roughness=player?.84:.73;
+   mat.customProgramCacheKey=()=>player?'sunset-player':'sunset-shared';
    mat.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',player?`
+      vec3 keyDir=normalize(mat3(viewMatrix)*vec3(-.55,.72,-.74));
+      float keyDot=dot(normal,keyDir);
+      float lightBand=smoothstep(-.18,.16,keyDot);
+      float edge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.5);
+      float warm=clamp(keyDot+.21,0.,1.);
+      vec3 fill=mix(vec3(.78,.88,1.18),vec3(1.06,1.0,.94),lightBand);
+      outgoingLight=outgoingLight*fill+diffuseColor.rgb*vec3(.05,.055,.09);
+      outgoingLight+=edge*(vec3(.46,.20,.07)*warm+vec3(.05,.09,.16)*(1.-warm));
+      float peak=max(max(outgoingLight.r,outgoingLight.g),outgoingLight.b);
+      float knee=peak<.78?peak:.78+.22*(1.-exp(-(peak-.78)/.22));
+      outgoingLight*=knee/max(peak,1e-4);
+      #include <opaque_fragment>`:`
       vec3 keyDir=normalize(mat3(viewMatrix)*vec3(-.55,.72,-.74));
       float keyDot=dot(normal,keyDir);
       float lightBand=smoothstep(-.18,.16,keyDot);
@@ -2091,9 +2109,9 @@ function sunlit(root){
       outgoingLight+=edge*(vec3(.67,.28,.087)*warm+vec3(.031,.051,.097)*(1.-warm));
       #include <opaque_fragment>`)
    };
-   variants.set(source,mat)
+   cache.set(source,mat)
   }
-  o.material=variants.get(source);
+  o.material=cache.get(source);
   o.castShadow=!o.geometry.isTorusGeometry&&o.geometry.type!=='TubeGeometry'&&o.scale.length()>.155;
  })
 }
@@ -2135,7 +2153,7 @@ function dressPlayer(p,style={}){
  for(let l of p.legs){
   buildShoe(l.shoe,shoe,opt("upper",8,0),opt("trim",8,2),opt("sole",8,0))
  }
- sunlit(p.root);if(d.number!==num){
+ sunlit(p.root,true);if(d.number!==num){
   d.number=num;
   for(let plane of d.digits){
    let tex=plane.material.map,c=tex.image.getContext('2d');c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,512,128);
