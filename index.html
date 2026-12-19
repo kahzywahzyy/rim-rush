@@ -771,18 +771,28 @@ let me=player(0),cpu=player(1),players=[me,cpu];
     if(wave==='noise')src.start(at,Math.random()*.38);else src.start(at);
     src.stop(at+d+.01);return freq;
   }
+  const voices=Object.create(null); // live sample voices per name; bounces overlap, never steal
   function play(name){
     if(!enabled||!bus||!noise||ctx.state==='closed')return;
     const t=ctx.currentTime+.004;
-    if(t-last[name]<({bounce:.088,move:.105}[name]||.045))return;
+    // Bounce is polyphonic: a new dribble must not cut off the previous
+    // bounce's tail. Only a same-frame duplicate guard remains; every
+    // other sound keeps its anti-spam throttle.
+    if(t-last[name]<({bounce:.012,move:.105}[name]||.045))return;
     last[name]=t;
     const sample=SAMPLES[name];
     if(sample){
       if(buffers[name]){
-        const gain=sample[1],fade=sample[2],jitter=sample[3];
+        const fade=sample[2],jitter=sample[3];
         const src=ctx.createBufferSource();src.buffer=buffers[name];
         if(jitter)src.playbackRate.value=1+(Math.random()*2-1)*jitter;
         const amp=ctx.createGain();
+        // Each bounce is its own voice and plays out in full alongside
+        // any still-ringing earlier bounces; ease gain as voices stack
+        // so spam dribbling stays continuous without clipping.
+        const active=voices[name]||0;voices[name]=active+1;
+        src.onended=()=>{voices[name]=Math.max(0,(voices[name]||1)-1)};
+        const gain=sample[1]/Math.sqrt(1+active*.6);
         amp.gain.setValueAtTime(gain,t);
         if(fade){
           amp.gain.setValueAtTime(gain,t+fade);
