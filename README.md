@@ -39,7 +39,7 @@ Specs and design notes are in `docs/`; the original Codex upload is preserved as
 ## Builds
 
 Shipped builds are saved and labeled in [`builds/`](builds/). The current
-build is **1.15** (see [`VERSION`](VERSION)); every shipped build after that
+build is **1.16** (see [`VERSION`](VERSION)); every shipped build after that
 increments: 1.6, 1.7, 1.8, ... Rules and the build index are in
 [`builds/README.md`](builds/README.md).
 
@@ -47,3 +47,6 @@ increments: 1.6, 1.7, 1.8, ... Rules and the build index are in
 
 - Basketball model reference: “Low Poly Cartoon Basketball Ball Free” by chroma3d, [Sketchfab](https://sketchfab.com/3d-models/low-poly-cartoon-basketball-ball-free-555627427c054e3fa163a57f540e1b34), CC BY 4.0.
 - Dribble sound: Blankened, [Freesound](https://freesound.org/people/Blankened/sounds/505628/), CC0.
+
+
+[Team locations and future court ideas](docs/team-locations.md)

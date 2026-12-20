@@ -555,11 +555,20 @@ const shade=(c,f)=>new T.Color(c).multiplyScalar(f).getHex();
 // (Dead loft/merge helpers removed in 1.5: zero references in the game script.)
 // Original in-house brands: own silhouettes and marks, no borrowed logos.
 // Original club identities. Slot zero preserves the existing player-specific kit.
-const clubNames=['Classic','Flare','Fins'],editions=['Home','Home','Away'] /* 0 retired Away->Home, 1=Home, 2=renamed Away */;
+const clubNames=['Classic','Flare','Fins','Pulse','Peaks','Crown','Vipers','Comets','Rooks','Sunset Park'],editions=['Home','Home','Away'] /* 0 retired Away->Home, 1=Home, 2=renamed Away */;
+const clubCities=['SUNSET','SOL CITY','BAY CITY','NEON BAY','SUMMIT','ROYAL COAST','DELTA','ORBIT CITY','IRON POINT','SUNSET PARK'];
+const twoKits=(home,away)=>[home,home,away];
 const clubColors=[
  [['#fff3d6','#122742','#09bace'],['#fff3d6','#122742','#09bace'],['#122742','#12cada','#ffad53']],
  [['#fff4dc','#511746','#f54b28'],['#fff4dc','#511746','#f54b28'],['#ff622b','#3a123f','#ffd962']],
- [['#e8fbff','#133454','#00abac'],['#e8fbff','#133454','#00abac'],['#0bb5ad','#102848','#ffeb90']]
+ [['#e8fbff','#133454','#00abac'],['#e8fbff','#133454','#00abac'],['#0bb5ad','#102848','#ffeb90']],
+ twoKits(['#fff1fa','#701449','#f52a83'],['#ed247c','#fff2d9','#3b1049']),
+ twoKits(['#edf9ff','#143877','#549add'],['#1748a5','#e5fbff','#4dd5ff']),
+ twoKits(['#fff6dd','#471570','#d79419'],['#42156d','#ffcf50','#fff1d1']),
+ twoKits(['#f5ffe7','#064736','#63bd39'],['#073b30','#bcfa49','#21ae83']),
+ twoKits(['#faf3ff','#32206b','#b076ff'],['#221749','#ffd7ff','#925aff']),
+ twoKits(['#fff6ea','#82152a','#cc4251'],['#991931','#fff7db','#171d2d']),
+ twoKits(['#fff3cb','#592361','#ff7b47'],['#ff9345','#391950','#fb477d'])
 ];
 function clubPalette(id,team,edition){edition=edition===2?2:1;
  return !team&&id?[['#fff3d6','#a72226','#ff7237'],['#fff3d6','#a72226','#ff7237'],['#50172b','#ff7237','#fff3d6']][edition]:clubColors[team][edition]
@@ -590,6 +599,24 @@ function clubArt(c,id,num,team,edition){
    poly(pop,-29,10,-21,-20,-5,-17,11,-7,22,7,0,17);
    poly(edge,-34,9,-10,1,12,9,34,1,20,21,-15,20);
    poly(pop,-32,14,-9,8,10,15,33,8,14,23,-8,16)
+  }else if(team===3){
+   poly(edge,-32,1,-17,1,-8,-23,2,12,11,-11,19,1,32,1,30,8,15,8,12,4,1,29,-9,-2,-13,8,-31,8)
+  }else if(team===4){
+   poly(edge,-31,15,-7,-24,2,-9,10,-18,31,15);
+   poly(pop,-19,-4,-7,-24,4,-6,-6,-11,-10,-5)
+  }else if(team===5){
+   poly(edge,-28,-14,-12,-2,0,-25,12,-2,28,-14,18,11,-18,11);
+   poly(pop,-17,15,17,15,15,21,-15,21)
+  }else if(team===6){
+   poly(edge,-29,-21,0,-9,29,-21,18,8,0,29,-18,8);
+   for(let d of [-1,1])poly(base,4*d,4,20*d,-7,15*d,4)
+  }else if(team===7){
+   poly(edge,-30,21,-4,-14,13,4);disk(10,-9,16,edge);disk(10,-9,10,pop)
+  }else if(team===8){
+   poly(edge,-21,-20,-10,-20,-10,-10,-5,-10,-5,-20,5,-20,5,-10,10,-10,10,-20,21,-20,21,-4,13,1,16,15,-16,15,-13,1,-21,-4);
+   poly(pop,-20,17,20,17,20,23,-20,23)
+  }else if(team===9){
+   disk(0,-3,24,edge);for(let y of [0,9,18]){c.fillStyle=pop;c.fillRect(-26,y,52,4)}
   }else{c.fillStyle=pop;c.font='italic 900 50px Arial';c.fillText('R',0,2)}
   c.restore()
  };
@@ -602,12 +629,25 @@ function clubArt(c,id,num,team,edition){
   c.fillStyle=ink;c.fillText(word,0,0);c.restore()
  };
  poly(pop,133,0,379,0,256,152);poly(edge,144,0,368,0,256,134);poly(base,166,0,346,0,256,98);
- stamp(256,177,.52);type(name,256,333,280,134,-.21);
+ if(team>=3){
+  c.save();c.globalAlpha=.22;
+  for(const x of [256,768]){
+   if(team===3)for(let j=0;j<3;j++)poly(pop,x-175,511+j*21,x+175,408+j*21,x+175,420+j*21,x-175,523+j*21);
+   if(team===4)poly(edge,x-170,952,x-83,761,x-33,854,x+50,725,x+168,952);
+   if(team===5){c.fillStyle=pop;for(let j=-4;j<=4;j++)c.fillRect(x+j*38,50,5,890)}
+   if(team===7)for(let j=0;j<4;j++)poly(pop,x-160,880+j*24,x+160,510+j*65,x-160,902+j*24);
+   if(team===8)for(let j=-3;j<=3;j++){c.fillStyle=edge;c.fillRect(x+j*45-20,890-(j%2===0?42:0),40,105)}
+   if(team===9)for(let j=0;j<6;j++){c.fillStyle=j<3?pop:edge;c.fillRect(x-165,716+j*39,330,10+3*j)}
+   if(team===6)for(let j=0;j<3;j++)poly(pop,x-158,680+j*63,x,795+j*63,x+158,680+j*63,x,837+j*63)
+  }
+  c.restore()
+ }
+ stamp(256,177,team>=3?.69:.52);type(name,256,333,280,134,team===3?-.28:team>=4?0:-.21);
  type(num,256,625,num.length===1?105:189,299,0);
  stamp(256,856,.5);stamp(768,115,.57);
- type(team===1?'SOL CITY':team===2?'BAY CITY':'SUNSET',768,251,237,81,0);
+ type(clubCities[team],768,251,237,81,0);
  type(num,768,575,num.length===1?139:237,398,0);
- type(name,768,855,159,56,0);c.restore()
+ type(team===9?'PARK':name,768,855,159,56,0);c.restore()
 }
 // One small fabric atlas per player covers both legs, including the outer seam.
 function shortsFabric(p,body,side,welt){
@@ -3335,7 +3375,7 @@ function dressPlayer(p,style={}){
  for(let l of p.legs){
   let sd=[[0,2,0],[1,5,0],[6,4,0],[0,2,0]][shoe],so=(k,i)=>style?.[k]===-1?sd[i]:opt(k,8,sd[i]);buildShoe(l.shoe,shoe,so("upper",0),so("trim",1),so("sole",2))
  }
- const team=opt('team',3),edition=opt('edition',3)===2?2:1,shorts=opt('shortStyle',3);
+ const team=opt('team',clubNames.length),edition=opt('edition',3)===2?2:1,shorts=opt('shortStyle',3);
  const key=[team,edition,shorts,num].join('/');
  if(p.kitKey!==key){
   const classic=!team&&!edition,[base,edge,pop]=clubPalette(p.id,team,edition).map(h=>parseInt(h.slice(1),16));
@@ -3359,7 +3399,7 @@ function syncBallStyle(){
  const desired=homeOpen||off===me?look:(remoteLook||cpuBallStyle);
  if(desired!==currentBallStyle){currentBallStyle=desired;applyBallStyle(desired)}
 }
-const rrOptions={shotPlace:['Ring','Left','Right','Below','Above'],stamPlace:['Ring','Left','Right','Below','Above'],inkColor:['Gold','Ice','Rose','White','Violet','Green','Blue','Orange','Red','Teal','Lime'],gaugeSize:['Small','Medium','Large'],showGauge:[true,false],target:[11,15,21,31],clock:[12,14,18,24],byTwo:[false,true],difficulty:['easy','normal','hard'],halftone:[false,true],hoop:HOOP_NAMES,team:[0,1,2],edition:[1,2],shortStyle:[0,1,2],hair:[0,1,2,3,4,5,6,8,9],headband:[true,false],shoe:[0,1,2,3],upper:[-1,0,1,2,3,4,5,6,7],trim:[-1,0,1,2,3,4,5,6,7],sole:[-1,0,1,2,3,4,5,6,7],skin:[0,1,2,3,4,5],ball:[0,1,2,3,4,5,6,7,8,9],seam:[0,1,2,3,4,5,6,7],finish:[0,1,2,3],trail:[0,1,2,3,4,5],trailColor:[0,1,2,3,4,5,6,7,8,9]};
+const rrOptions={shotPlace:['Ring','Left','Right','Below','Above'],stamPlace:['Ring','Left','Right','Below','Above'],inkColor:['Gold','Ice','Rose','White','Violet','Green','Blue','Orange','Red','Teal','Lime'],gaugeSize:['Small','Medium','Large'],showGauge:[true,false],target:[11,15,21,31],clock:[12,14,18,24],byTwo:[false,true],difficulty:['easy','normal','hard'],halftone:[false,true],hoop:HOOP_NAMES,team:clubNames.map((_,i)=>i),edition:[1,2],shortStyle:[0,1,2],hair:[0,1,2,3,4,5,6,8,9],headband:[true,false],shoe:[0,1,2,3],upper:[-1,0,1,2,3,4,5,6,7],trim:[-1,0,1,2,3,4,5,6,7],sole:[-1,0,1,2,3,4,5,6,7],skin:[0,1,2,3,4,5],ball:[0,1,2,3,4,5,6,7,8,9],seam:[0,1,2,3,4,5,6,7],finish:[0,1,2,3],trail:[0,1,2,3,4,5],trailColor:[0,1,2,3,4,5,6,7,8,9]};
 try{
  const data=JSON.parse(localStorage.getItem('rim-rush-settings-v1')||'{}');
  for(let obj of [config,look])for(let k in obj){
