@@ -297,7 +297,7 @@ function label(p,str,x,y,z,w,h,color='#ffffff',bg=''){let m=ink(512,128,(c)=>{if
 // Static court/sky/hoop construction. Physics anchors are constants in CFG/sim, not read back from meshes.
 // ============================================================
 scene.fog=new T.FogExp2(0xeac3a1,.0125);
-scene.add(new T.HemisphereLight(0xffefdc,0x79938a,1.69));
+const hemi=new T.HemisphereLight(0xffefdc,0x79938a,1.69);scene.add(hemi);
 let sun=add(scene,new T.DirectionalLight(0xffc087,2.55),10,5,-6);
 const sky=ink(16,1024,(c,w,h)=>{let g=c.createLinearGradient(0,0,0,h);for(let [y,v] of [[0,'#385966'],[.31,'#82969e'],[.45,'#dc9983'],[.535,'#ffc485'],[.61,'#ffdfaa'],[1,'#638885']])g.addColorStop(y,v);c.fillStyle=g;c.fillRect(0,0,w,h)});sky.fog=false;sky.transparent=false;sky.side=T.BackSide;const dome=mesh(scene,new T.SphereGeometry(92,48,32),sky);dome.scale.y=.30;const deltaSky=dome;
 let glow=ink(512,512,c=>{let g=c.createRadialGradient(256,256,0,256,256,252);g.addColorStop(0,'#fffbe2');g.addColorStop(.23,'#fff5bd');g.addColorStop(.24,'#ffcb7999');g.addColorStop(1,'#ffbf5100');c.fillStyle=g;c.fillRect(0,0,512,512)});glow.fog=false;const deltaGlow=plane(scene,glow,14,5.6,-59,23,23);deltaGlow.renderOrder=-10;
@@ -520,11 +520,248 @@ c.fillStyle='#ffebc4';c.textAlign='center';c.font='italic 900 0.59px Arial';c.sc
 court.transparent=false;court.depthWrite=true;plane(world,court,0,0,5.74,20.48,20.48).rotation.x=-pi/2;
 // Selectable maps: Delta (Astra Test 8) + Sunset Park (main 1.17 graft)
 const sunsetWorld=group(scene);
-const sunsetSkyMat=ink(16,1024,(c,w,h)=>{let g=c.createLinearGradient(0,0,0,h);for(let [y,v] of [[0,'#4954ab'],[.32,'#db85a8'],[.49,'#ff9b79'],[.63,'#ffce8c'],[.8,'#fec999'],[1,'#b27891']])g.addColorStop(y,v);c.fillStyle=g;c.fillRect(0,0,w,h)});sunsetSkyMat.depthWrite=true;sunsetSkyMat.transparent=false;sunsetSkyMat.map.wrapT=T.ClampToEdgeWrapping;sunsetSkyMat.map.repeat.set(1,180/65);sunsetSkyMat.map.offset.set(0,-1.6231);plane(sunsetWorld,sunsetSkyMat,0,-40,-70,205,180); // tall sky backdrop: gradient preserved, edge colors extend so reflection never sees its end
-let sunsetGlowMat=ink(512,512,c=>{let g=c.createRadialGradient(256,256,69,256,256,250);g.addColorStop(0,'#fffbd1');g.addColorStop(.01,'#ffdc6999');g.addColorStop(1,'#ffbf5100');c.fillStyle=g;c.fillRect(0,0,512,512)});plane(sunsetWorld,sunsetGlowMat,-12,7.2,-59,29,29).renderOrder=-10;
-for(let j=0;j<3;j++)for(let i=-16;i<=16;i++){let z=-47+13*j+rand()*3,x=i*(4.1-j*.65),w=1.4+rand()*2.65,h=rand()*(10-j*2)-2+(abs(i)<3?-1:0),co=[0xb57589,0x825e80,0x474769][j];box(sunsetWorld,mat(co,true),x,h-11,z,w,22,3);if(rand()>.45){box(sunsetWorld,mat(co,true),x,h+.4,z,w*.62,.8,2);box(sunsetWorld,mat(co,true),x,h+1,z,.07,2.4,.1)}if(j>0)for(let k=0;k<7;k++)for(let l=-1;l<=1;l++)if(rand()>.62)box(sunsetWorld,mat(rand()>.45?0xffbf86:0xb38093,true),x+w*l*.26,h-.45-k*.66,z+1.53,w*.13,.21,.03)}
-for(let i=0;i<18;i++)orb(sunsetWorld,mat(0xffb18a,true),rand()*95-48,6+rand()*9,-50,2+rand()*5,.08+rand()*.24,.4);
-function sunsetPalm(x,z,h){let p=group(sunsetWorld,x,0,z),t=(x>0?-1:1)*.75;rod(p,0x332841,[0,-2,0],[t,h,0],.24,.105);orb(p,0x332841,t,h-.48,0,.16,.22,.16);for(let i=0;i<12;i++){let f=group(p,t,h-.52,0);f.rotation.y=i*2.4;f.rotation.z=rand()*.72-.18;let verts=[];for(let j=0;j<9;j++){let u=j/8,w=sin(pi*u)*.35,y=1.8*u-2.6*u*u;verts.push(3*u,y,-w,3*u,y+.09,0,3*u,y,w)}let g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(verts,3));let ix=[];for(let k=0;k<24;k++)if(k%3!=2)ix.push(k,k+1,k+3,k+1,k+4,k+3);g.setIndex(ix);g.computeVertexNormals();let m=mat(i%2?0x263247:0x332d47,true);m.side=T.DoubleSide;mesh(f,g,m)}}
+// Starlight Court sky: a detailed hand-painted canvas base plus one cheap
+// additive shader plane for animation (twinkle, drifting nebula, galaxy
+// swirling galaxies, occasional meteors). Both are captured by the glossy-court
+// reflection pass. Composition follows the game's flat comic palette: deep
+// deep blue-teal night (deliberately desaturated, little purple), faint
+// teal/coral nebula accents, cream cores, and a warm motel horizon that
+// bridges into the court's orange paint so sky and court belong together. The visible sky is the top ~28% of this tall
+// backdrop; galaxies/stars are concentrated there, with a darker star field
+// continuing below the horizon so reflections never reach a hard sky edge.
+const sunsetSkyMat=ink(2048,1792,(c,w,h)=>{
+ let seed=19781220;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ const dot=(x,y,r,col,a=1)=>{c.globalAlpha=a;c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,6.2832);c.fill();c.globalAlpha=1};
+ const glow=(x,y,rx,ry,col,a,rot=0)=>{c.save();c.translate(x,y);c.rotate(rot);c.scale(rx,ry);let g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');c.globalAlpha=a;c.fillStyle=g;c.beginPath();c.arc(0,0,1,0,6.2832);c.fill();c.restore();c.globalAlpha=1};
+ let g=c.createLinearGradient(0,0,0,h);
+ for(let [y,v] of [[0,'#06121f'],[.10,'#0a1e30'],[.19,'#123044'],[.255,'#274b5c'],[.278,'#274b5c'],[.292,'#2b3d4a'],[.42,'#101d2a'],[1,'#050c14']])g.addColorStop(y,v);
+ c.fillStyle=g;c.fillRect(0,0,w,h);
+ c.globalCompositeOperation='lighter';
+ // Broad nebula veils: restrained, mostly behind the galaxies.
+ glow(620,285,760,250,'#1d5f73',.11,-.18);glow(760,330,620,190,'#9a5a63',.055,-.12);
+ glow(1510,210,560,210,'#146b74',.10,.22);glow(1710,390,520,180,'#315f7d',.07,.1);
+ glow(250,470,430,150,'#1d5f73',.05,-.08);glow(1120,470,760,120,'#274b5c',.06,0);
+ // Nebula filaments: soft broken ribbons give the gas structure instead of
+ // reading as plain coloured fog. Deterministic, painted once.
+ for(let i=0;i<46;i++){
+  let x=120+rnd()*1800,y=55+rnd()*430,len=120+rnd()*420,ang=-.35+rnd()*.7;
+  c.save();c.translate(x,y);c.rotate(ang);c.globalAlpha=.012+rnd()*.030;
+  c.strokeStyle=['#7fd4d9','#d99a8a','#8fb8c9','#e8c9a0'][i%4];c.lineCap='round';
+  for(let s=0;s<3;s++){c.lineWidth=10-s*3+rnd()*8;c.beginPath();
+   c.moveTo(-len/2,(rnd()-.5)*26);
+   c.bezierCurveTo(-len*.18,-34+rnd()*68,len*.16,-34+rnd()*68,len/2,(rnd()-.5)*26);c.stroke()}
+  c.restore();c.globalAlpha=1;
+ }
+ // Distant star clusters: tiny unresolved knots for depth between galaxies.
+ for(let i=0;i<34;i++){let cx=60+rnd()*1930,cy=35+rnd()*470,cr=5+rnd()*17;
+  glow(cx,cy,cr*2.4,cr*1.5,rnd()<.5?'#9fc6d8':'#e6cdb4',.05+rnd()*.06,rnd()*3);
+  for(let j=0;j<26;j++){let a=rnd()*6.2832,r=cr*Math.pow(rnd(),1.7);
+   dot(cx+Math.cos(a)*r,cy+Math.sin(a)*r*.62,.55+rnd()*1.15,'#e0f2fe',.22+rnd()*.55)}}
+ // Milky Way band: clustered unresolved stars split by a dark dust lane.
+ for(let i=0;i<2600;i++){let t=rnd(),x=-120+t*2280,band=118+250*t+Math.sin(t*9.2)*34,spread=(rnd()+rnd()+rnd()-1.5)*105,y=band+spread;if(y<0||y>560)continue;let lane=Math.abs(spread+18*Math.sin(t*17))<13&&rnd()<.78;if(lane)continue;dot(x,y,.7+rnd()*1.7,rnd()<.72?'#d7e6ea':(rnd()<.5?'#ecd9ae':'#e3c4b8'),.10+rnd()*.34)}
+ // Spiral galaxy painter: elliptical disk, barred warm core, two dominant
+ // logarithmic arms plus faint spurs, inner dust lanes, nebula knots.
+ function galaxy(cx,cy,R,tilt,rot,bright){
+  c.save();c.translate(cx,cy);c.rotate(rot);c.scale(1,tilt);
+  glow(0,0,R*1.28,R*1.28,'#12283a',.30*bright);glow(0,0,R*1.12,R*1.12,'#1b3a4d',.28*bright);glow(0,0,R*.82,R*.82,'#27566b',.20*bright);
+  glow(0,0,R*.98,R*.30,'#3fa8b5',.07*bright,.05);glow(0,0,R*.72,R*.22,'#c97a6b',.05*bright,-.04);
+  // disk stars, denser toward the centre
+  for(let i=0;i<2600;i++){let a=rnd()*6.2832,r=R*Math.pow(rnd(),1.45);dot(Math.cos(a)*r,Math.sin(a)*r,.6+rnd()*1.7,rnd()<.65?'#c4dde6':'#ecd9ae',(.08+rnd()*.28)*bright)}
+  for(let arm=0;arm<4;arm++){
+   let main=arm<2,phase=arm*3.1416+(main?0:1.15),count=main?2300:850;
+   for(let i=0;i<count;i++){
+    let t=Math.pow(rnd(),.72),r=R*(.13+.87*t),ang=phase+2.25*Math.log(1+t*3.4)+ (rnd()-.5)*.16;
+    let width=R*(.042+.145*t),off=(rnd()+rnd()-1)*width;
+    let x=Math.cos(ang)*(r+off),y=Math.sin(ang)*(r+off);
+    let col=rnd()<.58?'#d7e6ea':(rnd()<.48?'#7fc4c9':(rnd()<.55?'#dfb49c':'#ecd9ae'));
+    dot(x,y,(main?1.15:0.8)+rnd()*(main?3.1:2.0),col,(main?.30:.18)*bright*(1-t*.42)*(0.45+rnd()*.55));
+   }
+   // fragmented dust lane on the inner edge of each main arm
+   if(main){c.globalCompositeOperation='source-over';for(let i=0;i<190;i++){let t=.08+.88*rnd(),r=R*(.10+.82*t),ang=phase+2.25*Math.log(1+t*3.4)-.10-(rnd()*.05);let x=Math.cos(ang)*r,y=Math.sin(ang)*r;dot(x,y,1.1+rnd()*3.4,'#0a1a26',.11*bright*(1-t*.5))}c.globalCompositeOperation='lighter'}
+   // pink star-forming knots just outside the dust
+   if(main)for(let i=0;i<26;i++){let t=.18+.78*rnd(),r=R*(.16+.82*t),ang=phase+2.25*Math.log(1+t*3.4)+.07;glow(Math.cos(ang)*r,Math.sin(ang)*r,10+rnd()*24,7+rnd()*15,rnd()<.6?'#d98a76':'#4fb3ba',.13*bright)}
+  }
+  // bar + warm bulge/core (brightest element, never a hard white disc)
+  glow(0,0,R*.46,R*.15,'#f59e0b',.26*bright,.08);glow(0,0,R*.25,R*.19,'#fde68a',.58*bright);
+  glow(0,0,R*.115,R*.095,'#fff7d6',.88*bright);dot(0,0,R*.026,'#ffffff',.95*bright);
+  c.restore();
+ }
+ // Painted galaxies are now only a dim halo/dust base: the visible spiral
+ // arms live in the shader overlay below and actually rotate, so the static
+ // paint must not compete with the moving arms.
+ galaxy(650,292,372,.58,-.34,.40);     // hero galaxy, upper-left of hoop
+ galaxy(1585,205,214,.46,.38,.34);     // smaller companion, upper-right
+ galaxy(1160,455,112,.52,-.18,.24);    // distant low galaxy near horizon
+ galaxy(260,150,82,.50,.24,.18);       // faint far galaxy, top-left depth cue
+ // Foreground stars: layered density, colour variety, sparse neon glints.
+ for(let i=0;i<3300;i++){let x=rnd()*w,y=Math.pow(rnd(),1.35)*h*.72;dot(x,y,.55+rnd()*1.35,rnd()<.68?'#dcebee':(rnd()<.5?'#ecd9ae':'#e0c8bc'),.16+rnd()*.45)}
+ for(let i=0;i<120;i++){let x=rnd()*w,y=rnd()*h*.48,r=1.4+rnd()*2.2,col=rnd()<.55?'#ffffff':(rnd()<.5?'#8fd0d4':'#e8c39c');glow(x,y,r*5,r*5,col,.13);dot(x,y,r,col,.95);
+  if(rnd()<.42){c.globalAlpha=.55;c.strokeStyle=col;c.lineWidth=1.4;c.beginPath();c.moveTo(x-r*5,y);c.lineTo(x+r*5,y);c.moveTo(x,y-r*5);c.lineTo(x,y+r*5);c.stroke();c.globalAlpha=1}}
+ // Shooting stars are animated in the shader overlay below; none are baked
+ // into the static texture, so no frozen streaks hang in the sky.
+ c.globalCompositeOperation='source-over';
+ // Crescent moon, upper-right, cream with a violet shadow bite. The bite
+ // circles are clipped to the moon's own circumference: unclipped, the dark
+ // overlap disc protruded well past the moon, eating stars outside it and
+ // showing a visible dark circle against the nebula.
+ glow(1815,150,125,125,'#9fc3cf',.18);glow(1815,150,72,72,'#f0d9a8',.16);dot(1815,150,46,'#fff3c4',1);
+ for(let [x,y,r] of [[1792,132,7],[1804,166,5],[1784,156,4],[1812,128,3.4]])dot(x,y,r,'#e7c98a',.55);
+ c.save();c.beginPath();c.arc(1815,150,46,0,6.2832);c.clip();
+ for(let i=0;i<9;i++)dot(1842+i*1.6,137-i*.8,42-i*1.1,'#0d2233',.16);dot(1850,132,38,'#0d2233',.96);
+ c.restore();
+ c.globalAlpha=.75;c.strokeStyle='#fff7d6';c.lineWidth=2.4;c.beginPath();c.arc(1815,150,45,2.25,4.55);c.stroke();c.globalAlpha=1;
+ // Subtle comic halftone grain, matching the screen shader without noise soup.
+ c.fillStyle='rgba(255,255,255,.045)';for(let y=8;y<h*.34;y+=18)for(let x=(y%36?8:17);x<w;x+=18){c.beginPath();c.arc(x,y,1.15,0,6.2832);c.fill()}
+ // Gentle corner vignette so the backdrop edges never read as a flat card.
+ let vg=c.createRadialGradient(w*.5,h*.16,h*.08,w*.5,h*.16,w*.72);
+ vg.addColorStop(0,'rgba(2,3,18,0)');vg.addColorStop(.72,'rgba(2,3,18,.05)');vg.addColorStop(1,'rgba(2,3,18,.34)');
+ c.fillStyle=vg;c.fillRect(0,0,w,h*.42);
+});
+sunsetSkyMat.depthWrite=true;sunsetSkyMat.transparent=false;sunsetSkyMat.fog=false;sunsetSkyMat.map.wrapT=T.ClampToEdgeWrapping;plane(sunsetWorld,sunsetSkyMat,0,-40,-70,205,180); // tall backdrop: reflection never sees its end
+// Animated sky overlay: ONE additive plane, no textures, no CPU per-star work.
+// Techniques (researched): hash-grid stars with per-star sine twinkle phases,
+// 3-octave value-noise fbm with a single cheap domain warp for nebula drift
+// (full multi-warp fbm is the expensive part, so it is kept to one warp),
+// rotating spiral galaxies evaluated in a spun polar frame, and segment-distance
+// meteors with exponential trail falloff on long hash-seeded cycles so they
+// stay occasional. Time is the only uniform updated per frame.
+const starlightSkyFX=new T.ShaderMaterial({
+ uniforms:{uTime:{value:0}},
+ transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,side:T.DoubleSide,
+ vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec2 vUv;uniform float uTime;
+ float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+ vec2 hash22(vec2 p){float n=hash21(p);return vec2(n,hash21(p+n+17.17));}
+ float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash21(i),hash21(i+vec2(1.,0.)),f.x),mix(hash21(i+vec2(0.,1.)),hash21(i+vec2(1.,1.)),f.x),f.y);}
+ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<3;i++){v+=a*vnoise(p);p=p*2.03+vec2(11.3,7.9);a*=.5;}return v;}
+ vec3 starLayer(vec2 p,float scale,float density,float size,float bright){
+  vec2 g=p*scale,id=floor(g),f=fract(g);
+  float h=hash21(id);
+  if(h<density)return vec3(0.);
+  vec2 pos=.22+.56*hash22(id+3.7);
+  float d=length(f-pos);
+  float phase=hash21(id+9.1)*6.2832;
+  float speed=.55+hash21(id+4.3)*1.7;
+  float tw=.62+.38*sin(uTime*speed+phase)*sin(uTime*speed*.37+phase*1.7);
+  float core=smoothstep(size,0.,d);
+  float halo=exp(-d*d/(size*size*9.))*.35;
+  float spark=0.;
+  if(h>.965){vec2 q=abs(f-pos);spark=(exp(-q.y*90.)+exp(-q.x*90.))*.16;}
+  vec3 tint=mix(vec3(.72,.86,1.),vec3(1.,.88,.68),hash21(id+6.6));
+  tint=mix(tint,vec3(1.,.84,.70),step(.93,hash21(id+8.8))*.55);
+  return tint*(core+halo+spark)*tw*bright;
+ }
+ // Rotating spiral galaxy. The whole pattern (arms, clumps, star speckle)
+ // is evaluated in coordinates spun by uTime*speed inside the deprojected
+ // disk, so the arms visibly swirl around the core and the stars orbit with
+ // them, while the tilted ellipse projection keeps it reading as a galaxy
+ // disk rather than a flat pinwheel. Rigid pattern rotation (like a density
+ // wave) keeps the arms from shearing into rings over time. Speeds are
+ // stylised, not realistic: ~0.22 rad/s on the hero galaxy moves an arm tip
+ // through ~38 degrees in 3 seconds, unmistakable at a glance.
+ vec3 galaxySwirl(vec2 p,vec2 center,float radius,float tilt,float rot,float phase,float speed,vec3 armCol,vec3 knotCol){
+  vec2 q=p-center;
+  float cs=cos(rot),sn=sin(rot);
+  q=mat2(cs,-sn,sn,cs)*q;
+  q/=vec2(radius,radius*tilt);
+  float r=length(q);
+  if(r>1.3)return vec3(0.);
+  float spin=uTime*speed+phase;
+  float sc=cos(spin),ss=sin(spin);
+  vec2 rq=mat2(sc,-ss,ss,sc)*q;
+  float ang=atan(rq.y,rq.x);
+  float lr=log(max(r,.035));
+  // Two dominant logarithmic arms plus fainter offset spurs.
+  float armWave=.5+.5*cos(ang*2.-lr*4.4);
+  float arms=pow(armWave,3.2);
+  float spur=pow(.5+.5*cos(ang*2.-lr*4.4+2.35),5.)*.38;
+  float radial=smoothstep(1.22,.28,r)*smoothstep(.015,.16,r);
+  // Gas clumps ride along inside the arms.
+  float clump=.55+.75*fbm(rq*4.6+phase*3.1);
+  float armLight=(arms+spur)*radial*clump;
+  // Star speckle locked to the rotating frame: these points orbit the core.
+  vec2 g=rq*30.,id=floor(g),f=fract(g);
+  vec2 spos=.2+.6*hash22(id+phase*7.3);
+  float sd=length(f-spos);
+  float star=smoothstep(.20,.02,sd)*step(.42,hash21(id+phase*3.7));
+  star*=radial*(.25+.95*arms);
+  // Pink/cyan star-forming knots concentrated on the arm crests.
+  float knots=pow(armWave,7.)*radial*smoothstep(.45,.85,fbm(rq*7.5-phase*2.2));
+  float disk=exp(-r*r*2.4)*.16;
+  float core=exp(-r*r*20.)*(.85+.15*sin(uTime*.6+phase));
+  float bulge=exp(-r*r*6.5)*.30;
+  vec3 col=armCol*(disk+armLight*.62+star*.85);
+  col+=knotCol*knots*.55;
+  col+=vec3(1.,.90,.72)*(bulge+core*.75);
+  return col;
+ }
+ vec3 meteor(vec2 p,float seed,float period,float offset,vec3 tint){
+  float t=(uTime+offset)/period;
+  float cycle=floor(t),f=fract(t),life=.085;
+  if(f>life)return vec3(0.);
+  float u=f/life;
+  float h1=hash21(vec2(cycle,seed)),h2=hash21(vec2(seed,cycle+3.1));
+  float h3=hash21(vec2(cycle+7.7,seed+1.3)),h4=hash21(vec2(seed+5.2,cycle+9.4));
+  vec2 start=vec2(mix(.10,.80,h1)*1.14,mix(.865,.985,h2));
+  float dir=h3<.5?-1.:1.;
+  vec2 vel=vec2(dir*mix(.20,.34,h4),-mix(.10,.18,h2));
+  vec2 head=start+vel*u;
+  vec2 tail=head-vel*mix(.42,.72,h3);
+  vec2 pa=p-tail,ba=head-tail;
+  float along=clamp(dot(pa,ba)/max(dot(ba,ba),.0001),0.,1.);
+  float d=length(pa-ba*along);
+  float width=mix(.0016,.0042,along);
+  float trail=exp(-d*d/(width*width))*pow(along,1.7);
+  float headGlow=exp(-dot(p-head,p-head)/.00009)*1.4;
+  float fade=smoothstep(0.,.14,u)*(1.-smoothstep(.68,1.,u));
+  return tint*(trail*.85+headGlow)*fade;
+ }
+ void main(){
+  vec2 p=vec2(vUv.x*1.14,vUv.y);
+  float skyMask=smoothstep(.655,.755,vUv.y);
+  if(skyMask<=.001){gl_FragColor=vec4(0.);return;}
+  vec3 col=vec3(0.);
+  // Drifting nebula: one domain warp, three octaves, very slow.
+  vec2 np=p*vec2(2.6,3.4);
+  vec2 warp=vec2(vnoise(np*1.35+vec2(uTime*.008,0.)),vnoise(np*1.35+vec2(4.7,2.9-uTime*.006)));
+  float neb=fbm(np+(warp-.5)*1.15+vec2(uTime*.010,-uTime*.004));
+  float neb2=fbm(np*1.7-vec2(uTime*.007,uTime*.005)+3.1);
+  vec3 nebCol=mix(vec3(.10,.28,.38),vec3(.06,.42,.44),smoothstep(.35,.78,neb2));
+  nebCol=mix(nebCol,vec3(.62,.34,.28),smoothstep(.58,.92,neb)*.38);
+  col+=nebCol*pow(smoothstep(.34,.86,neb),1.7)*.055;
+  // Swirling galaxies aligned to the painted bases (canvas -> uv centres).
+  // Smaller galaxies spin faster, so every one reads as moving.
+  col+=galaxySwirl(p,vec2(.362,.837),.207,.58,.34,0.,.17,vec3(.62,.78,.88),vec3(.92,.58,.48))*.38;
+  col+=galaxySwirl(p,vec2(.883,.886),.119,.46,-.38,2.1,.23,vec3(.58,.84,.88),vec3(.45,.82,.80))*.36;
+  col+=galaxySwirl(p,vec2(.645,.746),.062,.52,.18,4.0,.29,vec3(.90,.76,.68),vec3(.88,.60,.50))*.34;
+  col+=galaxySwirl(p,vec2(.145,.916),.046,.50,-.24,5.3,.35,vec3(.70,.82,.90),vec3(.72,.66,.62))*.32;
+  // Two twinkle layers: fine distant stars + sparser brighter stars.
+  col+=starLayer(p,150.,.80,.075,.24);
+  col+=starLayer(p+vec2(37.2,11.7),86.,.88,.060,.42);
+  // Occasional meteors on long cycles (about one every 9-17 seconds each).
+  col+=meteor(p,1.7,11.,2.0,vec3(.85,.95,1.));
+  col+=meteor(p,4.9,15.,7.5,vec3(1.,.88,.74));
+  col+=meteor(p,8.3,19.,13.0,vec3(.75,1.,.96));
+  // Moon occlusion: this additive plane sits in front of the painted sky,
+  // so without a mask its stars/galaxies/meteors would shine straight
+  // through the crescent and its shadow side. Suppress everything inside
+  // the moon's circumference (r=.0257 in p units), then add the breathing
+  // halo back outside the disc only.
+  vec2 moon=vec2(1.010,.916);
+  float md=length(p-moon);
+  col*=smoothstep(.0238,.0268,md);
+  col+=vec3(.72,.84,.88)*exp(-md*md/.0045)*(.07+.025*sin(uTime*.45))*smoothstep(.020,.036,md);
+  gl_FragColor=vec4(col*skyMask,1.);
+  #include <colorspace_fragment>
+ }`});
+const starlightSkyPlane=plane(sunsetWorld,starlightSkyFX,0,-40,-69.55,205,180);
+starlightSkyPlane.renderOrder=-9;starlightSkyPlane.frustumCulled=false;
+let sunsetGlowMat=ink(512,512,c=>{let g=c.createRadialGradient(256,256,40,256,256,250);g.addColorStop(0,'#d9e8eccc');g.addColorStop(.28,'#5f93a355');g.addColorStop(1,'#2c5a6e00');c.fillStyle=g;c.fillRect(0,0,512,512)});plane(sunsetWorld,sunsetGlowMat,25,18,-59,24,24).renderOrder=-10;
+// Night skyline: blue-teal silhouettes, far layer lightest (atmospheric depth), near layer darkest; warm lit windows + rooftop beacons.
+for(let j=0;j<3;j++)for(let i=-16;i<=16;i++){let z=-47+13*j+rand()*3,x=i*(4.1-j*.65),w=1.4+rand()*2.65,h=rand()*(10-j*2)-2+(abs(i)<3?-1:0),co=[[0x2e4250,0x273a47],[0x1f323f,0x1a2b37],[0x14252f,0x101f29]][j][abs(i)%2];box(sunsetWorld,mat(co,true),x,h-11,z,w,22,3);if(rand()>.45){box(sunsetWorld,mat(co,true),x,h+.4,z,w*.62,.8,2);box(sunsetWorld,mat(co,true),x,h+1,z,.07,2.4,.1);if((i+j)%3==0)box(sunsetWorld,mat(0xff5a4e,true),x,h+2.28,z,.09,.09,.09)}if(j>0)for(let k=0;k<7;k++)for(let l=-1;l<=1;l++)if(rand()>.62){let r=rand();box(sunsetWorld,mat((k*3+l+7)%11==0?0x9fd4d8:r>.45?0xffc98a:0xffe9c4,true),x+w*l*.26,h-.45-k*.66,z+1.53,w*.13,.21,.03)}else for(let k=0;k<6;k++)for(let l=-1;l<=1;l++)if((i*7+k*3+l+20)%5<2)box(sunsetWorld,mat((k+l+4)%4?0xcfa06e:0xffe0b0,true),x+w*l*.26,h-.6-k*.72,z+1.53,w*.11,.18,.03)}
+for(let i=0;i<18;i++)orb(sunsetWorld,mat(0x22333d,true),rand()*95-48,6+rand()*9,-50,2+rand()*5,.08+rand()*.24,.4);
+function sunsetPalm(x,z,h){let p=group(sunsetWorld,x,0,z),t=(x>0?-1:1)*.75;rod(p,0x2c3538,[0,-2,0],[t,h,0],.24,.105);orb(p,0x2c3538,t,h-.48,0,.16,.22,.16);for(let i=0;i<12;i++){let f=group(p,t,h-.52,0);f.rotation.y=i*2.4;f.rotation.z=rand()*.72-.18;let verts=[];for(let j=0;j<9;j++){let u=j/8,w=sin(pi*u)*.35,y=1.8*u-2.6*u*u;verts.push(3*u,y,-w,3*u,y+.09,0,3*u,y,w)}let g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(verts,3));let ix=[];for(let k=0;k<24;k++)if(k%3!=2)ix.push(k,k+1,k+3,k+1,k+4,k+3);g.setIndex(ix);g.computeVertexNormals();let m=mat(i%2?0x24383c:0x2e4038,true);m.side=T.DoubleSide;mesh(f,g,m)}}
 for(let a of [[-9,-10,6],[-6.1,-6,5.1],[8,-9,7],[11,-6,4.8],[5.9,-12,4.2],[-12,0,7],[12,2,7]])sunsetPalm(...a);
 
 const sunsetFence=ink(256,256,c=>{c.strokeStyle='#27314d99';c.lineWidth=2;for(let i=-256;i<=256;i+=32){c.beginPath();c.moveTo(i,0);c.lineTo(i+256,256);c.moveTo(i,256);c.lineTo(i+256,0);c.stroke()}});sunsetFence.map.wrapS=sunsetFence.map.wrapT=T.RepeatWrapping;sunsetFence.map.repeat.set(12,1.4);
@@ -535,20 +772,20 @@ let x=5.45*s;box(sunsetWorld,0x1d2740,x,.94,-3.36,5,1.02,.1);label(sunsetWorld,s
 for(let i=0;i<3;i++)box(sunsetWorld,mat(0xff784a,true),x+s*(1.91+i*.15),.94,-3.275,.085,.6,.02).rotation.z=-.35;
 box(sunsetWorld,0x1d2740,8.18*s,3,-2.85,.11,6,.12);box(sunsetWorld,0x1d2740,8.18*s,5.98,-2.85,1.72,.67,.24);for(let k=-2;k<=2;k++)for(let j of [-1,1])box(sunsetWorld,mat(0xfff9cf,true),8.18*s+k*.31,5.98+j*.145,-2.7,.25,.22,.03);
 let bench=group(sunsetWorld,7.92*s,0,1);for(let i=0;i<4;i++)box(bench,0xac5738,i*.12,.47,0,.107,.09,3.5);for(let z of [-1.45,1.45])box(bench,0x1d2740,.18,.21,z,.44,.44,.12)}
-let sunsetCourt=ink(2048,2048,(c,w,h)=>{c.translate(1024,450);c.scale(100,100);function rect(x,z,w,h,col){c.fillStyle=col;c.fillRect(x,z,w,h)}function arc(r,x=0,z=0,a=0,b=2*pi){c.beginPath();c.arc(x,z,r,a,b);c.stroke()}rect(-11,-5,22,21,'#326273');rect(-7.5,-1.6,15,12.1,'#d98457');c.fillStyle='#f5b16d';c.beginPath();c.arc(0,0,6.75,0,pi);c.fill();rect(-6.75,-1.6,13.5,1.61,'#f5b16d');rect(-2.45,-1.6,4.9,5.8,'#23667b');rect(-2.38,-1.53,4.76,5.65,'#348396');c.lineWidth=.064;c.strokeStyle='#fff2d7';c.strokeRect(-7.5,-1.6,15,12.1);c.strokeRect(-2.45,-1.6,4.9,5.8);arc(6.75,0,0,0,pi);arc(1.85,0,4.2,0,pi);c.setLineDash([.29,.19]);arc(1.85,0,4.2,pi,pi*2);c.setLineDash([]);arc(1.28,0,0,0,pi);arc(1.65,0,10.5,pi,2*pi);for(let s of [-1,1]){rect(6.75*s-.032,-1.6,.064,1.61,'#fff2d7');for(let i=0;i<4;i++)rect(2.45*s,i*.87+.36,.2*s,.065,'#fff2d7')}
+let sunsetCourt=ink(2048,2048,(c,w,h)=>{c.translate(1024,450);c.scale(100,100);function rect(x,z,w,h,col){c.fillStyle=col;c.fillRect(x,z,w,h)}function arc(r,x=0,z=0,a=0,b=2*pi){c.beginPath();c.arc(x,z,r,a,b);c.stroke()}rect(-11,-5,22,21,'#1f4753');rect(-7.5,-1.6,15,12.1,'#c96f45');c.fillStyle='#f2a65e';c.beginPath();c.arc(0,0,6.75,0,pi);c.fill();rect(-6.75,-1.6,13.5,1.61,'#f2a65e');rect(-2.45,-1.6,4.9,5.8,'#174b5c');rect(-2.38,-1.53,4.76,5.65,'#22657a');c.lineWidth=.064;c.strokeStyle='#fff2d7';c.strokeRect(-7.5,-1.6,15,12.1);c.strokeRect(-2.45,-1.6,4.9,5.8);arc(6.75,0,0,0,pi);arc(1.85,0,4.2,0,pi);c.setLineDash([.29,.19]);arc(1.85,0,4.2,pi,pi*2);c.setLineDash([]);arc(1.28,0,0,0,pi);arc(1.65,0,10.5,pi,2*pi);for(let s of [-1,1]){rect(6.75*s-.032,-1.6,.064,1.61,'#fff2d7');for(let i=0;i<4;i++)rect(2.45*s,i*.87+.36,.2*s,.065,'#fff2d7')}
 for(let i=0;i<100;i++)rect(-10+i*.21,-3.5,.208,18,'rgba(50,10,30,'+rand()*.055+')');for(let i=0;i<80000;i++)rect(rand()*19-9.5,rand()*15-3.5,.016,.014,'#3b243016');
 c.save();c.translate(0,5.48);c.scale(.016,.012);
 const paint=(col,...p)=>{c.fillStyle=col;c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.fill()};
-for(let [sc,color] of [[1,'#faf3ff'],[.92,'#221749'],[.78,'#32206b']]){c.save();c.scale(sc,sc);paint(color,-131,-70,-42,-53,0,-75,42,-53,131,-70,88,20,0,94,-88,20);c.restore()}
+for(let [sc,color] of [[1,'#f7ecd8'],[.92,'#16323e'],[.78,'#1f4a5a']]){c.save();c.scale(sc,sc);paint(color,-131,-70,-42,-53,0,-75,42,-53,131,-70,88,20,0,94,-88,20);c.restore()}
 // Comets mark: comet head + triple tail inside an orbit ring, club violet/indigo/cream
-c.strokeStyle='#b076ff';c.lineWidth=7;c.beginPath();c.ellipse(0,2,86,34,-.42,0,2*pi);c.stroke();
-paint('#925aff',-88,52,-18,6,22,-16,-34,22,-72,66);
-paint('#b076ff',-70,72,-6,18,30,-4,-20,34,-52,78);
-paint('#ffd7ff',-48,80,6,30,38,8,-6,44,-30,84);
-c.fillStyle='#faf3ff';c.beginPath();c.arc(38,-24,34,0,2*pi);c.fill();
-c.fillStyle='#b076ff';c.beginPath();c.arc(38,-24,25,0,2*pi);c.fill();
-c.fillStyle='#ffd7ff';c.beginPath();c.arc(29,-33,10,0,2*pi);c.fill();
-for(let [x,y,r] of [[-58,-44,6],[66,38,5],[-84,6,4]]){c.fillStyle='#faf3ff';c.beginPath();c.arc(x,y,r,0,2*pi);c.fill()}
+c.strokeStyle='#7fc4c9';c.lineWidth=7;c.beginPath();c.ellipse(0,2,86,34,-.42,0,2*pi);c.stroke();
+paint('#2e7d8c',-88,52,-18,6,22,-16,-34,22,-72,66);
+paint('#57a8ad',-70,72,-6,18,30,-4,-20,34,-52,78);
+paint('#f2c184',-48,80,6,30,38,8,-6,44,-30,84);
+c.fillStyle='#f7ecd8';c.beginPath();c.arc(38,-24,34,0,2*pi);c.fill();
+c.fillStyle='#e07a4e';c.beginPath();c.arc(38,-24,25,0,2*pi);c.fill();
+c.fillStyle='#ffe3b8';c.beginPath();c.arc(29,-33,10,0,2*pi);c.fill();
+for(let [x,y,r] of [[-58,-44,6],[66,38,5],[-84,6,4]]){c.fillStyle='#f7ecd8';c.beginPath();c.arc(x,y,r,0,2*pi);c.fill()}
 c.restore();
 c.fillStyle='#ffebc4';c.textAlign='center';c.font='italic 900 0.59px Arial';c.scale(.01,.01);c.font='italic 900 54px Arial';c.fillText('S T A R L I G H T   C O U R T',0,-203);for(let s of [-1,1]){c.save();c.translate(s*694,518);c.rotate(-s*pi/2);c.font='italic 900 50px Arial';c.fillText('O R B I T   C I T Y   C O M E T S',0,0);c.restore()}});
 sunsetCourt.transparent=false;sunsetCourt.depthWrite=true;plane(sunsetWorld,sunsetCourt,0,0,5.74,20.48,20.48).rotation.x=-pi/2;
@@ -557,7 +794,7 @@ sunsetCourt.transparent=false;sunsetCourt.depthWrite=true;plane(sunsetWorld,suns
 // only on Sunset Park, and is blended as a fresnel clearcoat-style sheen over
 // the painted court so the lines stay readable. The overlay sits 3.5mm above
 // the court (below the .008 shadow catcher) with polygon offset: no z-fight.
-const sunsetReflectionTargets=[0,1].map(()=>{const rt=new T.WebGLRenderTarget(1280,720,{depthBuffer:true,samples:gl.capabilities.isWebGL2?Math.min(4,gl.capabilities.maxSamples):0});rt.texture.minFilter=T.LinearMipmapLinearFilter;rt.texture.magFilter=T.LinearFilter;rt.texture.generateMipmaps=true;rt.texture.anisotropy=QUALITY.anisotropy;return rt});
+const sunsetReflectionTargets=[0,1].map(()=>{const rt=new T.WebGLRenderTarget(1280,720,{depthBuffer:true,samples:gl.capabilities.isWebGL2?Math.min(4,gl.capabilities.maxSamples):0});rt.texture.minFilter=T.LinearFilter;rt.texture.magFilter=T.LinearFilter;rt.texture.generateMipmaps=false;rt.texture.anisotropy=1;return rt});
 let sunsetReflectionIndex=0,sunsetReflectionReady=false;
 const sunsetMirrorCam=new T.PerspectiveCamera(68,1,.1,125); // wider than gameplay cam so near-court reflections stay in frame
 const sunsetClip=[new T.Plane(V(0,1,0),-.001)];
@@ -588,8 +825,8 @@ const sunsetGlossFX=new T.ShaderMaterial({
   float prevInside=smoothstep(0.,.012,min(min(uvPrev.x,1.-uvPrev.x),min(uvPrev.y,1.-uvPrev.y)));
   vec3 previous=texture2D(imagePrev,clamp(uvPrev,.001,.999)).rgb;
   reflected=mix(reflected,previous,temporal*prevInside);
-  reflected*=vec3(1.04,.96,.90);
-  reflected=mix(reflected,vec3(.98,.62,.48),.14*fres);
+  reflected*=vec3(.98,1.0,1.04);
+  reflected=mix(reflected,vec3(.16,.30,.38),.06*fres);
   vec3 sunDir=normalize(vec3(11.,4.6,-9.));
   float glint=pow(max(dot(reflect(-viewDir,vec3(0.,1.,0.)),sunDir),0.),90.)*.38
              +pow(max(dot(reflect(-viewDir,vec3(0.,1.,0.)),sunDir),0.),18.)*.07;
@@ -598,7 +835,7 @@ const sunsetGlossFX=new T.ShaderMaterial({
   float lineMask=smoothstep(.60,.88,lum);
   float edge=smoothstep(0.,.035,min(min(vUv.x,1.-vUv.x),min(vUv.y,1.-vUv.y)));
   float inside=smoothstep(0.,.012,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
-  float alpha=(.13+.30*fres)*mix(1.,.36,lineMask)*edge*inside;
+  float alpha=(.14+.32*fres)*mix(1.,.42,lineMask)*edge*inside;
   gl_FragColor=vec4(reflected+vec3(1.,.72,.46)*glint,alpha);
   #include <colorspace_fragment>
  }`});
@@ -636,7 +873,7 @@ function sunsetReflectionView(){
  gl.shadowMap.autoUpdate=false;
  gl.clippingPlanes=sunsetClip;
  gl.getClearColor(sunsetClear);const clearAlpha=gl.getClearAlpha();
- gl.setClearColor(0xf2a56f,1);
+ gl.setClearColor(0x0d2233,1);
  gl.setRenderTarget(current);
  gl.render(scene,sunsetMirrorCam);
  gl.setRenderTarget(null);
@@ -650,7 +887,12 @@ batch(sunsetWorld,sunsetWorld);
 const MAP_NAMES=['Starlight Court','Delta'];let activeMap='Starlight Court';const mapAlias=n=>n==='Sunset Park'?'Starlight Court':n;
 function setMap(name){name=mapAlias(name);if(!MAP_NAMES.includes(name))return;activeMap=name;const d=name==='Delta';
  world.visible=d;shore.visible=d;deltaSky.visible=d;deltaGlow.visible=d;deltaWater.visible=d;sunsetWorld.visible=!d;
- scene.fog=d?new T.FogExp2(0xeac3a1,.0125):null;sunsetReflectionReady=false;}
+ scene.fog=d?new T.FogExp2(0xeac3a1,.0125):new T.FogExp2(0x1d3742,.006);
+ // Starlight: cool night ambient + warm court key = complementary contrast
+ // against the blue-teal sky; Delta keeps its warm daylight balance.
+ hemi.color.set(d?0xffefdc:0xbcd6dd);hemi.groundColor.set(d?0x79938a:0x4a3a30);hemi.intensity=d?1.69:1.25;
+ sun.color.set(d?0xffc087:0xffb377);sun.intensity=d?2.55:2.9;
+ sunsetReflectionReady=false;}
 // Selectable hoop system (Lane B prototype, local only): both hoop designs are
 // swappable builder functions returning {group,net,tick,reset}. Coordinator can
 // drop a reshaped Violet builder in place of buildVioletMotel without touching
@@ -667,15 +909,15 @@ const hoopRoot=group(scene);
 let net,activeHoop='',hoopTick=()=>{};
 function buildSunsetStrip(){
  const g=group(hoopRoot);
- // Sunset Strip variant (local build, not shipped): lavender glass, tangerine
- // rim, deep-violet structure, neon trim. Every baseline dimension/position is
+ // Sunset Strip variant, Starlight Court recolor (local build, not shipped):
+ // deep-teal night glass/structure, coral rim, cream/apricot/neon-teal trim. Every baseline dimension/position is
  // preserved exactly; added detail sits inside existing envelopes or behind
  // the glass front plane z=-.395 (shot-clock housing above the board).
- const violet=0x173a3a,padPurple=0x24504c,tangerine=0xd86935,neonLav=mat(0x8b9d68,true),neonPink=mat(0xd28b55,true);
+ const violet=0x14252f,padPurple=0x1f4753,tangerine=0xff7a4d,neonLav=mat(0x2ee6c8,true),neonPink=mat(0xf2a65e,true);
  box(g,violet,0,1.85,-1.96,.22,3.7,.22);box(g,padPurple,0,.94,-1.96,.46,1.88,.43);box(g,violet,0,3.55,-1.2,.2,.17,1.6);rod(g,violet,[0,2.45,-1.95],[0,3.56,-.58],.08);
  // Retro padding stripes + neon pinstripes, flush inside the pad silhouette
  // (front z=-1.735, inside the pole collision box) and cream pole collars.
- box(g,mat(cream,true),0,1.64,-1.745,.4,.09,.02);box(g,mat(0xdb85a8,true),0,1.52,-1.745,.4,.07,.02);box(g,mat(0x09c8ca,true),0,1.43,-1.745,.4,.035,.02);
+ box(g,mat(cream,true),0,1.64,-1.745,.4,.09,.02);box(g,mat(0xff7a4d,true),0,1.52,-1.745,.4,.07,.02);box(g,mat(0x2ee6c8,true),0,1.43,-1.745,.4,.035,.02);
  for(let s of [-1,1])box(g,neonLav,s*.17,.72,-1.745,.04,1.15,.02);
  for(let y of [2.25,3.28])box(g,cream,0,y,-1.96,.24,.06,.24);
  // Tangerine arm stripe + support cables to the board's top corners (behind glass).
@@ -683,11 +925,11 @@ function buildSunsetStrip(){
  for(let s of [-1,1])rod(g,violet,[s*.09,3.6,-1.9],[s*.95,4.18,-.47],.018);
 // One painted glass surface at the collision face. No coplanar trim or halo.
  const board=ink(1024,640,c=>{
-  c.fillStyle='rgba(24,60,61,.77)';c.fillRect(0,0,1024,640);
-  c.strokeStyle='#122b2e';c.lineWidth=40;c.strokeRect(20,20,984,600);
-  c.strokeStyle='#ffe5ad';c.lineWidth=15;c.strokeRect(32,32,960,576);
-  c.strokeStyle='#0d2529';c.lineWidth=50;c.strokeRect(344,301,336,240);
-  c.strokeStyle='#fff3d1';c.lineWidth=31;c.strokeRect(344,301,336,240)
+  c.fillStyle='rgba(23,66,79,.82)';c.fillRect(0,0,1024,640);
+  c.strokeStyle='#14252f';c.lineWidth=40;c.strokeRect(20,20,984,600);
+  c.strokeStyle='#fff3d6';c.lineWidth=15;c.strokeRect(32,32,960,576);
+  c.strokeStyle='#14252f';c.lineWidth=50;c.strokeRect(344,301,336,240);
+  c.strokeStyle='#ff7a4d';c.lineWidth=31;c.strokeRect(344,301,336,240)
  });
  board.side=T.FrontSide;board.depthWrite=false;
  const face=plane(g,board,0,3.57,-.395,2.14,1.33);face.renderOrder=3;
@@ -714,7 +956,7 @@ function buildSunsetStrip(){
  return deltaHardware(g,'strip')
 }
 function deltaHardware(g,style){
- const net=group(g,0,3.04,0),netCols=[mat(0xfff8e4,true),mat(0xff9ecb,true),mat(0xc9a7eb,true)];
+ const net=group(g,0,3.04,0),netCols=style==='strip'?[mat(0xfff3d6,true),mat(0x2ee6c8,true),mat(0xff7a4d,true)]:[mat(0xfff8e4,true),mat(0xff9ecb,true),mat(0xc9a7eb,true)];
  for(let i=0;i<12;i++)for(let s of [-1,1])for(let k=0;k<3;k++){let end=j=>{let a=i*pi/6+s*j*pi/12,r=.282-j*.04;return [r*sin(a),-j*.14,r*cos(a)]};rod(net,netCols[k],end(k),end(k+1),.011,.011,4)}
  // Unique shot-clock housings complementing each backboard/map. Violet Motel
  // keeps its own untouched motel-sign clock in buildVioletMotel.
@@ -735,17 +977,17 @@ function deltaHardware(g,style){
  rod(g,dark,[0,3.62,-1.15],[0,4.04,-.58],.032);
  // Recessed bezel: four rails around the face, front z=-.39, backs embedded
  // in the housing (no coplanar back faces).
- const bezel={strip:0xffe5ad,iron:0xf5874e,river:0x994936,wharf:0xa8c984}[style];
+ const bezel={strip:0xff7a4d,iron:0xf5874e,river:0x994936,wharf:0xa8c984}[style];
  for(let s of [-1,1]){box(g,mat(bezel,true),s*.565,4.6,-.41,.045,.52,.04);box(g,mat(bezel,true),0,4.6+s*.252,-.41,1.17,.045,.04)}
  if(style==='strip'){
-  // Sunset Strip: deep-teal housing, sunset stripe trio on a top cap rail,
-  // neon edge, marquee bulbs seated in a bottom rail (attached, not floating).
-  box(g,0x173a3a,0,4.6,-.5,1.3,.54,.16);
-  box(g,0x173a3a,0,4.905,-.5,1.36,.07,.22);
-  for(let [y,c] of [[4.945,0xdb85a8],[4.905,0xd86935],[4.865,0x09c8ca]])box(g,mat(c,true),0,y,-.395,1.36,.035,.03);
-  for(let s of [-1,1])box(g,mat(0x8b9d68,true),s*.64,4.6,-.40,.035,.54,.04);
-  box(g,0x173a3a,0,4.305,-.47,1.3,.07,.18);
-  for(let i=0;i<7;i++)mesh(g,new T.SphereGeometry(.024,8,6),mat(i%2?0x09c8ca:0xfff9cf,true),-.48+i*.16,4.305,-.385);
+  // Sunset Strip: night-teal housing, cream/apricot/neon-teal stripe trio
+  // on a top cap rail, teal edge, marquee bulbs seated in a bottom rail.
+  box(g,0x14252f,0,4.6,-.5,1.3,.54,.16);
+  box(g,0x1f4753,0,4.905,-.5,1.36,.07,.22);
+  for(let [y,c] of [[4.945,0xfff3d6],[4.905,0xf2a65e],[4.865,0x2ee6c8]])box(g,mat(c,true),0,y,-.395,1.36,.035,.03);
+  for(let s of [-1,1])box(g,mat(0x2ee6c8,true),s*.64,4.6,-.40,.035,.54,.04);
+  box(g,0x14252f,0,4.305,-.47,1.3,.07,.18);
+  for(let i=0;i<7;i++)mesh(g,new T.SphereGeometry(.024,8,6),mat(i%2?0x2ee6c8:0xfff3d6,true),-.48+i*.16,4.305,-.385);
  }else if(style==='iron'){
   // Iron Pier: riveted steel plate inside chassis width, I-beam flanges
   // capped at chassis edges, diagonal pier braces landing on the chassis.
@@ -777,7 +1019,7 @@ function deltaHardware(g,style){
   box(g,mat(0xa8c984,true),0,4.845,-.41,1.08,.03,.03);
  }
  const faces={
-  strip:{bg:'#102b2e',edge:'#ffe5ad',title:'SUNSET STRIP',titleCol:'#ffe5ad',digit:'#ff8a2a',glow:'#ff7518',sub:'SHOT CLOCK'},
+  strip:{bg:'#0a1f2b',edge:'#2ee6c8',title:'SUNSET STRIP',titleCol:'#fff3d6',digit:'#f2a65e',glow:'#ff7a4d',sub:'SHOT CLOCK'},
   iron:{bg:'#142d30',edge:'#f5874e',title:'DELTA / 57',titleCol:'#f4dfaf',digit:'#ffb03a',glow:'#f5874e',sub:'IRON PIER'},
   river:{bg:'#f4dfaf',edge:'#b34a2d',title:'RIVER PARK',titleCol:'#256059',digit:'#b34a2d',glow:'#994936',sub:'RVR · DOCK'},
   wharf:{bg:'#2b1d12',edge:'#a8c984',title:'WHARF N° 9',titleCol:'#f4dfaf',digit:'#cde08a',glow:'#a8c984',sub:'VPR · IX'}
@@ -786,7 +1028,7 @@ function deltaHardware(g,style){
  const scCtx=scCanvas.getContext('2d'),scTex=new T.CanvasTexture(scCanvas);scTex.colorSpace=T.SRGBColorSpace;scTex.anisotropy=4;
  let scShown='';
  function scDraw(txt,hot){let c=scCtx;c.fillStyle=F.bg;c.fillRect(0,0,512,224);
-  if(style==='strip')for(let [y,col] of [[14,'#db85a8'],[26,'#d86935'],[38,'#09c8ca']]){c.fillStyle=col;c.fillRect(146,y,220,7)}
+  if(style==='strip')for(let [y,col] of [[14,'#fff3d6'],[26,'#f2a65e'],[38,'#2ee6c8']]){c.fillStyle=col;c.fillRect(146,y,220,7)}
   if(style==='wharf'){c.fillStyle='rgba(0,0,0,.28)';for(let y=72;y<224;y+=52)c.fillRect(0,y,512,5)}
   if(style==='iron'||style==='river'||style==='wharf'){let seed=style.length*97;for(let j=0;j<260;j++){seed=seed*16807%2147483647;let x=seed%512;seed=seed*16807%2147483647;c.fillStyle='rgba(40,24,12,.18)';c.fillRect(x,seed%224,3,18)}}
   c.strokeStyle=F.edge;c.lineWidth=7;c.strokeRect(8,8,496,208);
@@ -802,14 +1044,14 @@ function deltaHardware(g,style){
 }
 function buildVioletMotel(){
  const g=group(hoopRoot);
- // Violet Motel hoop variant v2 reference-fan (local build, NOT shipped): cream fan backboard
- // lit like an old Miami motel sign + neon shot clock. Physics anchors unchanged:
+ // Violet Motel hoop, Starlight Court recolor (local build, NOT shipped): cream fan backboard
+ // with deep-teal night inset, coral neon + teal/cream bulbs to match the park palette. Physics anchors unchanged:
  // rim (0,3.05,0) torus .289/.026, glass plane front z=-.395 within 2.14x1.33
  // envelope (x +-1.07, y 2.905..4.235), pole/base/arm/brace dims, net profile/pulse.
- const violet=0x3b2a5e,padPurple=0x6d3b8a,neonPink=0xff4fd8,neonTeal=0x2affd5,coral=0xff5a2a;
- box(g,violet,0,1.85,-1.96,.22,3.7,.22);box(g,padPurple,0,.94,-1.96,.46,1.88,.43);box(g,violet,0,3.55,-1.24,.2,.17,1.52);rod(g,violet,[0,2.45,-1.95],[0,3.56,-.58],.08);
+ const nightTeal=0x14252f,padTeal=0x1f4753,neonCoral=0xff7a4d,neonTeal=0x2ee6c8,coral=0xe8643c,apricot=0xf2a65e;
+ box(g,nightTeal,0,1.85,-1.96,.22,3.7,.22);box(g,padTeal,0,.94,-1.96,.46,1.88,.43);box(g,nightTeal,0,3.55,-1.24,.2,.17,1.52);rod(g,nightTeal,[0,2.45,-1.95],[0,3.56,-.58],.08);
  // Retro motel stripes on the pad, inside the pole collision box (|x|<.26,z>-2.2..-1.72).
- for(let [y,c] of [[1.62,cream],[1.5,0xdb85a8],[1.38,0x09c8ca],[.34,cream],[.22,0xdb85a8]])box(g,mat(c,true),0,y,-1.738,.4,.07,.012);
+ for(let [y,c] of [[1.62,cream],[1.5,coral],[1.38,neonTeal],[.34,cream],[.22,apricot]])box(g,mat(c,true),0,y,-1.738,.4,.07,.012);
  // Cream fan backboard reshaped to jon's reference (classic fan: broad arched
  // top, near-vertical sides curving in to narrower rounded bottom corners,
  // flat bottom, corner points x +-0.74), silhouette inside the old glass envelope,
@@ -825,16 +1067,16 @@ function buildVioletMotel(){
  function fanShapeOf(half){let pts=mirrorFan(half),mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],sh=new T.Shape(),m0=mid(pts[pts.length-1],pts[0]);sh.moveTo(m0[0],m0[1]);
   for(let i=0;i<pts.length;i++){let b=pts[i],m=mid(b,pts[(i+1)%pts.length]);sh.quadraticCurveTo(b[0],b[1],m[0],m[1])}return sh}
  let fan=mesh(g,new T.ExtrudeGeometry(fanShapeOf(fanHalf),{depth:.04,bevelEnabled:false,curveSegments:12}),mat(0xfff3d6),0,0,-.465);
- // Lavender inset panel following the new outline (front z=-.409, .016 clear of fan front).
- mesh(g,new T.ExtrudeGeometry(fanShapeOf(insetHalf),{depth:.008,bevelEnabled:false,curveSegments:12}),mat(0xd9c6f2,true),0,0,-.417);
+ // Deep-teal night inset panel following the new outline (front z=-.409, .016 clear of fan front).
+ mesh(g,new T.ExtrudeGeometry(fanShapeOf(insetHalf),{depth:.008,bevelEnabled:false,curveSegments:12}),mat(0x17424f,true),0,0,-.417);
  // Sunset stripe trio across the upper fan, widths fitted inside the inset (front z=-.395, .008 clear of inset front).
- for(let [y,w,c] of [[3.98,1.52,0xdb85a8],[3.885,1.7,coral],[3.79,1.82,0x09c8ca]])box(g,mat(c,true),0,y,-.400,w,.055,.012);
+ for(let [y,w,c] of [[3.98,1.52,cream],[3.885,1.7,apricot],[3.79,1.82,neonTeal]])box(g,mat(c,true),0,y,-.400,w,.055,.012);
  // Neon tube outline following the new fan edge (tube front flush at z=-.395) + additive halo behind it.
  let fanCurve=new T.CurvePath();{let pts=mirrorFan(neonHalf),mid=(a,b)=>V((a[0]+b[0])/2,(a[1]+b[1])/2,0);
   for(let i=0;i<pts.length;i++){let a=pts[i],b=pts[(i+1)%pts.length],c=pts[(i+2)%pts.length];fanCurve.add(new T.QuadraticBezierCurve3(mid(a,b),V(b[0],b[1],0),mid(b,c)))}}
  fanCurve.arcLengthDivisions=800; // precise arc-length spacing for tube + bulbs
- mesh(g,new T.TubeGeometry(fanCurve,160,.018,6,true),mat(neonPink,true),0,0,-.410);
- let haloMat=new T.MeshBasicMaterial({color:neonPink,transparent:true,opacity:.2,blending:T.AdditiveBlending,depthWrite:false});
+ mesh(g,new T.TubeGeometry(fanCurve,160,.018,6,true),mat(neonCoral,true),0,0,-.410);
+ let haloMat=new T.MeshBasicMaterial({color:neonCoral,transparent:true,opacity:.16,blending:T.AdditiveBlending,depthWrite:false});
  mesh(g,new T.TubeGeometry(fanCurve,96,.032,6,true),haloMat,0,0,-.445);
  // Marquee bulbs around the new fan edge: 16 bulbs at uniform arc-length
  // spacing, phase-shifted half a spacing from bottom-centre so left/right
@@ -846,25 +1088,25 @@ function buildVioletMotel(){
  {let phase=.5/16-.26/fanCurve.getLength(); // negative for i=0: wrap, CurvePath.getPointAt(<0) returns null and kills the script
   for(let i=0;i<8;i++){let u=i/16+phase,p=fanCurve.getPointAt(((u%1)+1)%1);
    for(let s of [1,-1])mesh(g,new T.SphereGeometry(.035,8,6),mat(i%2?0xfff9cf:neonTeal,true),s*p.x,p.y,-.410)}}
- // Shooter square: same position/size as baseline, violet + neon inner line (cream would vanish on cream).
- for(let x of [-1,1]){box(g,violet,x*.35,3.36,-.385,.042,.54,.035);box(g,mat(neonPink,true),x*.315,3.36,-.376,.018,.47,.035)}
- for(let s of [-1,1]){box(g,violet,0,3.36+s*.25,-.385,.72,.042,.035);box(g,mat(neonPink,true),0,3.36+s*.215,-.376,.65,.018,.035)}
+ // Shooter square: same position/size as baseline, cream frame + coral neon inner line on the teal inset.
+ for(let x of [-1,1]){box(g,cream,x*.35,3.36,-.385,.042,.54,.035);box(g,mat(neonCoral,true),x*.315,3.36,-.376,.018,.47,.035)}
+ for(let s of [-1,1]){box(g,cream,0,3.36+s*.25,-.385,.72,.042,.035);box(g,mat(neonCoral,true),0,3.36+s*.215,-.376,.65,.018,.035)}
  box(g,coral,0,3.05,-.321,.18,.07,.19);mesh(g,new T.TorusGeometry(.289,.026,8,40),mat(coral,true),0,3.05,0).rotation.x=pi/2;
  // Shot clock: motel-sign housing above/behind the board (front z=-.44), struts to board top.
- for(let x of [-.34,.34])rod(g,violet,[x,4.2,-.5],[x,4.42,-.52],.035);
- box(g,violet,0,4.66,-.52,1.08,.54,.16);box(g,padPurple,0,4.66,-.438,1.0,.46,.03);
- for(let x of [-1,1])box(g,mat(neonPink,true),x*.515,4.66,-.42,.03,.5,.02);
- for(let s of [-1,1])box(g,mat(neonPink,true),0,4.66+s*.245,-.42,1.06,.03,.02);
+ for(let x of [-.34,.34])rod(g,nightTeal,[x,4.2,-.5],[x,4.42,-.52],.035);
+ box(g,nightTeal,0,4.66,-.52,1.08,.54,.16);box(g,padTeal,0,4.66,-.438,1.0,.46,.03);
+ for(let x of [-1,1])box(g,mat(neonCoral,true),x*.515,4.66,-.42,.03,.5,.02);
+ for(let s of [-1,1])box(g,mat(neonCoral,true),0,4.66+s*.245,-.42,1.06,.03,.02);
  // Shot-clock bulbs: saved offset 0, scale 1, radius .033 baked in.
  for(let i=0;i<7;i++)mesh(g,new T.SphereGeometry(.033,8,6),mat(i%2?neonTeal:0xfff9cf,true),-.45+i*.15,4.955,-.4765);
  let scCanvas=document.createElement('canvas');scCanvas.width=512;scCanvas.height=224;
  let scTex=new T.CanvasTexture(scCanvas);scTex.colorSpace=T.SRGBColorSpace;scTex.anisotropy=4;
  let scShown='';
- function shotClockDraw(txt,urgent){let c=scCanvas.getContext('2d');c.fillStyle='#241536';c.fillRect(0,0,512,224);
-  c.strokeStyle='#2affd5';c.lineWidth=5;c.strokeRect(10,10,492,204);
-  c.textAlign='center';c.fillStyle='#ffd391';c.font='italic 900 34px Arial';c.fillText('VIOLET MOTEL',256,48);
-  c.font='900 128px Arial';c.shadowColor=urgent?'#ff4312':'#ff4fd8';c.shadowBlur=26;
-  c.fillStyle=urgent?'#ff6647':'#ffe498';c.fillText(txt,256,182);c.shadowBlur=0;c.fillText(txt,256,182);scTex.needsUpdate=true}
+ function shotClockDraw(txt,urgent){let c=scCanvas.getContext('2d');c.fillStyle='#0a1f2b';c.fillRect(0,0,512,224);
+  c.strokeStyle='#2ee6c8';c.lineWidth=5;c.strokeRect(10,10,492,204);
+  c.textAlign='center';c.fillStyle='#ffebbd';c.font='italic 900 34px Arial';c.fillText('VIOLET MOTEL',256,48);
+  c.font='900 128px Arial';c.shadowColor=urgent?'#ff4312':'#ff7a4d';c.shadowBlur=26;
+  c.fillStyle=urgent?'#ff6647':'#f2a65e';c.fillText(txt,256,182);c.shadowBlur=0;c.fillText(txt,256,182);scTex.needsUpdate=true}
  // Wired to the real shot clock: `clock` (matchRules.clock, 12/14/18/24s) counts
  // down in simulation, ends possession at 0, and is host-synced to the guest
  // (sendFrame/guest frame handler), so both sides render the same digits.
@@ -872,7 +1114,7 @@ function buildVioletMotel(){
   let key=txt+(clock<=3&&!freestyle?'!':'');if(key!==scShown){scShown=key;shotClockDraw(txt,clock<=3&&!freestyle)}}
  shotClockDraw('12',false);
  plane(g,new T.MeshBasicMaterial({map:scTex,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),0,4.66,-.414,.94,.41);
- const net=group(g,0,3.04,0);for(let i=0;i<12;i++)for(let s of [-1,1])for(let k=0;k<3;k++){let end=j=>{let a=i*pi/6+s*j*pi/12,r=.282-j*.04;return [r*sin(a),-j*.14,r*cos(a)]};rod(net,mat([0xfff8e4,0xff9ecb,0xc9a7eb][k],true),end(k),end(k+1),.011,.011,4)}
+ const net=group(g,0,3.04,0);for(let i=0;i<12;i++)for(let s of [-1,1])for(let k=0;k<3;k++){let end=j=>{let a=i*pi/6+s*j*pi/12,r=.282-j*.04;return [r*sin(a),-j*.14,r*cos(a)]};rod(net,mat([0xfff8e4,0x2ee6c8,0xff7a4d][k],true),end(k),end(k+1),.011,.011,4)}
  return {group:g,net,tick,reset:()=>{scShown=''}};
 }
 function deltaHoop(n){
@@ -3807,7 +4049,7 @@ const poster=new T.ShaderMaterial({
  }`
 });
 printScene.add(new T.Mesh(new T.PlaneGeometry(2,2),poster));
-function drawScene(){cam.updateMatrixWorld();for(const layer of meterLayers.values())layer.visible=false;drawMeter();stamHud();footShade();if(activeMap==='Delta')riverView();else sunsetReflectionView();
+function drawScene(){cam.updateMatrixWorld();for(const layer of meterLayers.values())layer.visible=false;drawMeter();stamHud();footShade();if(activeMap!=='Delta')starlightSkyFX.uniforms.uTime.value=performance.now()*.001;if(activeMap==='Delta')riverView();else sunsetReflectionView();
  if(!printing){gl.render(scene,cam);return}
  gl.getDrawingBufferSize(poster.uniforms.size.value);let {x,y}=poster.uniforms.size.value;
  paper.setSize(Math.max(1,Math.round(x*QUALITY.posterScale)),Math.max(1,Math.round(y*QUALITY.posterScale)));poster.uniforms.ratio.value=gl.getPixelRatio()*cl(innerHeight/810,.86,1.36);
