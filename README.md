@@ -2,6 +2,8 @@
 
 Miami Vice retro 1v1 basketball in a single HTML file. Play the CPU, shoot around in Freestyle, or play a trusted friend online.
 
+Codex, returning from break? Read [docs/catch-up-for-codex.md](docs/catch-up-for-codex.md) first.
+
 ## Play online
 
 1. Host opens **Play online → ROOM CODE → CREATE ROOM**.
@@ -31,7 +33,6 @@ No build step or server is required. `index.html` contains the game, Three.js, a
 - Keyboard, touch, Xbox/XInput, and PlayStation DualSense / DualSense Edge controller support
 - Online room codes with manual invite/reply fallback
 
-**Codex, returning from break? Read [`docs/catch-up-for-codex.md`](docs/catch-up-for-codex.md) first.**
 
 Specs and design notes are in `docs/`; the original Codex upload is preserved as `original-codex.html`.
 
