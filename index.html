@@ -121,6 +121,24 @@ body:has(#rrLobby:not([hidden])) :is(#brand,#score,#tools,#strip,#meter,#flash,#
 #rr.device .padCard>*{transform:skewX(8deg)}
 #rr.device #padName{font:normal 1.25em/1 Impact,'Arial Black',sans-serif;letter-spacing:.05em}
 
+/* Locker room: same skewed Impact/paper/orange/cyan as menu, settings, pause, strip */
+#rr.locker h3{gap:.7em}
+#rr.locker h3:before{content:"";width:2.2em;height:.82em;flex:none;transform:skewX(-19deg);background:linear-gradient(to right,var(--pop) 27%,transparent 27% 36%,var(--paper) 36% 63%,transparent 63% 72%,var(--cyan) 72%)}
+#rr.locker .rrRow{transform:skewX(-8deg);background:#23304ae6;border:1px solid #fff3d62e;border-radius:.12em;box-shadow:0 .11em 0 #0d1425;padding:0 .84em;margin:.32em 0;transition:background .12s,transform .12s}
+#rr.locker .rrRow>*{transform:skewX(8deg)}
+#rr.locker .rrRow>b{font:normal 1.12em/1 Impact,'Arial Black',sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--paper)}
+#rr.locker .rrRow>div{font:normal 1.05em/1 Impact,'Arial Black',sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--cyan)}
+#rr.locker .rrRow.hot{background:var(--paper);box-shadow:0 .14em 0 var(--pop);transform:skewX(-8deg) translateX(.3em)}
+#rr.locker .rrRow.hot>b{color:var(--dark)}
+#rr.locker .rrRow.hot>div{color:#c7501f}
+#rr.locker .rrRow button{color:inherit}
+#rr.locker .rrRow button:hover{background:var(--pop);color:var(--dark)}
+#rr.locker .rrRow .rrChip{border-radius:.12em;border:1px solid #fff3d666;outline:none;box-shadow:0 .08em 0 #0d1425;transform:skewX(-8deg);transition:transform .12s,outline-color .12s}
+#rr.locker .rrRow .rrChip:is(.chosen,:hover){outline:2px solid var(--pop);outline-offset:1px;transform:skewX(-8deg) translateY(-.07em)}
+#rr.locker input[inputmode]{font:normal 1.05em/1 Impact,'Arial Black',sans-serif;background:var(--paper);color:var(--dark);border:0;border-bottom:3px solid var(--pop);border-radius:.12em}
+#rr.locker output{font:inherit}
+#rr.locker .rrRow.hot output{color:#c7501f}
+
 /* 1.3 top UI uniformity: score/tools/logo/flash join the shipped skewed system */
 body{--blue:#5bf3ed;--red:#ff773e}
 #brand{transform:skewX(-8deg);background:#23304ae6;border:1px solid #fff3d62e;border-radius:2px;box-shadow:0 5px 0 #0d1425;color:#fff3d6;text-transform:uppercase}
