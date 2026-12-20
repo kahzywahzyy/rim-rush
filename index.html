@@ -108,6 +108,27 @@ body:has(#rrLobby:not([hidden])) :is(#brand,#score,#tools,#strip,#meter,#flash,#
 .flickGrid b{color:#ff773e;font-size:1.15em}
 .ctlNote{color:#9fb0c9;font:bold .78em Arial;margin:.2em 0 .6em}
 @media(max-width:570px){.ctlGrid{grid-template-columns:1fr}}
+/* Settings (+ shot meter / controller subpages): same skewed Impact/paper/orange/cyan as menu, pause, strip */
+#rr:is(.settings,.meter,.device) h3{gap:.7em}
+#rr:is(.settings,.meter,.device) h3:before{content:"";width:2.2em;height:.82em;flex:none;transform:skewX(-19deg);background:linear-gradient(to right,var(--pop) 27%,transparent 27% 36%,var(--paper) 36% 63%,transparent 63% 72%,var(--cyan) 72%)}
+#rr:is(.settings,.meter) .rrRow{transform:skewX(-8deg);background:#23304ae6;border:1px solid #fff3d62e;border-radius:.12em;box-shadow:0 .11em 0 #0d1425;padding:0 .84em;margin:.32em 0;transition:background .12s,transform .12s}
+#rr:is(.settings,.meter) .rrRow>*{transform:skewX(8deg)}
+#rr:is(.settings,.meter) .rrRow>b{font:normal 1.12em/1 Impact,'Arial Black',sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--paper)}
+#rr:is(.settings,.meter) .rrRow>div{font:normal 1.05em/1 Impact,'Arial Black',sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--cyan)}
+#rr:is(.settings,.meter) .rrRow.hot{background:var(--paper);box-shadow:0 .14em 0 var(--pop);transform:skewX(-8deg) translateX(.3em)}
+#rr:is(.settings,.meter) .rrRow.hot>b{color:var(--dark)}
+#rr:is(.settings,.meter) .rrRow.hot>div{color:#c7501f}
+#rr:is(.settings,.meter) .rrRow:not([data-row]){opacity:.72}
+#rr:is(.settings,.meter) .rrRow button{color:inherit}
+#rr:is(.settings,.meter) .rrRow button:hover{background:var(--pop);color:var(--dark)}
+#rr:is(.settings,.meter) .rrRow output{font:inherit}
+#rr:is(.settings,.meter) .rrDemo{transform:skewX(-8deg);background:#23304ae6;border:1px solid #fff3d62e;border-radius:.12em;box-shadow:0 .11em 0 #0d1425}
+#rr:is(.settings,.meter) .rrDemo>*{transform:skewX(8deg)}
+#rr.device .padCard{transform:skewX(-8deg);background:#23304ae6;border:1px solid #fff3d62e;border-left:.23em solid var(--cyan);border-radius:.12em;box-shadow:0 .11em 0 #0d1425}
+#rr.device .padCard>*{transform:skewX(8deg)}
+#rr.device #padName{font:normal 1.25em/1 Impact,'Arial Black',sans-serif;letter-spacing:.05em}
+#rr .rrCredit{transform:skewX(-8deg);background:#1a2844f0;border-left:.21em solid var(--pop);padding:.55em .7em}
+
 </style>
 <div id="brand"><svg viewBox="0 0 48 48" stroke="currentColor" stroke-width="3.2" fill="none"><circle cx="24" cy="24" r="21" fill="#ff743b"/><path d="M10 8Q31 20 38 40M6 36Q22 16 42 12M3 19Q19 25 18 44M23 3Q27 24 45 27"/></svg><div>RIM RUSH<small>SUNSET PARK</small></div></div>
 <div id="score"><strong style="color:var(--blue)">YOU</strong><b id="your">0</b><div id="clock"><span id="time">12</span><small>TO 21</small></div><b id="their">0</b><strong style="color:var(--red)">CPU</strong></div>
