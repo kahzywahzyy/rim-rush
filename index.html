@@ -203,7 +203,7 @@ let glow=ink(512,512,c=>{let g=c.createRadialGradient(256,256,69,256,256,250);g.
 const world=group(scene),navy=0x1d2740,cream=0xffefcd,orange=0xff531e;
 for(let j=0;j<3;j++)for(let i=-16;i<=16;i++){let z=-47+13*j+rand()*3,x=i*(4.1-j*.65),w=1.4+rand()*2.65,h=rand()*(10-j*2)-2+(abs(i)<3?-1:0),co=[0xb57589,0x825e80,0x474769][j];box(world,mat(co,true),x,h-11,z,w,22,3);if(rand()>.45){box(world,mat(co,true),x,h+.4,z,w*.62,.8,2);box(world,mat(co,true),x,h+1,z,.07,2.4,.1)}if(j>0)for(let k=0;k<7;k++)for(let l=-1;l<=1;l++)if(rand()>.62)box(world,mat(rand()>.45?0xffbf86:0xb38093,true),x+w*l*.26,h-.45-k*.66,z+1.51,w*.13,.21,.01)}
 for(let i=0;i<18;i++)orb(world,mat(0xffb18a,true),rand()*95-48,6+rand()*9,-50,2+rand()*5,.08+rand()*.24,.4);
-function palm(x,z,h){let p=group(world,x,0,z),t=(x>0?-1:1)*.75;rod(p,0x332841,[0,-2,0],[t,h,0],.24,.105);for(let i=0;i<12;i++){let f=group(p,t,h,0);f.rotation.y=i*2.4;f.rotation.z=rand()*.72-.18;let verts=[];for(let j=0;j<9;j++){let u=j/8,w=sin(pi*u)*.35,y=1.8*u-2.6*u*u;verts.push(3*u,y,-w,3*u,y+.09,0,3*u,y,w)}let g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(verts,3));let ix=[];for(let k=0;k<24;k++)if(k%3!=2)ix.push(k,k+1,k+3,k+1,k+4,k+3);g.setIndex(ix);g.computeVertexNormals();let m=mat(i%2?0x263247:0x332d47,true);m.side=T.DoubleSide;mesh(f,g,m)}}
+function palm(x,z,h){let p=group(world,x,0,z),t=(x>0?-1:1)*.75;rod(p,0x332841,[0,-2,0],[t,h,0],.24,.105);orb(p,0x332841,t,h-.48,0,.16,.22,.16);for(let i=0;i<12;i++){let f=group(p,t,h-.52,0);f.rotation.y=i*2.4;f.rotation.z=rand()*.72-.18;let verts=[];for(let j=0;j<9;j++){let u=j/8,w=sin(pi*u)*.35,y=1.8*u-2.6*u*u;verts.push(3*u,y,-w,3*u,y+.09,0,3*u,y,w)}let g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(verts,3));let ix=[];for(let k=0;k<24;k++)if(k%3!=2)ix.push(k,k+1,k+3,k+1,k+4,k+3);g.setIndex(ix);g.computeVertexNormals();let m=mat(i%2?0x263247:0x332d47,true);m.side=T.DoubleSide;mesh(f,g,m)}}
 for(let a of [[-9,-10,6],[-6.1,-6,5.1],[8,-9,7],[11,-6,4.8],[5.9,-12,4.2],[-12,0,7],[12,2,7]])palm(...a);
 
 const fence=ink(256,256,c=>{c.strokeStyle='#27314d99';c.lineWidth=2;for(let i=-256;i<=256;i+=32){c.beginPath();c.moveTo(i,0);c.lineTo(i+256,256);c.moveTo(i,256);c.lineTo(i+256,0);c.stroke()}});fence.map.wrapS=fence.map.wrapT=T.RepeatWrapping;fence.map.repeat.set(12,1.4);
@@ -297,13 +297,15 @@ function buildVioletMotel(){
  // rim (0,3.05,0) torus .289/.026, glass plane front z=-.395 within 2.14x1.33
  // envelope (x +-1.07, y 2.905..4.235), pole/base/arm/brace dims, net profile/pulse.
  const violet=0x3b2a5e,padPurple=0x6d3b8a,neonPink=0xff4fd8,neonTeal=0x2affd5,coral=0xff5a2a;
- box(g,violet,0,1.85,-1.96,.22,3.7,.22);box(g,padPurple,0,.94,-1.96,.46,1.88,.43);box(g,violet,0,3.55,-1.2,.2,.17,1.6);rod(g,violet,[0,2.45,-1.95],[0,3.56,-.58],.08);
+ box(g,violet,0,1.85,-1.96,.22,3.7,.22);box(g,padPurple,0,.94,-1.96,.46,1.88,.43);box(g,violet,0,3.55,-1.24,.2,.17,1.52);rod(g,violet,[0,2.45,-1.95],[0,3.56,-.58],.08);
  // Retro motel stripes on the pad, inside the pole collision box (|x|<.26,z>-2.2..-1.72).
  for(let [y,c] of [[1.62,cream],[1.5,0xdb85a8],[1.38,0x09c8ca],[.34,cream],[.22,0xdb85a8]])box(g,mat(c,true),0,y,-1.738,.4,.07,.012);
  // Cream fan backboard reshaped to jon's reference (classic fan: broad arched
  // top, near-vertical sides curving in to narrower rounded bottom corners,
  // flat bottom, corner points x +-0.74), silhouette inside the old glass envelope,
- // body z -.445..-.405. Half-outlines (bottom-centre -> top-centre) are mirrored;
+ // body z -.465..-.425. Layer stack (fronts): fan -.425, inset -.409, stripes
+ // -.395, neon/bulbs -.395 -- every layer separated by >=.008 so no coplanar
+ // faces z-fight/clip (stripes previously shared the inset front plane -.396). Half-outlines (bottom-centre -> top-centre) are mirrored;
  // midpoint-quadratic smoothing keeps every curve inside its control points,
  // so sampled bounds can never exceed x +-1.07 / y 2.905..4.235.
  let fanHalf=[[0,2.905],[.55,2.905],[.74,2.905],[.88,2.95],[.99,3.04],[1.05,3.2],[1.065,3.45],[1.07,3.72],[1.03,3.9],[.92,4.02],[.75,4.1],[.55,4.165],[.3,4.215],[0,4.235]];
@@ -312,28 +314,28 @@ function buildVioletMotel(){
  let mirrorFan=h=>h.concat(h.slice(1,-1).reverse().map(q=>[-q[0],q[1]]));
  function fanShapeOf(half){let pts=mirrorFan(half),mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],sh=new T.Shape(),m0=mid(pts[pts.length-1],pts[0]);sh.moveTo(m0[0],m0[1]);
   for(let i=0;i<pts.length;i++){let b=pts[i],m=mid(b,pts[(i+1)%pts.length]);sh.quadraticCurveTo(b[0],b[1],m[0],m[1])}return sh}
- let fan=mesh(g,new T.ExtrudeGeometry(fanShapeOf(fanHalf),{depth:.04,bevelEnabled:false,curveSegments:12}),mat(0xfff3d6),0,0,-.445);
- // Lavender inset panel following the new outline (front z=-.396, behind the -.395 collision plane).
- mesh(g,new T.ExtrudeGeometry(fanShapeOf(insetHalf),{depth:.008,bevelEnabled:false,curveSegments:12}),mat(0xd9c6f2,true),0,0,-.404);
- // Sunset stripe trio across the upper fan, widths fitted inside the inset (front z=-.396).
- for(let [y,w,c] of [[3.98,1.52,0xdb85a8],[3.885,1.7,coral],[3.79,1.82,0x09c8ca]])box(g,mat(c,true),0,y,-.4,w,.055,.008);
+ let fan=mesh(g,new T.ExtrudeGeometry(fanShapeOf(fanHalf),{depth:.04,bevelEnabled:false,curveSegments:12}),mat(0xfff3d6),0,0,-.465);
+ // Lavender inset panel following the new outline (front z=-.409, .016 clear of fan front).
+ mesh(g,new T.ExtrudeGeometry(fanShapeOf(insetHalf),{depth:.008,bevelEnabled:false,curveSegments:12}),mat(0xd9c6f2,true),0,0,-.417);
+ // Sunset stripe trio across the upper fan, widths fitted inside the inset (front z=-.395, .008 clear of inset front).
+ for(let [y,w,c] of [[3.98,1.52,0xdb85a8],[3.885,1.7,coral],[3.79,1.82,0x09c8ca]])box(g,mat(c,true),0,y,-.398,w,.055,.006);
  // Neon tube outline following the new fan edge (tube front flush at z=-.395) + additive halo behind it.
  let fanCurve=new T.CurvePath();{let pts=mirrorFan(neonHalf),mid=(a,b)=>V((a[0]+b[0])/2,(a[1]+b[1])/2,0);
   for(let i=0;i<pts.length;i++){let a=pts[i],b=pts[(i+1)%pts.length],c=pts[(i+2)%pts.length];fanCurve.add(new T.QuadraticBezierCurve3(mid(a,b),V(b[0],b[1],0),mid(b,c)))}}
  mesh(g,new T.TubeGeometry(fanCurve,160,.018,6,true),mat(neonPink,true),0,0,-.413);
  let haloMat=new T.MeshBasicMaterial({color:neonPink,transparent:true,opacity:.2,blending:T.AdditiveBlending,depthWrite:false});
- mesh(g,new T.TubeGeometry(fanCurve,96,.032,6,true),haloMat,0,0,-.442);
+ mesh(g,new T.TubeGeometry(fanCurve,96,.032,6,true),haloMat,0,0,-.46);
  // Marquee bulbs around the new fan edge (front flush z=-.395).
  for(let i=0;i<16;i++){let p=fanCurve.getPointAt(i/16);mesh(g,new T.SphereGeometry(.028,8,6),mat(i%2?0xfff9cf:neonTeal,true),p.x,p.y,-.423)}
  // Shooter square: same position/size as baseline, violet + neon inner line (cream would vanish on cream).
- for(let x of [-1,1]){box(g,violet,x*.35,3.36,-.37,.042,.54,.035);box(g,mat(neonPink,true),x*.315,3.36,-.37,.018,.47,.035)}
- for(let s of [-1,1]){box(g,violet,0,3.36+s*.25,-.37,.72,.042,.035);box(g,mat(neonPink,true),0,3.36+s*.215,-.37,.65,.018,.035)}
+ for(let x of [-1,1]){box(g,violet,x*.35,3.36,-.385,.042,.54,.035);box(g,mat(neonPink,true),x*.315,3.36,-.385,.018,.47,.035)}
+ for(let s of [-1,1]){box(g,violet,0,3.36+s*.25,-.385,.72,.042,.035);box(g,mat(neonPink,true),0,3.36+s*.215,-.385,.65,.018,.035)}
  box(g,coral,0,3.05,-.321,.18,.07,.19);mesh(g,new T.TorusGeometry(.289,.026,8,40),mat(coral,true),0,3.05,0).rotation.x=pi/2;
  // Shot clock: motel-sign housing above/behind the board (front z=-.44), struts to board top.
  for(let x of [-.34,.34])rod(g,violet,[x,4.2,-.5],[x,4.42,-.52],.035);
- box(g,violet,0,4.66,-.52,1.08,.54,.16);box(g,padPurple,0,4.66,-.445,1.0,.46,.03);
- for(let x of [-1,1])box(g,mat(neonPink,true),x*.515,4.66,-.435,.03,.5,.02);
- for(let s of [-1,1])box(g,mat(neonPink,true),0,4.66+s*.245,-.435,1.06,.03,.02);
+ box(g,violet,0,4.66,-.52,1.08,.54,.16);box(g,padPurple,0,4.66,-.438,1.0,.46,.03);
+ for(let x of [-1,1])box(g,mat(neonPink,true),x*.515,4.66,-.42,.03,.5,.02);
+ for(let s of [-1,1])box(g,mat(neonPink,true),0,4.66+s*.245,-.42,1.06,.03,.02);
  for(let i=0;i<7;i++)mesh(g,new T.SphereGeometry(.026,8,6),mat(i%2?neonTeal:0xfff9cf,true),-.45+i*.15,4.955,-.47);
  let scCanvas=document.createElement('canvas');scCanvas.width=512;scCanvas.height=224;
  let scTex=new T.CanvasTexture(scCanvas);scTex.colorSpace=T.SRGBColorSpace;scTex.anisotropy=4;
@@ -349,7 +351,7 @@ function buildVioletMotel(){
  const tick=()=>{let txt=freestyle?'--':String(max(0,Math.ceil(clock))).padStart(2,'0');
   let key=txt+(clock<=3&&!freestyle?'!':'');if(key!==scShown){scShown=key;shotClockDraw(txt,clock<=3&&!freestyle)}}
  shotClockDraw('12',false);
- plane(g,new T.MeshBasicMaterial({map:scTex}),0,4.66,-.428,.94,.41);
+ plane(g,new T.MeshBasicMaterial({map:scTex}),0,4.66,-.414,.94,.41);
  const net=group(g,0,3.04,0);for(let i=0;i<12;i++)for(let s of [-1,1])for(let k=0;k<3;k++){let end=j=>{let a=i*pi/6+s*j*pi/12,r=.282-j*.04;return [r*sin(a),-j*.14,r*cos(a)]};rod(net,mat([0xfff8e4,0xff9ecb,0xc9a7eb][k],true),end(k),end(k+1),.011,.011,4)}
  return {group:g,net,tick,reset:()=>{scShown=''}};
 }
