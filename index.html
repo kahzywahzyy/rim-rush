@@ -884,8 +884,8 @@ for(let s of [-1,1]){
 orb(head,skin,0,.077,0,.193,.237,.194,1);orb(head,skin,0,.008,-.041,.166,.158,.153);
 for(let s of [-1,1]){orb(head,skin,.183*s,.06,0,.035,.065,.04);box(head,hair,.071*s,.073,-.179,.048,.021,.018).rotation.z=s*.11;box(head,hair,.074*s,.105,-.18,.081,.019,.016).rotation.z=s*.18}
 orb(head,skin,0,.032,-.194,.033,.04,.033);box(head,0x52232a,0,-.032,-.186,.078,.012,.01);
-orb(head,hair,0,.223,.017,.217,.169,.226,1);for(let i=0;i<17;i++){let a=i*2.4,r=.16*Math.sqrt(i/17);orb(head,hair,sin(a)*r,.318-r*.29+rand()*.052,cos(a)*r,.092,.088,.092)}
-cyl(head,id?0x231c2e:cream,0,.164,0,.227,.222,.075,14);
+orb(head,hair,0,.223,.017,.217,.169,.226);for(let i=0;i<17;i++){let a=i*2.4,r=.16*Math.sqrt(i/17);orb(head,hair,sin(a)*r,.318-r*.29+rand()*.052,cos(a)*r,.092,.088,.092)}
+let band=cyl(head,id?0x231c2e:cream,0,.164,0,.227,.222,.075,14);
 let legs=[],arms=[];for(let s of [-1,1]){
 let shoe=group(root);buildShoe(shoe,id?1:3,id?1:0,id?5:2,0);
 let thigh=cyl(root,skin,0,0,0,.104,.123,1),shorts=cyl(root,id?0xb52e29:0x163552,0,0,0,.15,.148,1),hem=cyl(root,jersey,0,0,0,.154,.154,1),shin=cyl(root,skin,0,0,0,.066,.054,1),sock=mesh(root,new T.CylinderGeometry(.071,.075,1,12,1,true),kitMat(cream,.95,0,true));
@@ -893,7 +893,7 @@ legs.push({s,shoe,thigh,shorts,hem,shin,sock,knee:orb(root,skin,0,0,0,.102)});
 arms.push({s,upper:cyl(root,skin,0,0,0,.075,.101,1),lower:cyl(root,skin,0,0,0,.052,.082,1),elbow:orb(root,skin,0,0,0,.08),wrist:cyl(root,s===1?cream:trim,0,0,0,.065,.071,1),hand:orb(root,skin,0,0,0,.073,.09,.087),cap:orb(root,skin,0,0,0,.106)});
 }
 let ring=mesh(scene,new T.RingGeometry(.56,.603,52),mat(id?0xff6340:0x13ffff,true));ring.rotation.x=-pi/2;
-return {id,root,torso,head,legs,arms,ring,jerseyCanvas,jerseyTex,jerseyNum:id?'23':'01',shadow:shadow(1.6,1),score:0,x:0,z:0,yaw:0,side:1,vx:0,vz:0,cycle:0,drib:0,jump:0,reaching:0,cd:0,stun:0,hands:false,move:null,stam:3,stamWait:0,stealChance:1,swipeRolled:false}
+return {id,root,torso,head,band,legs,arms,ring,jerseyCanvas,jerseyTex,jerseyNum:id?'23':'01',shadow:shadow(1.6,1),score:0,x:0,z:0,yaw:0,side:1,vx:0,vz:0,cycle:0,drib:0,jump:0,reaching:0,cd:0,stun:0,hands:false,move:null,stam:3,stamWait:0,stealChance:1,swipeRolled:false}
 }
 let me=player(0),cpu=player(1),players=[me,cpu];
 
@@ -3191,35 +3191,50 @@ function dressPlayer(p,style={}){
   let skin=[],
   curls=p.head.children.filter(o=>o.position.y>.2&&o.material===mat(color)),styles=[null,group(p.head),group(p.head),group(p.head),null,group(p.head),group(p.head),group(p.head),group(p.head),group(p.head)];
   p.root.traverse(o=>{if(o.material===mat(p.id?0xc5794a:0x86442e))skin.push(o)});
-  orb(styles[1],color,0,.225,.014,.201,.107,.206,1);
-  cyl(styles[2],color,0,.293,.01,.217,.199,.235,10);
-  orb(styles[3],color,0,.222,.024,.214,.145,.226,1);
-  cyl(styles[3],cream,0,.337,.111,.082,.082,.032,9);
-  orb(styles[3],color,0,.414,.111,.117,.112,.126,1);
-  // 1.10 hairstyles, same primitives/colour/head anchors as above.
-  // Face is -z, headband sits at y=.164; new hair stays above it or
-  // outside its radius at the sides/back, so nothing crosses the face.
-  // Mohawk: flattened base + central fin of boxes front-to-back.
-  orb(styles[5],color,0,.21,.01,.19,.1,.205,1);
-  for(let i=-3;i<=3;i++){let f=box(styles[5],color,0,.36-Math.abs(i)*.022,i*.058,.05,.24-Math.abs(i)*.035,.075);f.rotation.x=i*.07}
-  // Afro: one big rounded mass + puffs, clear of the face below.
-  orb(styles[6],color,0,.3,.03,.275,.255,.275,1);
-  for(let i=0;i<14;i++){let a=i*2.4,r=.19*Math.sqrt(i/14);orb(styles[6],color,sin(a)*r,.42-r*.35,cos(a)*r+.03,.105,.1,.105)}
-  // Cornrows: close cap + raised rows running front-to-back.
-  orb(styles[7],color,0,.225,.014,.203,.115,.208,1);
-  for(let i=-3;i<=3;i++){let x=i*.048,y=.335-Math.abs(i)*.016;rod(styles[7],color,[x,y-.055,-.155],[x,y-.03,.185],.019)}
-  // Dreads: cap + hanging locks at sides/back only, outside headband.
-  orb(styles[8],color,0,.23,.02,.21,.13,.215,1);
-  for(let i=0;i<14;i++){let a=i/14*2*pi,x=sin(a)*.215,z=cos(a)*.215+.02;if(z<-.07&&Math.abs(x)<.17)continue;cyl(styles[8],color,x,.13,z,.027,.034,.3,7)}
+  // Hairlines (1.11), strict low-tri: detail-0 caps, 5-sided rows/locks.
+  // face is -z, brows at y=.105, headband at y=.164.
+  // Every cap front edge lands above the brows and every base meets the
+  // skull, so styles read clean with the headband on or off.
+  orb(styles[1],color,0,.228,.018,.201,.104,.204);
+  // High top: fade base that meets the skull (no floating rim when the
+  // headband is off), tall flat top, and a Subway Surfers-style shaved
+  // slit cut into the right side. Slits are skin-coloured and re-tinted
+  // with the chosen skin tone in dressPlayer below.
+  orb(styles[2],color,0,.215,.016,.202,.095,.206);
+  cyl(styles[2],color,0,.3,.01,.214,.2,.225,8);
+  let slits=[];
+  for(let s of [0,1]){let slit=box(styles[2],0x86442e,.188,.355-s*.06,-.085,.02,.026,.15);slit.rotation.set(.5,-.5,0);slits.push(slit)}
+  orb(styles[3],color,0,.23,.026,.212,.128,.222);
+  cyl(styles[3],cream,0,.345,.111,.082,.082,.032,7);
+  orb(styles[3],color,0,.42,.111,.117,.112,.126,1);
+  // Mohawk: narrow shaved-sides base + faceted low-poly fin of elongated
+  // orbs swept front-to-back (no blocky boxes), tallest at the crown.
+  orb(styles[5],color,0,.225,.012,.15,.09,.205);
+  for(let i=-2;i<=2;i++){let f=orb(styles[5],color,0,.338-Math.abs(i)*.018,i*.068,.045,.105-Math.abs(i)*.013,.07);f.rotation.x=i*.09;f.rotation.y=i*.05}
+  orb(styles[5],color,0,.305,-.18,.04,.075,.055).rotation.x=-.35;
+  // Afro: big rounded mass raised so the front hairline clears the brows.
+  orb(styles[6],color,0,.31,.035,.24,.218,.24);
+  for(let i=0;i<8;i++){let a=i*2.4,r=.19*Math.sqrt(i/8);orb(styles[6],color,sin(a)*r,.45-r*.3,cos(a)*r+.035,.1,.096,.1)}
+  // Cornrows: close cap + segmented rows following the scalp curve from
+  // a clean front hairline over the crown to the nape, tapering back.
+  orb(styles[7],color,0,.228,.016,.203,.11,.206);
+  for(let i=-3;i<=3;i++){let x=i*.045,c=.352-Math.abs(i)*.02;
+   rod(styles[7],color,[x,.262-Math.abs(i)*.008,-.16],[x,c,-.01],.015,.015,5);
+   rod(styles[7],color,[x,c,-.01],[x,.228-Math.abs(i)*.006,.185],.013,.013,5)}
+  // Dreads: cap + hanging locks at sides/back only, face kept clear.
+  orb(styles[8],color,0,.238,.022,.21,.118,.214);
+  for(let i=0;i<14;i++){let a=i/14*2*pi,x=sin(a)*.215,z=cos(a)*.215+.02;if(z<-.07&&Math.abs(x)<.17)continue;cyl(styles[8],color,x,.135,z,.027,.034,.29,5)}
   // Quiff: swept-up front mass over a close cap, tilted back.
-  orb(styles[9],color,0,.22,.02,.2,.105,.205,1);
-  let quiff=orb(styles[9],color,0,.325,-.075,.195,.125,.175,1);quiff.rotation.x=-.32;
-  d={skin,curls,styles};rrWardrobe.set(p,d)
+  orb(styles[9],color,0,.224,.022,.2,.102,.203);
+  let quiff=orb(styles[9],color,0,.325,-.075,.195,.125,.175);quiff.rotation.x=-.32;
+  d={skin,curls,styles,slits};rrWardrobe.set(p,d)
  }
  const opt=(k,n,f=0)=>Number.isInteger(style?.[k])&&style[k]>=0&&style[k]<n?style[k]:f;
  let hair=opt('hair',rrHair.length),skin=opt('skin',6,2),shoe=opt('shoe',4),num=String(style?.number??'');
  if(!/^\d{1,2}$/.test(num))num=p.id?'23':'01';
  for(let m of d.skin)m.material=mat(rrSkins[skin]);
+ for(let m of d.slits||[])m.material=mat(rrSkins[skin]);
+ if(p.band)p.band.visible=style?.headband!==false;
  d.curls.forEach(o=>o.visible=hair===0);d.styles.forEach((g,i)=>{if(g)g.visible=i===hair});
  for(let l of p.legs){
   buildShoe(l.shoe,shoe,opt("upper",8,0),opt("trim",8,2),opt("sole",8,0))
@@ -3227,7 +3242,7 @@ function dressPlayer(p,style={}){
  sunlit(p.root,true);
  if(p.jerseyNum!==num){p.jerseyNum=num;drawJersey(p.jerseyCanvas,p.id,num);p.jerseyTex.needsUpdate=true}
 }
-let config={shotPlace:'Ring',stamPlace:'Ring',inkColor:'Gold',gaugeSize:'Medium',showGauge:true,target:21,clock:12,byTwo:true,difficulty:'normal',sfx:.75,halftone:true,hoop:DEFAULT_HOOP},look={number:'01',skin:2,hair:0,shoe:3,upper:0,trim:2,sole:0,ball:0,seam:0,finish:0,trail:1,trailColor:0,trailLength:1,trailWidth:0},homeOpen=false;
+let config={shotPlace:'Ring',stamPlace:'Ring',inkColor:'Gold',gaugeSize:'Medium',showGauge:true,target:21,clock:12,byTwo:true,difficulty:'normal',sfx:.75,halftone:true,hoop:DEFAULT_HOOP},look={number:'01',skin:2,hair:0,headband:true,shoe:3,upper:0,trim:2,sole:0,ball:0,seam:0,finish:0,trail:1,trailColor:0,trailLength:1,trailWidth:0},homeOpen=false;
 let rrPage='home',rrPaused=false,rrSpin=0,rrTime=0,rrIndex=0,rrAxis=0,rrPointer=null;
 const cpuBallStyle={ball:2,seam:1,finish:1,trail:3,trailColor:7,trailLength:1,trailWidth:0};
 let currentBallStyle=null;
@@ -3235,7 +3250,7 @@ function syncBallStyle(){
  const desired=homeOpen||off===me?look:(remoteLook||cpuBallStyle);
  if(desired!==currentBallStyle){currentBallStyle=desired;applyBallStyle(desired)}
 }
-const rrOptions={shotPlace:['Ring','Left','Right','Below','Above'],stamPlace:['Ring','Left','Right','Below','Above'],inkColor:['Gold','Ice','Rose','White','Violet','Green','Blue','Orange','Red','Teal','Lime'],gaugeSize:['Small','Medium','Large'],showGauge:[true,false],target:[11,15,21,31],clock:[12,14,18,24],byTwo:[false,true],difficulty:['easy','normal','hard'],halftone:[false,true],hoop:HOOP_NAMES,hair:[0,1,2,3,4,5,6,7,8,9],shoe:[0,1,2,3],upper:[0,1,2,3,4,5,6,7],trim:[0,1,2,3,4,5,6,7],sole:[0,1,2,3,4,5,6,7],skin:[0,1,2,3,4,5],ball:[0,1,2,3,4,5,6,7,8,9],seam:[0,1,2,3,4,5,6,7],finish:[0,1,2,3],trail:[0,1,2,3,4,5],trailColor:[0,1,2,3,4,5,6,7,8,9]};
+const rrOptions={shotPlace:['Ring','Left','Right','Below','Above'],stamPlace:['Ring','Left','Right','Below','Above'],inkColor:['Gold','Ice','Rose','White','Violet','Green','Blue','Orange','Red','Teal','Lime'],gaugeSize:['Small','Medium','Large'],showGauge:[true,false],target:[11,15,21,31],clock:[12,14,18,24],byTwo:[false,true],difficulty:['easy','normal','hard'],halftone:[false,true],hoop:HOOP_NAMES,hair:[0,1,2,3,4,5,6,7,8,9],headband:[true,false],shoe:[0,1,2,3],upper:[0,1,2,3,4,5,6,7],trim:[0,1,2,3,4,5,6,7],sole:[0,1,2,3,4,5,6,7],skin:[0,1,2,3,4,5],ball:[0,1,2,3,4,5,6,7,8,9],seam:[0,1,2,3,4,5,6,7],finish:[0,1,2,3],trail:[0,1,2,3,4,5],trailColor:[0,1,2,3,4,5,6,7,8,9]};
 try{
  const data=JSON.parse(localStorage.getItem('rim-rush-settings-v1')||'{}');
  for(let obj of [config,look])for(let k in obj){
@@ -3267,8 +3282,8 @@ function homeFrame(dt){
   let x=me.x-(narrow?.53:.74)*cam.aspect;
   cam.position.set(x,1.11+.05*sin(rrTime*.65),me.z+range);cam.lookAt(x,1.04,me.z);
   me.yaw=pi+.23+rrSpin+.06*sin(rrTime*.8);pose(me,dt,rrTime);bs.position.set(ball.position.x,.017,ball.position.z);syncBallStyle();fxUpdate(dt);
-  if(rrPage==="locker"&&rrIndex>=3&&rrIndex<=6){cam.position.set(me.x-.83,.435,me.z+.84);cam.lookAt(me.x-.14,.14,me.z-.245)}
-  else if(rrPage==="locker"&&rrIndex>=7&&rrIndex<=11){let narrow=cam.aspect<1.14;cam.position.set(ball.position.x-(narrow?.85:1.05),1.02,ball.position.z+(narrow?2.9:2.5));cam.lookAt(ball.position.x-(narrow?.3:.42),.68,ball.position.z)}
+  if(rrPage==="locker"&&rrIndex>=4&&rrIndex<=7){cam.position.set(me.x-.83,.435,me.z+.84);cam.lookAt(me.x-.14,.14,me.z-.245)}
+  else if(rrPage==="locker"&&rrIndex>=8&&rrIndex<=12){let narrow=cam.aspect<1.14;cam.position.set(ball.position.x-(narrow?.85:1.05),1.02,ball.position.z+(narrow?2.9:2.5));cam.lookAt(ball.position.x-(narrow?.3:.42),.68,ball.position.z)}
  }
  drawScene()
 }
@@ -3288,7 +3303,7 @@ const rrIcons={
  right:'M9 5L16 12 9 19',back:'M20 12H4M11 5L4 12 11 19'
 };
 function rrIcon(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" fill="'+(k==='play'?'currentColor':'none')+'"><path d="'+rrIcons[k]+'"/></svg>'}
-const rrNames={shotPlace:'Shot position',stamPlace:'Stamina position',inkColor:'Fill color',gaugeSize:'Size',showGauge:'Show meter',target:'Play to',clock:'Shot clock',byTwo:'Win by two',difficulty:'CPU level',sfx:'Court sounds',halftone:'Halftone shading',hoop:'Hoop',number:'Jersey',hair:'Hair',shoe:'Model',upper:'Upper',trim:'Trim',sole:'Sole',skin:'Skin tone',ball:'Panels',seam:'Seams',finish:'Finish',trail:'Trail',trailColor:'Trail color'};
+const rrNames={shotPlace:'Shot position',stamPlace:'Stamina position',inkColor:'Fill color',gaugeSize:'Size',showGauge:'Show meter',target:'Play to',clock:'Shot clock',byTwo:'Win by two',difficulty:'CPU level',sfx:'Court sounds',halftone:'Halftone shading',hoop:'Hoop',number:'Jersey',hair:'Hair',headband:'Headband',shoe:'Model',upper:'Upper',trim:'Trim',sole:'Sole',skin:'Skin tone',ball:'Panels',seam:'Seams',finish:'Finish',trail:'Trail',trailColor:'Trail color'};
 function rrRow(k){
  let locked=(!!onlineRole&&['target','clock','byTwo','difficulty'].includes(k))||(onlineRole==='guest'&&k==='hoop'),title=rrNames[k],v=rrPage==='locker'?look[k]:locked?matchRules[k]:config[k],content='';
  if(k==='sfx')content='<input aria-label="'+title+'" type="range" min="0" max="100" step="5" value="'+Math.round(v*100)+'"><output>'+Math.round(v*100)+'%</output>';
@@ -3314,7 +3329,7 @@ function rrBuild(i=0){
  ['Play CPU','Freestyle','Play online','Locker room','Settings'].map((s,j)=>'<button data-row class="rrAction">'+rrIcon(['play','free','online','locker','settings'][j])+s+rrIcon('right')+'</button>').join('')+
  '<div class="rrMeta">To '+config.target+' &nbsp; / &nbsp; '+config.clock+'s clock &nbsp; / &nbsp; '+(config.byTwo?'Win by 2':'Win by 1')+'</div>':
  '<h2>'+(locker?'Locker room':'Settings')+'</h2>'+
- (locker?'<h3>Player</h3>'+['number','hair','skin','shoe','upper','trim','sole'].map(rrRow).join('')+'<h3>Ball &amp; trail</h3>'+['ball','seam','finish','trail','trailColor'].map(rrRow).join('')+'<button class="rrAction" data-row data-turn>Turn player '+rrIcon('right')+'</button>':
+ (locker?'<h3>Player</h3>'+['number','hair','headband','skin','shoe','upper','trim','sole'].map(rrRow).join('')+'<h3>Ball &amp; trail</h3>'+['ball','seam','finish','trail','trailColor'].map(rrRow).join('')+'<button class="rrAction" data-row data-turn>Turn player '+rrIcon('right')+'</button>':
  '<button class="rrAction" data-row data-meter>Meters'+rrIcon('right')+'</button><button class="rrAction" data-row data-device>Controller'+rrIcon('right')+'</button><h3>'+(onlineRole?'Online match · Locked':rrPaused?'Match · Next game':'Match')+'</h3>'+['target','clock','byTwo','difficulty'].filter(k=>!onlineRole||k!=='difficulty').map(rrRow).join('')+'<h3>Court</h3>'+['hoop'].map(rrRow).join('')+'<h3>Audio &amp; display</h3>'+['sfx','halftone'].map(rrRow).join(''))+
   '<button data-row class="rrAction" data-back>'+rrIcon('back')+(rrPaused?'Back to pause':'Main menu')+'</button>';
  rrPanel.innerHTML='<div class="rrBody"><div class="rrStamp"><i></i> Sunset Park &nbsp; / &nbsp; 1 on 1</div>'+html+'</div>';
