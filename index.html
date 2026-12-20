@@ -85,12 +85,40 @@ body:has(#rrLobby:not([hidden])) :is(#brand,#score,#tools,#strip,#meter,#flash,#
  .pips i{width:23px;height:7px;border-radius:3px;background:#ffffff26;overflow:hidden;display:block;transform:skewX(-14deg)}
  .pips b{display:block;height:100%;width:100%;background:var(--blue)}
  @media(max-width:690px){#stam{top:calc(3% + 50px);gap:11px;padding:5px 9px}.pips i{width:17px}}
- #rr.locker{--unit:clamp(11px,min(1.24vw,1.9vh),20px)}#rr.locker .rrChip{width:1.29em;height:1.29em}#rr.locker .rrRow{height:2.66em}#rr.locker .rrBody{width:min(23em,92vw)}#rr.locker .rrRow>div{gap:.28em}#rr.locker h2{font-size:3.05em;margin:.3em 0 .3em}#rr.locker h3{margin:.95em 0 .4em}</style>
+ #rr.locker{--unit:clamp(11px,min(1.24vw,1.9vh),20px)}#rr.locker .rrChip{width:1.29em;height:1.29em}#rr.locker .rrRow{height:2.66em}#rr.locker .rrBody{width:min(23em,92vw)}#rr.locker .rrRow>div{gap:.28em}#rr.locker h2{font-size:3.05em;margin:.3em 0 .3em}#rr.locker h3{margin:.95em 0 .4em}
+/* Bottom control panel + tip: same skewed Impact/paper/orange/cyan as menus */
+#strip{bottom:2.6%;transform:translateX(-50%) skewX(-8deg);background:#23304ae6;border:1px solid #fff3d62e;border-radius:2px;padding:10px 18px;gap:14px;box-shadow:0 5px 0 #0d1425;color:#fff3d6;font:normal clamp(13px,1.15vw,18px)/1 Impact,'Arial Black',sans-serif;letter-spacing:.04em;text-transform:uppercase}
+#strip>*{transform:skewX(8deg)}
+#strip strong{border-right:1px solid #fff3d64d;padding-right:14px;font-size:1.05em}
+#strip span{gap:7px}
+#strip kbd,#modal kbd{font:normal .92em Impact,'Arial Black',sans-serif;color:#10192f;background:#fff3d6;border:0;border-bottom:3px solid #ff773e;border-radius:2px;min-width:26px;padding:3px 7px;letter-spacing:.03em}
+#tip{bottom:calc(2.6% + 62px);transform:translateX(-50%) skewX(-8deg);background:#23304ae6;border:1px solid #fff3d62e;border-radius:2px;box-shadow:0 4px 0 #0d1425;color:#fff3d6;font:normal 15px Impact,'Arial Black',sans-serif;letter-spacing:.05em;text-transform:uppercase;padding:7px 16px}
+@media(max-width:690px){#tip{bottom:19%}}
+/* Pause help: visual control icons, not prose */
+#modal article{max-height:97dvh;overflow:auto;scrollbar-width:none}
+#modal article::-webkit-scrollbar{display:none}
+.ctlGrid{display:grid;grid-template-columns:1fr 1fr;gap:.55em;margin:.65em 0}
+.ctlGrid>div{background:#1a2844f0;border-left:.21em solid #ff773e;padding:.55em .7em .65em;transform:skewX(-8deg)}
+.ctlGrid>div>*{transform:skewX(8deg)}
+.ctlGrid h4{margin:0 0 .45em;color:#5bf3ed;font:normal 1.05em Impact,'Arial Black',sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.ctlGrid span{display:flex;align-items:center;gap:.5em;margin:.34em 0;color:#e3e8f0;font:bold .82em Arial}
+.ctlGrid .wide{grid-column:1/-1}
+.flickGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.3em;text-align:center}
+.flickGrid span{justify-content:center;margin:0;background:#10192f;padding:.35em .1em;font-size:.78em}
+.flickGrid b{color:#ff773e;font-size:1.15em}
+.ctlNote{color:#9fb0c9;font:bold .78em Arial;margin:.2em 0 .6em}
+@media(max-width:570px){.ctlGrid{grid-template-columns:1fr}}
+</style>
 <div id="brand"><svg viewBox="0 0 48 48" stroke="currentColor" stroke-width="3.2" fill="none"><circle cx="24" cy="24" r="21" fill="#ff743b"/><path d="M10 8Q31 20 38 40M6 36Q22 16 42 12M3 19Q19 25 18 44M23 3Q27 24 45 27"/></svg><div>RIM RUSH<small>SUNSET PARK</small></div></div>
 <div id="score"><strong style="color:var(--blue)">YOU</strong><b id="your">0</b><div id="clock"><span id="time">12</span><small>TO 21</small></div><b id="their">0</b><strong style="color:var(--red)">CPU</strong></div>
 <div id="stam" aria-label="Reach-in stamina"><div class="stamRow"><span>YOU</span><div class="pips" id="stamMe"><i><b></b></i><i><b></b></i><i><b></b></i></div></div><div class="stamRow"><span>CPU</span><div class="pips" id="stamCpu"><i><b></b></i><i><b></b></i><i><b></b></i></div></div></div><div id="tools"><button id="print" title="Halftone shading (H)" aria-label="Halftone shading" aria-pressed="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="5" r="1.1"/><circle cx="12" cy="5" r="1.32"/><circle cx="19" cy="5" r="1.54"/><circle cx="5" cy="12" r="1.7600000000000002"/><circle cx="12" cy="12" r="1.98"/><circle cx="19" cy="12" r="2.2"/><circle cx="5" cy="19" r="2.42"/><circle cx="12" cy="19" r="2.64"/><circle cx="19" cy="19" r="2.8600000000000003"/></svg></button><button id="audio" aria-label="Toggle sound" title="Sound (M)"></button><button id="help" title="How to play">?</button><button id="pause" title="Pause (Esc)" aria-label="Pause">Ⅱ</button></div>
 <div id="flash"></div><div id="combo"></div><canvas id="meter" hidden width="328" height="328" aria-label="Shot meter"></canvas><div id="tip"></div><div id="strip"></div>
-<div id="modal" hidden><article><h1 id="title">TIME OUT</h1><p id="result"></p><p id="padhelp" hidden></p><section id="keyshelp"><p><b>Offense</b> &nbsp; Move with WASD. Hold Shift to sprint. Chain Q crossover, E behind the back, F between the legs, R stepback and G Euro step on the drive. Queue the next move late in the current one to cancel straight into it. Vary moves to shake your defender.</p><p>Hold Space and release in green for jump shots. Tap to fake. At the rim, hold Space and release in green to lay it in, steer sideways to scoop or sprint toward the rim for a dunk. Hold L in the lane for a self-lob. Release either dunk in green; let go outside the green before the catch to cancel -- your animation stops, the ball stays live off the glass and nobody catches it. Jump with Space to rebound.</p><p><b>Post</b> &nbsp; Hold C to back down. Q spins, E takes a drop step, Space shoots a close hook.</p><p><b>Defense</b> &nbsp; Hold Shift to slide with the ball handler. Stay between them and the basket. Hold E for hands up, tap Q to steal on an exposed bounce, or Space to jump and swat. Each reach-in costs 1 of your 3 stamina bars (shown under the score) and snatches less often as bars drop — 100% / 78% / 55% / 32%, never zero. Bars refill over time; under 1 bar your contest and slide weaken until you recover. A block requires hand contact. Chase the deflection.</p></section><p><span id="ruleText">First to 21, win by 2.</span> Baskets count for 2 inside the arc and 3 outside. Turnovers after 3 seconds in the paint or 5 backing down below the free throw line. Chase loose balls and rebounds. After a change of possession, clear the arc before shooting.</p><button id="resume">Resume</button><button id="reset">Restart game</button></article></div>
+<div id="modal" hidden><article><h1 id="title">TIME OUT</h1><p id="result"></p><p id="padhelp" hidden></p><section id="keyshelp"><div class="ctlGrid">
+<div><h4>Offense</h4><span><kbd>WASD</kbd>Move</span><span><kbd>Shift</kbd>Turbo</span><span><kbd>Q</kbd>Cross <kbd>E</kbd>Behind <kbd>F</kbd>Between</span><span><kbd>R</kbd>Stepback <kbd>G</kbd>Euro</span><span><kbd>C</kbd>Post up</span></div>
+<div><h4>Finish</h4><span><kbd>Space</kbd>Hold + release in green</span><span><kbd>Space</kbd>Tap = fake</span><span><kbd>L</kbd>Self-lob</span><span><kbd>Shift+W+Space</kbd>Standing dunk (arc)</span><span><kbd>Space</kbd>Rebound / block</span></div>
+<div><h4>Post</h4><span><kbd>C</kbd>Back down</span><span><kbd>Q</kbd>Spin <kbd>E</kbd>Drop step</span><span><kbd>Space</kbd>Hook</span></div>
+<div><h4>Defense</h4><span><kbd>Shift</kbd>Face up / slide</span><span><kbd>E</kbd>Hands up</span><span><kbd>Q</kbd>Steal (1 stamina bar)</span><span><kbd>Space</kbd>Jump / swat</span></div>
+</div><p class="ctlNote">Chain moves late to cancel into the next. Lob: let go outside green = cancel, ball stays live.</p></section><p class="ctlNote"><span id="ruleText">First to 21, win by 2.</span> 2 inside · 3 outside · clear the arc · 3s paint / 5s post.</p><button id="resume">Resume</button><button id="reset">Restart game</button></article></div>
 <script>/*The MIT License
 
 Copyright © 2010-2023 three.js authors
@@ -1152,7 +1180,13 @@ function hints(){
 
  $('padhelp').hidden=!pad.active;
  let drive=pad.ps?'○':'B',face=pad.ps?'R1':'RB',postBtn=pad.ps?'L1':'LB',swipe=pad.ps?'✕':'A';
- $('padhelp').innerHTML='<b>Streetball &nbsp; / &nbsp; '+(pad.name||'Gamepad')+'</b><br>Left stick moves. '+a[0]+' dashes. Tap '+drive+' with a direction to drive — diagonally toward the hoop for a Euro step. Tap again late in a move to cancel into the next one and chain. Hold '+a[2]+' or the right stick down, then release in green to shoot. Time every finish. Hold for a layup and release in green. Steer sideways for a scoop or dash toward the hoop to dunk. Hold '+a[3]+' in the lane to self-lob. Release either dunk in green; let go outside the green before the catch to cancel -- animation stops, ball stays live off the glass, no catch. Jump with '+a[2]+' to rebound.<br><br><b>Post</b> &nbsp; Hold '+postBtn+' to back down. '+drive+' with left spins, right takes a drop step. Shoot close for a hook.<br><br><b>Right-stick flicks · right hand</b><br>← Cross &nbsp; ↖ Between &nbsp; ↙ Behind &nbsp; ↓ Stepback<br>↑ In and out &nbsp; ↗ Euro &nbsp; → Hesitate<br>Mirror the directions with the left hand. Mix moves to catch a defender leaning the wrong way.<br><br><b>Defense</b> &nbsp; '+face+' to face up, '+swipe+' to swipe, '+a[2]+' to jump and swat. Chase the deflection. Right stick up or down to contest. Chase the loose ball with the left stick.<br><br>'+a[4]+' pauses. '+(pad.ps?'Create':pad.name==='Xbox 360'?'Back':'View')+' toggles print. D-pad selects, '+a[5]+' confirms, '+drive+' resumes.';
+ $('padhelp').innerHTML='<div class="ctlGrid">'
++'<div><h4>Offense</h4><span><kbd>LS</kbd>Move</span><span><kbd>'+a[0]+'</kbd>Turbo</span><span><kbd>'+drive+'</kbd>+dir Drive / Euro</span><span><kbd>'+postBtn+'</kbd>Post up</span></div>'
++'<div><h4>Finish</h4><span><kbd>'+a[2]+'</kbd>Hold + release in green</span><span><kbd>RS↓</kbd>Shoot</span><span><kbd>'+a[3]+'</kbd>Self-lob</span><span><kbd>'+a[0]+'+RS↑</kbd>Standing dunk (arc)</span><span><kbd>'+a[2]+'</kbd>Rebound / block</span></div>'
++'<div class="wide"><h4>Right-stick flicks</h4><div class="flickGrid"><span><b>↖</b>Between</span><span><b>↑</b>In-out</span><span><b>↗</b>Euro</span><span><b>←</b>Cross</span><span><b>RS</b>Dribble</span><span><b>→</b>Hesitate</span><span><b>↙</b>Behind</span><span><b>↓</b>Stepback</span><span><b>↘</b>Behind</span></div></div>'
++'<div><h4>Defense</h4><span><kbd>'+face+'</kbd>Face up</span><span><kbd>'+swipe+'</kbd>Steal</span><span><kbd>'+a[2]+'</kbd>Jump / swat</span><span><kbd>RS</kbd>Contest</span></div>'
++'<div><h4>Menu</h4><span><kbd>'+a[4]+'</kbd>Pause</span><span><kbd>D-pad</kbd>Select</span><span><kbd>'+a[5]+'</kbd>Confirm</span><span><kbd>'+drive+'</kbd>Resume</span></div>'
++'</div><p class="ctlNote">Chain moves late to cancel into the next. Lob: let go outside green = cancel, ball stays live.</p>';
  if(phase==='loose')return ['LS Chase',a[0]+' Dash',a[2]+(freestyle?' Ball back':' Rebound')];
  return off===me?['LS Move',a[0]+' Turbo',postBtn+' Post',drive+' Drive',a[3]+' Lob',a[0]+'+RS↑ Stand dunk','RS Dribble',a[2]+' Shoot',a[4]+' Moves']:['LS Move',face+' Face up','RS Contest',swipe+' Swipe',a[2]+' Block',a[4]+' Help'];
 }
@@ -1891,13 +1925,13 @@ function finLift(f){
  const t=f.t;
  if(t<.2)return 0;
  let rise=cl((t-.2)/.41),fall=cl((t-.61)/.43);
- return (f.twoHand?.94:f.kind==='dunk'?1.17:f.kind==='hook'?.57:.77)*(rise*(2-rise)-fall*fall);
+ return (f.standLob?.94:f.kind==='dunk'?1.17:f.kind==='hook'?.57:.77) // standing dunk: same lift as power dunk*(rise*(2-rise)-fall*fall);
 }
 function finPath(p,f,h){
  let u=f.t,s=f.hand,load=smooth(u/.21),up=smooth((u-.19)/.38);
  let local=V(s*.18,h+.31,-.39);
  if(f.kind==='dunk'){
-  local.lerp(V(s*.34,h+1.286,-.155),up);
+  local.lerp(V(s*.34,h+1.286,-.155),up);if(f.standing)local.x*=.4; // two hands centered, same path/timing
   let target=local.applyAxisAngle(V(0,1,0),p.yaw).add(p.root.position);
   target.lerp(V(0,3.39,0),smooth((u-.51)/.151));target.y-=.387*smooth((u-.661)/.069);
   
@@ -1933,7 +1967,8 @@ function finArm(p,s,b,hint,h){
   b.lerp(local,w);hint.set(s*.84,-.8,.44);
  }else{
   let support=local.clone().add(V(s*.14,-.04,.064));
-  if(!(f.twoHand&&f.t<.62))support.lerp(V(s*.72,h+.31,.1),smooth((f.t-.18)/.24));
+  if(f.standing&&f.t>=.685)support.lerp(V(s*.42,h+1.02,-.56),smooth((f.t-.685)/.07));
+  else if(!(f.twoHand&&f.t<.62))support.lerp(V(s*.72,h+.31,.1),smooth((f.t-.18)/.24));
   b.lerp(support,w)
  }
 }
@@ -1951,7 +1986,7 @@ function finFoot(p,s,a,b,k){
 function finStep(dt){
  const f=off.fin;f.t+=dt*1.14;let t=f.t;
  if(f.blocked||phase!=='finish'){if(t>1.11)off.fin=null;return}
- if(f.lob&&t>=(f.glassT??.14)&&t-dt<(f.glassT??.14)&&phase==="finish")sound("bounce");let stride=cl((t+f.lobDelay)/(.68+f.lobDelay)),step=f.twoHand?smooth(cl(t/.6))*.85:stride*(2-stride);
+ if(f.lob&&t>=(f.glassT??.14)&&t-dt<(f.glassT??.14)&&phase==="finish")sound("bounce");let stride=cl((t+f.lobDelay)/(.68+f.lobDelay)),step=f.standLob?smooth(cl(t/.6))*.85:stride*(2-stride); // standing dunk: same stride as power dunk
  off.x=mix(f.x,f.toX,step);off.z=mix(f.z,f.toZ,step);off.yaw=f.yaw+f.spin*smooth(t/.39);
  if(def===me)human(dt);else if(onlineRole)remoteMove(dt);
  else{
