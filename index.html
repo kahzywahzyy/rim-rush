@@ -223,8 +223,21 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <!-- GitHub Pages build: PeerJS room codes restored; manual invite fallback retained. -->
 <script>
 'use strict';
-const $=id=>document.getElementById(id),T=THREE,V=(...a)=>new T.Vector3(...a),pi=Math.PI,{sin,cos,abs,max,min,hypot}=Math,cl=(x,l=0,h=1)=>min(h,max(l,x)),mix=(a,b,t)=>a+(b-a)*t, smooth=x=>cl(x)**2*(3-2*cl(x));
+// CFG: single home for cross-chunk tuning constants (values unchanged in 1.5).
+// Chunk-local magic numbers stay with their chunk until a later pure-move pass.
+const CFG=Object.freeze({gravity:14.6,walkSpeed:4.08,turboSpeed:5.18,restricted:2.48,threePoint:6.75,ballRadius:.152,rimY:3.05});
+
+// ============================================================
+// CHUNK: 1 CONFIG + 2 MATH
+// Tuning constants live in CFG; math helpers are pure. Nothing here reads game state.
+// ============================================================
+const elCache={},$=id=>{let e=elCache[id];return e&&e.isConnected?e:(elCache[id]=document.getElementById(id))},T=THREE,V=(...a)=>new T.Vector3(...a),pi=Math.PI,{sin,cos,abs,max,min,hypot}=Math,cl=(x,l=0,h=1)=>min(h,max(l,x)),mix=(a,b,t)=>a+(b-a)*t, smooth=x=>cl(x)**2*(3-2*cl(x));
 let seed=875,rand=()=>((seed=seed*16807%2147483647)/2147483647);
+
+// ============================================================
+// CHUNK: 7 RENDER (setup) + 6 WORLD (helpers)
+// Scene/camera/renderer and mesh-building helpers. World code builds visuals only; sim never reads meshes.
+// ============================================================
 const scene=new T.Scene,cam=new T.PerspectiveCamera(43,1,.06,125),gl=new T.WebGLRenderer({antialias:true,alpha:false});
 gl.domElement.id='gl';document.body.append(gl.domElement);gl.setPixelRatio(min(devicePixelRatio,1.6));function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();gl.setSize(innerWidth,innerHeight)}resize();onresize=resize;
 const cache={},geo={},mat=(c,flat=false)=>typeof c==='object'?c:cache[c+'_'+flat]??=flat?new T.MeshBasicMaterial({color:c}):new T.MeshStandardMaterial({color:c,flatShading:true,roughness:.91});
@@ -235,6 +248,11 @@ function rod(p,c,a,b,r=.03,s=r,n=8){return fit(cyl(p,c,0,0,0,s,r,1,n),V(...a),V(
 function plane(p,c,x,y,z,w,h){return mesh(p,new T.PlaneGeometry(w,h),c,x,y,z)}
 function ink(w,h,draw){let a=document.createElement('canvas');a.width=w;a.height=h;draw(a.getContext('2d'),w,h);let tex=new T.CanvasTexture(a);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return new T.MeshBasicMaterial({map:tex,transparent:true,side:T.DoubleSide,depthWrite:false})}
 function label(p,str,x,y,z,w,h,color='#ffffff',bg=''){let m=ink(512,128,(c)=>{if(bg){c.fillStyle=bg;c.fillRect(0,0,512,128)}c.font='italic 1000 100px Arial Black, Arial';c.textBaseline='middle';c.textAlign='center';c.fillStyle=color;if(/^[0-9]+$/.test(str))c.scale(2.13,1);c.fillText(str,/^[0-9]+$/.test(str)?120:256,69,495)});return plane(p,m,x,y,z,w,h)}
+
+// ============================================================
+// CHUNK: 6 WORLD (court, sky, hoops)
+// Static court/sky/hoop construction. Physics anchors are constants in CFG/sim, not read back from meshes.
+// ============================================================
 scene.add(new T.HemisphereLight(0xfff5ec,0xd6bfd9,1.85));let sun=add(scene,new T.DirectionalLight(0xffdfb1,2.15),-6,10,-3);add(scene,new T.DirectionalLight(0xc1e3ff,.68),3,4,7);
 const sky=ink(16,1024,(c,w,h)=>{let g=c.createLinearGradient(0,0,0,h);for(let [y,v] of [[0,'#4954ab'],[.32,'#db85a8'],[.49,'#ff9b79'],[.63,'#ffce8c'],[.8,'#fec999'],[1,'#b27891']])g.addColorStop(y,v);c.fillStyle=g;c.fillRect(0,0,w,h)});sky.depthWrite=true;plane(scene,sky,0,8,-70,205,65);
 let glow=ink(512,512,c=>{let g=c.createRadialGradient(256,256,69,256,256,250);g.addColorStop(0,'#fffbd1');g.addColorStop(.01,'#ffdc6999');g.addColorStop(1,'#ffbf5100');c.fillStyle=g;c.fillRect(0,0,512,512)});plane(scene,glow,-12,7.2,-59,29,29);
@@ -418,6 +436,11 @@ for(let k of HOOP_NAMES)batch(hoopVariants[k].group,hoopVariants[k].group,hoopVa
 setHoop(DEFAULT_HOOP);
 const shadowMat=ink(128,128,c=>{let g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'#1d1631a8');g.addColorStop(.65,'#1d163154');g.addColorStop(1,'#1d163100');c.fillStyle=g;c.fillRect(0,0,128,128)});
 function shadow(w,h){let m=plane(scene,shadowMat,0,.012,0,w,h);m.rotation.x=-pi/2;return m}
+
+// ============================================================
+// CHUNK: 6 WORLD (ball, kits, player models)
+// Ball/kit/shoe/player mesh construction. Animation (chunk 5) poses these; sim owns positions.
+// ============================================================
 // Ball matched to "Low Poly Cartoon Basketball Ball Free" by chroma3d
 // (Sketchfab, CC BY 4.0; credited in README): salmon-orange panels, no
 // text or logo, built from large flat quad facets (14 around x 10 tall, so
@@ -430,7 +453,7 @@ function shadow(w,h){let m=plane(scene,shadowMat,0,.012,0,w,h);m.rotation.x=-pi/
 // radius, ~3.2% of the diameter) conformed onto the facet planes, flush
 // like the model's coloured seam faces instead of floating over the quads.
 const ball=group(scene),bs=shadow(.54,.38);
-{const NL=14,NT=10,R=.152,dir=(lon,lat)=>V(cos(lat)*sin(lon),sin(lat),cos(lat)*cos(lon));
+{const NL=14,NT=10,R=CFG.ballRadius,dir=(lon,lat)=>V(cos(lat)*sin(lon),sin(lat),cos(lat)*cos(lon));
  let sp=[],si=[];
  for(let j=0;j<=NT;j++)for(let i=0;i<=NL;i++){let p=dir(i/NL*2*pi,-pi/2+j/NT*pi);sp.push(p.x*R,p.y*R,p.z*R)}
  for(let j=0;j<NT;j++)for(let i=0;i<NL;i++){let a=j*(NL+1)+i;si.push(a,a+1,a+NL+2,a,a+NL+2,a+NL+1)}
@@ -509,34 +532,7 @@ function applyBallStyle(style={}){
 const kitMatCache={};
 function kitMat(c,rough=.85,metal=0,ds=false){let k=c+'_'+rough+'_'+metal+'_'+ds;return kitMatCache[k]??=(()=>{let m=new T.MeshStandardMaterial({color:c,flatShading:true,roughness:rough,metalness:metal,side:ds?T.DoubleSide:T.FrontSide});m.userData.keepRough=true;return m})()}
 const shade=(c,f)=>new T.Color(c).multiplyScalar(f).getHex();
-// Loft a half-profile (bottom-left, over the top, bottom-right) through
-// cross-sections [z,halfWidth,yBottom,yTop]. Faceted = low-poly read.
-function loftGeo(sections,seg=10,power=.72){
- let pos=[],uv=[],idx=[];
- sections.forEach((s,j)=>{for(let i=0;i<=seg;i++){let a=pi*i/seg;
-  pos.push(s[1]*cos(a),s[2]+(s[3]-s[2])*Math.pow(sin(a),power),s[0]);uv.push(i/seg,j/(sections.length-1))}});
- for(let j=0;j<sections.length-1;j++)for(let i=0;i<seg;i++){let a=j*(seg+1)+i,b=a+seg+1;idx.push(a,a+1,b,a+1,b+1,b)}
- for(let [j,dir] of [[0,-1],[sections.length-1,1]]){let s=sections[j],ci=pos.length/3;
-  pos.push(0,(s[2]+s[3])/2,s[0]+dir*.012);uv.push(.5,j/(sections.length-1));
-  for(let i=0;i<seg;i++){let a=j*(seg+1)+i;dir<0?idx.push(ci,a+1,a):idx.push(ci,a,a+1)}}
- let g=new T.BufferGeometry();
- g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
- g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
- g.setIndex(idx);g.computeVertexNormals();return g;
-}
-// Merge small parts (laces, tread, stitching) into one mesh per material.
-function mergeParts(parts){
- let pos=[],nor=[],v=V(),w=V();
- for(let {g,m} of parts){let gg=g.index?g.toNonIndexed():g,p=gg.attributes.position,n=gg.attributes.normal,nm=new T.Matrix3().getNormalMatrix(m);
-  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m);pos.push(v.x,v.y,v.z);
-   w.fromBufferAttribute(n,i).applyMatrix3(nm).normalize();nor.push(w.x,w.y,w.z)}}
- let geo=new T.BufferGeometry();
- geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
- geo.setAttribute('normal',new T.Float32BufferAttribute(nor,3));return geo;
-}
-const part=(g,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>({g,m:new T.Matrix4().compose(V(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),V(sx,sy,sz))});
-function rodPart(a,b,r){let d=V(...b).sub(V(...a)),len=d.length();
- return{g:new T.CylinderGeometry(r,r,1,6),m:new T.Matrix4().compose(V(...a).lerp(V(...b),.5),new T.Quaternion().setFromUnitVectors(up,d.normalize()),V(1,len,1))}}
+// (Dead loft/merge helpers removed in 1.5: zero references in the game script.)
 // Original in-house brands: own silhouettes and marks, no borrowed logos.
 function jerseyGeo(){
  let sec=[[0,.248,.162],[.08,.24,.158],[.2,.238,.156],[.34,.258,.168],[.46,.282,.18],[.54,.288,.182],[.59,.255,.168],[.625,.19,.135]],
@@ -881,6 +877,11 @@ return {id,root,torso,head,legs,arms,ring,jerseyCanvas,jerseyTex,jerseyNum:id?'2
 }
 let me=player(0),cpu=player(1),players=[me,cpu];
 
+
+// ============================================================
+// CHUNK: 10 AUDIO + FX
+// Court sounds and ball-trail FX. Sim/UI call sound()/fxBurst() intents; audio never drives gameplay.
+// ============================================================
 // Court sounds only, no music. The dribble is a real recording
 // (embedded below, trimmed from "BasketballBounce.wav" by
 // Blankened — Freesound, CC0, credited in README); everything else,
@@ -1304,6 +1305,11 @@ const {fxBurst,fxUpdate}=(()=>{
   return {fxBurst,fxUpdate};
 })();
 
+
+// ============================================================
+// CHUNK: 3 STATE + 9 UI (HUD)
+// Match state declarations, then HUD/popup presentation. UI reads state; it must not mutate sim rules.
+// ============================================================
 let off=me,def=cpu,phase='ready',clock=12,elapsed=0,hold=0,flight=null,wait=0,flashTime=0,paused=false,chain=0,chainTime=0,prev='',queued='',comboSeq=[],ai={},pulse=0,bounceTime=0,shake=0,aim=0,shotSide=1,freestyle=false;
 const keys=new Set(),down=k=>keys.has(k),dist=(a,b)=>hypot(a.x-b.x,a.z-b.z),range=p=>hypot(p.x,p.z),moves={Hesi:['HESITATION',.34,.53],InOut:['IN AND OUT',.39,.72],KeyQ:['CROSSOVER',.34,1.14],KeyE:['BEHIND BACK',.43,1.28],KeyF:['BETWEEN LEGS',.38,.84],KeyR:['STEPBACK',.37,1.31],KeyG:['EURO STEP',.51,1.05]};
 function hud(){
@@ -1366,6 +1372,11 @@ function tryBreak(k,dir){
  shake=.086;fxBurst('move',def.x,.2,def.z);flash('ANKLE BREAKER!',.81,popColor(off));
 }
 function captureCarry(p){const m=p.move;if(!m||m.post)return;const u=m.u,w={};for(let sd of[-1,1])w[sd]=(m.s===m.t)?(sd===m.t?1:0):cl((sd*m.s*cos(pi*u)+.48)/.96);p.carryPose={step:sin(pi*u)**2,s:m.s,dir:m.dir,k:m.k,w,t:0}}
+
+// ============================================================
+// CHUNK: 4 SIM (dribble moves) + 8 INPUT (pad)
+// Move starts are sim; pad polling below produces normalized input for sim. Raw button indices stay in Input.
+// ============================================================
 function dribbleMove(k){if(onlineRole==='guest'){guestInput(k);return}
 if(phase!=='live'||off.jump>0||carry)return;
 // Combo transition: input late in a move cancels straight into the next one
@@ -1637,6 +1648,11 @@ function pollPadInner(dt){
  pad.buttons=b;
 }
 
+
+// ============================================================
+// CHUNK: 4 SIM (ball, loose, post, rules, finishes, shots, AI)
+// Gameplay truth: ball physics, possession, post, rules, shot grading, AI, human/remote movement, simulation().
+// ============================================================
 let loose=null,clearNeeded=false,carry=null,oldBall=V(),dribPos=null,dribVel=V();
 const clearLine=group(scene),stripe=new T.MeshBasicMaterial({color:0xfff47b,transparent:true,opacity:.92,side:T.DoubleSide,depthWrite:false});
 mesh(clearLine,new T.RingGeometry(6.685,6.815,96,1,0,pi),stripe,0,.025,0).rotation.x=pi/2;
@@ -1660,17 +1676,17 @@ function swipePose(p){
 function ballCollide(b,v){
  let hit=null;
  // Backboard front face (glass at z=-.42, rim center at origin, rim y=3.05)
- if(v.z<0&&b.z-.152<-.395&&b.z>-.62&&abs(b.x)<1.12&&b.y>2.72&&b.y<4.38){
-  b.z=-.395+.152;v.z=-v.z*.48;v.x*=.86;v.y*=.88;hit='glass';sound('rim');
+ if(v.z<0&&b.z-CFG.ballRadius<-.395&&b.z>-.62&&abs(b.x)<1.12&&b.y>2.72&&b.y<4.38){
+  b.z=-.395+CFG.ballRadius;v.z=-v.z*.48;v.x*=.86;v.y*=.88;hit='glass';sound('rim');
  }
  // Rim torus: ring radius .289, tube .026, ball radius .152
  let d=hypot(b.x,b.z),ringX=d>.001?b.x/d*.289:.289,ringZ=d>.001?b.z/d*.289:0;
- let nx=b.x-ringX,ny=b.y-3.05,nz=b.z-ringZ,nd=hypot(nx,ny,nz);
+ let nx=b.x-ringX,ny=b.y-CFG.rimY,nz=b.z-ringZ,nd=hypot(nx,ny,nz);
  if(nd<.178&&nd>.0001){
   nx/=nd;ny/=nd;nz/=nd;
   let vn=v.x*nx+v.y*ny+v.z*nz;
   if(vn<0){
-   b.x=ringX+nx*.178;b.y=3.05+ny*.178;b.z=ringZ+nz*.178;
+   b.x=ringX+nx*.178;b.y=CFG.rimY+ny*.178;b.z=ringZ+nz*.178;
    v.x-=(1+.36)*vn*nx;v.y-=(1+.36)*vn*ny;v.z-=(1+.36)*vn*nz;
    v.x*=.85;v.z*=.85;hit='rim';if(-vn>.7)sound('rim');
   }
@@ -1684,12 +1700,12 @@ function ballCollide(b,v){
 function ballSpin(v,dt,roll=1){
  let sp=hypot(v.x,v.z);if(sp<.05)return;
  let axis=V(v.z/sp,0,-v.x/sp);
- ball.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(axis,roll*sp*dt/.152));
+ ball.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(axis,roll*sp*dt/CFG.ballRadius));
 }
 function launch(f){
  // Ballistic arc that still lands on the graded goal point: the make/miss
  // grade aims it, physics flies it, and the rim decides the bounce.
- f.vel=f.goal.clone().sub(f.start).divideScalar(f.dur);f.vel.y+=.5*14.6*f.dur;
+ f.vel=f.goal.clone().sub(f.start).divideScalar(f.dur);f.vel.y+=.5*CFG.gravity*f.dur;
  f.touched=false;f.glass=false;return f;
 }
 function looseStart(v,source){postReset();ruleReset();
@@ -1723,9 +1739,9 @@ function recovered(winner){postReset();ruleReset();if(!off.fin||off.fin.t>=1.1)o
   flash(changed?popLine(loose.source==='swipe'?'steal':'rebound'):'RECOVERED',.62,changed?popColor(winner):'#fff3d6');
  loose=null;hud();$('tip').hidden=!clearNeeded;pad.neutral=false;
 }
-function outside(p){return hypot(p.x,max(0,p.z))>=6.75}
+function outside(p){return hypot(p.x,max(0,p.z))>=CFG.threePoint}
 function chase(dt){
- let f=loose;f.t+=dt;let b=ball.position,v=f.v;v.y-=14.6*dt;b.addScaledVector(v,dt);
+ let f=loose;f.t+=dt;let b=ball.position,v=f.v;v.y-=CFG.gravity*dt;b.addScaledVector(v,dt);
  ballCollide(b,v);
  // Deflects off bodies up high; down low it can be gathered instead.
  if(b.y>1.29)for(let p of players){let dx=b.x-p.x,dz=b.z-p.z,d=hypot(dx,dz);
@@ -1964,7 +1980,7 @@ function rimDrive(p){
  return boost&&approach>1.28&&r<3.18&&p.z>-.28
 }
 
-const RESTRICTED=2.48; // standing-dunk zone: same range as the layup tip under the hoop
+const RESTRICTED=CFG.restricted; // standing-dunk zone: same range as the layup tip under the hoop
 function startLob(p){if(onlineRole==='guest'){guestInput('KeyL');return}
  if(p!==off||phase!=='live'||clearNeeded||p.jump||p.stun||carry)return;
  if(range(p)>5.25||range(p)>=1.6&&p.z<.55){flash('LOB FROM THE LANE',.65);return}
@@ -1991,7 +2007,7 @@ function cancelLob(p,f){
  let target,rem;
  if(f.t<(f.glassT??.14)){target=V(f.hand*.27,3.55,-.27);rem=max(.12,((f.glassT??.14)-f.t)/1.14)}
  else{const keep=f.t;f.t=.51;target=finPath(p,f,1.6);f.t=keep;rem=max(.09,(.51-f.t)/1.14)}
- const v=target.sub(pos).divideScalar(rem);v.y+=.5*14.6*rem;
+ const v=target.sub(pos).divideScalar(rem);v.y+=.5*CFG.gravity*rem;
  if(f.t>=(f.glassT??.14)){v.x+=f.hand*.8;v.z+=1.6} // already off the glass: carry out past the rim instead of settling on it
  const dx=f.toX-p.x,dz=f.toZ-p.z,dl=hypot(dx,dz)||1;
  p.fin=null;p.follow=0;p.vx=dx/dl*1.5;p.vz=dz/dl*1.5;
@@ -2003,6 +2019,11 @@ function releaseFinish(p){if(onlineRole==='guest'){guestInput('up');return}
   if(f.lob&&f.t<.51&&abs(f.t-f.center)>f.zone){cancelLob(p,f);return}
   f.mark=max(0,f.t);f.pressureAtRelease=pressure;f.locked=true}
 }
+
+// ============================================================
+// CHUNK: 9 UI (shot/stamina meters)
+// Meter drawing only. Grading/zone math stays in Sim; placement is local visual state.
+// ============================================================
 const shotColors={Gold:'#ffb451',Ice:'#53dbff',Rose:'#ff6497',White:'#fffaf1',Violet:'#b992ff'};
 const METER_SIZE_FACTOR={Small:.82,Medium:1,Large:1.22};
 let meterTouch=false,meterSizeLocked=null,meterLast=null,meterLingerUntil=0,meterPrevPhase='',meterSafe={t:0,r:0,b:0,l:0},previewCase=-1;
@@ -2151,6 +2172,11 @@ function boardArms(p,s,b,hint,h){
  b.lerp(goal,reach);hint.set(.87*s,-.55,.15)
 }
 
+
+// ============================================================
+// CHUNK: 5 ANIMATION (finish timelines) + 4 SIM (contact)
+// Finish lift/stride/path/arm/foot timelines; contact/scoring decisions remain sim.
+// ============================================================
 function startFinish(posted,lob=false,standing=false,standLob=false){
  const p=off,d=range(p),dunk=lob||standing||!posted&&rimDrive(p),side=Math.sign(p.x)||p.side;
  let sideInput=p===me?(+down('KeyD')-down('KeyA')+pad.x):onlineRole?(remoteInput.x||0):0;
@@ -2256,7 +2282,7 @@ function finArm(p,s,b,hint,h){
   let under=V(s*.025,-.127,.079);
   if(dunk)under.lerp(V(s*.055,.077,.119),smooth((f.t-.51)/.14));
   local.add(under);
-  if(dunk&&!f.miss&&!f.blocked&&f.t>.58)local.lerp(V(s*.18,3.05,-.242),smooth((f.t-.58)/.22));
+  if(dunk&&!f.miss&&!f.blocked&&f.t>.58)local.lerp(V(s*.18,CFG.rimY,-.242),smooth((f.t-.58)/.22));
   local.lerp(V(s*.42,h+1.02,-.56),smooth((f.t-f.release)/(dunk?.32:.16)));
   b.lerp(local,w);hint.lerp(V(s*.84,-.8,.44),w);
  }else{
@@ -2383,11 +2409,11 @@ let m0=off.move,entry={postF:posted?postState.fade:m0?.post?postState.fade*(1-sm
  move:m0&&!m0.post?{k:m0.k,s:m0.s,t:m0.t,dir:m0.dir,u:m0.u,step:sin(pi*m0.u)**2}:null,
  push0:off.gait?.push||0,run0:off.gait?.run||0,spin0:off.gait?.spin||0,side:off.side};
 let standDunk=range(off)<=1.35&&!posted&&hypot(off.vx,off.vz)<1.7&&(off===me?(down('ShiftLeft')||down('ShiftRight')||pad.turbo)&&(down('KeyW')||pad.z<-.6):onlineRole&&remoteInput.turbo&&remoteInput.z<-.6);
-let willFinish=standDunk||range(off)<2.48||rimDrive(off)||posted&&range(off)<3.1;
+let willFinish=standDunk||range(off)<CFG.restricted||rimDrive(off)||posted&&range(off)<3.1;
 if(!willFinish)for(let l of off.legs)l.launch={point:l.shoe.position.clone().add(V(0,.116,0)),age:0};
 postReset();off.gatherBall=off.move?off.root.worldToLocal(ball.position.clone()):null;captureCarry(off);off.gatherOut=null;off.shotVis=null;if(off.move){off.side=off.move.t;off.move=null}
 if(standDunk){ruleReset();startFinish(false,false,true);return}
-if(range(off)<2.48||rimDrive(off)||posted&&range(off)<3.1){ruleReset();startFinish(posted);return}
+if(range(off)<CFG.restricted||rimDrive(off)||posted&&range(off)<3.1){ruleReset();startFinish(posted);return}
 phase='gather';beginPressure();hold=0;entry.source=poseSource(off);off.entry=entry;off.entryT=0;queued='';$('tip').hidden=true;$('combo').textContent='';ai.attempt=0;ai.read=.18+Math.random()*.19;shotSide=off.side;aim=range(off)<2.12?.42:.58;
 let r=max(.4,range(off)),ax=off.x/r,az=off.z/r,ix=0,iz=0;
 if(off===me){ix=+down('KeyD')-down('KeyA')+pad.x;iz=+down('KeyS')-down('KeyW')+pad.z}
@@ -2425,8 +2451,8 @@ function quality(){return releaseSample?.pressure??pressure}
 // shooting on the move shrinks it unless already fading.
 //   open full window: midrange ~205ms - arc 190 - deep(8) 154 - logo(9) 119 - half court(9.9) 83
 function distFactor(d){
- if(d<=6.75)return 1+.08*cl((6.75-d)/3.25);
- let x=d-6.75;return max(.34,1-.13*x-.016*x*x)
+ if(d<=CFG.threePoint)return 1+.08*cl((CFG.threePoint-d)/3.25);
+ let x=d-CFG.threePoint;return max(.34,1-.13*x-.016*x*x)
 }
 function shotZone(d,press,fade,speed){
  let df=distFactor(d);
@@ -2470,7 +2496,7 @@ function release(){if(onlineRole==='guest'){guestInput('up');return}
 if(phase!=='gather')return;
 if(hold<.14&&clock>.1){off.gatherOut={source:poseSource(off),hold:off.entryT||0,fade:!!off.fade,t:0};phase='live';off.drib=.5;if(!onlineRole&&def===cpu&&dist(off,def)<2&&Math.random()<.64)jump(def);return}
 pose(off,0,tick);let d=range(off),contest=quality(),grade=gradeRelease(hold,aim,zone(),contest,d),err=grade.error,perfect=grade.perfect,points=pointsFor(off);
-let deep=max(0,d-6.75),base=(d<=6.75?mix(.89,.8,cl((d-3.5)/3.25))+.14*cl((3.5-d)/1.4):.8-.055*deep-.008*deep*deep);
+let deep=max(0,d-CFG.threePoint),base=(d<=CFG.threePoint?mix(.89,.8,cl((d-3.5)/3.25))+.14*cl((3.5-d)/1.4):.8-.055*deep-.008*deep*deep);
 let chance=cl(base-err*(1.93+.22*deep)-contest*.81,.015,.97),greenMake=cl(1-.17*max(0,d-8.25),.55,1),make=(perfect&&contest<.76&&Math.random()<greenMake||Math.random()<chance);
 let start=ball.position.clone(),miss=Math.random()*pi*2,goal=V(make?0:cos(miss)*.31,3.055,make?0:sin(miss)*.31);
 sound('shoot');if(perfect&&make&&(off===me||onlineRole)){sound('green');fxBurst('green',start.x,start.y,start.z)}
@@ -2481,13 +2507,13 @@ function air(dt){
 let f=flight;f.t+=dt;
 if(!f.vel){launch(f);ball.position.copy(f.start)}
 let prevY=ball.position.y,v=f.vel;
-v.y-=14.6*dt;ball.position.addScaledVector(v,dt);
+v.y-=CFG.gravity*dt;ball.position.addScaledVector(v,dt);
 ballSpin(v,dt,-.34); // backspin
 let hit=f.make?null:ballCollide(ball.position,v); // a graded make is guided home; misses play the iron
 if(hit){f.touched=true;if(hit==='glass')f.glass=true}
 if(def.jump){pose(def,0,tick);if(checkBlock())return}
 // Scores when it drops through the cylinder — including a shooter's bounce.
-if(prevY>3.05&&ball.position.y<=3.05&&v.y<0&&hypot(ball.position.x,ball.position.z)<.19){
+if(prevY>CFG.rimY&&ball.position.y<=CFG.rimY&&v.y<0&&hypot(ball.position.x,ball.position.z)<.19){
  sound(makeSound(f.points,f.kind,f.perfect));pulse=.36;fxBurst('score',0,3,0);
  let pts=f.points;flight={goal:V(ball.position.x,3.04,ball.position.z),make:true,points:pts,vel:v.clone()};
    endPoss('',pts,f.cat||(pts===3?'three':'jumper'),f.scorer||off);return;
@@ -2532,7 +2558,7 @@ function velocity(p,vx,vz,dt,forceRate){
  p.rateS=p.rateS?mix(p.rateS,rate,1-Math.exp(-20*dt)):rate;
  let k=1-Math.exp(-dt*p.rateS);p.vx=mix(p.vx,vx,k);p.vz=mix(p.vz,vz,k)}
 function human(dt){
-let x=+down('KeyD')-down('KeyA')+pad.x,z=+down('KeyS')-down('KeyW')+pad.z,l=max(1,hypot(x,z)),shift=down('ShiftLeft')||down('ShiftRight'),speed=shift||pad.turbo?5.18:4.08;me.hands=me===def&&phase!=='loose'&&(down('KeyE')||pad.up!==0);
+let x=+down('KeyD')-down('KeyA')+pad.x,z=+down('KeyS')-down('KeyW')+pad.z,l=max(1,hypot(x,z)),shift=down('ShiftLeft')||down('ShiftRight'),speed=shift||pad.turbo?CFG.turboSpeed:CFG.walkSpeed;me.hands=me===def&&phase!=='loose'&&(down('KeyE')||pad.up!==0);
 if(me===off&&((phase!=='loose'&&(phase==='gather'||me.follow>0||me.fin))||(me.fin&&me.fin.kind==='dunk'&&me.fin.t<1.1)))return; // shooter locked to momentum until the shot animation ends; loose ball (incl. shootaround after a make) always moves
 if(me===def&&phase!=='loose'&&phase!=='air'&&(shift||pad.lock)){let d=max(range(cpu),1.1);x=x/l*3.25+cl((cpu.x*(1-1/d)-me.x)*5,-3.4,3.4);z=z/l*3.25+cl((cpu.z*(1-1/d)-me.z)*5,-3.4,3.4);let k=max(1,hypot(x,z)/(4.95*(me.stam>=1?1:.8+.2*cl(me.stam,0,1))));velocity(me,x/k,z/k,dt)}
 else velocity(me,x/l*speed,z/l*speed,dt)
@@ -2596,6 +2622,11 @@ let gap=dist(off,def);if(freestyle){}else if(off.fin&&gap<.67){let dir=gap>.001?
 for(let p of players){p.x=cl(p.x,-7.08,7.08);p.z=cl(p.z,-1.06,9.88);strideStep(p,dt)}if(phase==='finish'){refreshPressure(dt);finishContact()}else if(phase==='air')air(dt);else if(phase==='live'||phase==='gather'){pose(off,dt,tick);if(def.jump){pose(def,0,tick);checkBlock()}}
 }
 
+
+// ============================================================
+// CHUNK: 5 ANIMATION (pose / IK)
+// Pose reads sim state and writes meshes only. No gameplay decisions here.
+// ============================================================
 function bend(a,b,hint,len){let v=b.clone().sub(a),d=v.length();v.normalize();hint.addScaledVector(v,-hint.dot(v)).normalize();return a.clone().lerp(b,.5).addScaledVector(hint,Math.sqrt(max(.001,len*len-d*d*.25)))}
 // World-space foot plants. Solve once per physics step, even when collision tests
 // sample the same pose multiple times. A swinging foot predicts the next plant.
@@ -2841,6 +2872,11 @@ postArm(p,s,b,hint,h);if(entry&&entry.postF>0&&s!==entry.side){let f=entry.postF
  arm.hand.rotation.z=s*(.36+.41*step);
  arm.hand.scale.set(.076,.097+.022*flick,.083);arm.elbow.position.copy(e);fit(arm.upper,a,e);fit(arm.lower,e,b);fit(arm.wrist,e.clone().lerp(b,.69),e.clone().lerp(b,.88))
 }}
+
+// ============================================================
+// CHUNK: 9 UI (pause/menu) + 7 RENDER (print shader)
+// Menu presentation and Juno halftone/poster render pass.
+// ============================================================
 function menu(open,silent=false){$('meter').hidden=true;$('stam0').style.display=open?'none':'';$('stam1').style.display=open?'none':'';if(!silent&&onlineRole==='guest'){transmit({type:'pause',open});return}if(rrPaused){padScan=null;rrPage='settings';rrBack()}paused=open;remoteInput={};pad.menu=0;pad.flick=null;pad.shoot='';$('modal').hidden=!open;keys.clear();let over=phase==='over';$('title').textContent=freestyle?'FREESTYLE':over?me.score>cpu.score?'YOU WIN!':(onlineRole?'RIVAL WINS':'CPU WINS'):'TIME OUT';$('result').textContent=freestyle?'Shootaround   \u2022   No clock, no score':over?'Final score  •  You '+me.score+'   /   '+(onlineRole?'Rival ':'CPU ')+cpu.score:'Sunset Park   •   One on one';$('resume').hidden=over;$('reset').hidden=onlineRole==='guest';menuFocus();$('reset').textContent=freestyle?'Reset shootaround':over?'Play again':'Restart game';if(!open)document.activeElement?.blur();if(!open&&phase==='gather')phase='live';if(onlineRole&&open)keys.clear();if(!silent&&onlineRole==='host')sendFrame()}
 $('help').onclick=$('pause').onclick=()=>menu(true);$('resume').onclick=()=>menu(false);$('reset').onclick=()=>restartMatch();
 onkeydown=e=>{if(homeOpen||lobbyOpen)return;let k=e.code;if(['Space','KeyW','KeyA','KeyS','KeyD','KeyC','KeyE','KeyQ','KeyR','KeyF','KeyG'].includes(k))inputStyle(false);if(k==='Escape'||k==='KeyP'){if(phase!=='over'&&!e.repeat)menu(!paused);return}if(paused||!['KeyW','KeyA','KeyS','KeyD','KeyC','ShiftLeft','ShiftRight','Space','KeyL','KeyB',...Object.keys(moves)].includes(k))return;e.preventDefault();if(e.repeat)return;keys.add(k);if(onlineRole==='guest'){guestInput(k);return}if(phase==='ready'){phase='live';sound('start')}
@@ -2905,6 +2941,11 @@ function togglePrint(){printing=!printing;config.halftone=printing;rrApply();$('
 $('print').onclick=togglePrint;
 addEventListener('keydown',e=>{if(!lobbyOpen&&e.code==='KeyH'&&!e.repeat&&!e.ctrlKey&&!e.altKey)togglePrint()});
 
+
+// ============================================================
+// CHUNK: 7 RENDER (frame loop / camera)
+// Frame loop: poll input, step sim, pose, camera, draw. Keep per-frame allocation out of here.
+// ============================================================
 let tick=0,last=performance.now(),cx=0,cz=14.68,cy=3.48;
 function render(now){
 let dt=cl((now-last)/1000,0,.064);last=now;pollPad(dt);if(lobbyOpen){requestAnimationFrame(render);return}if(homeOpen){homeFrame(dt);requestAnimationFrame(render);return}if(!paused){oldBall.copy(ball.position);
@@ -2918,12 +2959,17 @@ cam.position.set(cx+shake*sin(tick*112)*.4,cy,cz);cam.lookAt(cx*.48,1.035+max(0,
 if(phase==='live'&&off===me&&!clearNeeded&&!carry&&!posting&&range(me)<3.35&&chainTime<=0){
  let btn=pad.active?(pad.ps?'□':'X'):'Space';
  $('tip').hidden=false;
- $('tip').textContent=rimDrive(me)?btn+'   •   Hold to dunk, release in green':range(me)<2.48?btn+'   •   Hold for layup, release in green':(pad.active?(pad.ps?'R2':'RT'):'Shift')+'   •   Drive to dunk';
+ $('tip').textContent=rimDrive(me)?btn+'   •   Hold to dunk, release in green':range(me)<CFG.restricted?btn+'   •   Hold for layup, release in green':(pad.active?(pad.ps?'R2':'RT'):'Shift')+'   •   Drive to dunk';
 }
 $('time').textContent=String(max(0,Math.ceil(clock))).padStart(2,'0');$('time').style.color=clock<=3?'#ff773e':'#fff3d6';shotClockTick();
 flashTime-=dt;if(flashTime<0)$('flash').textContent='';
 drawScene()}
 requestAnimationFrame(render)}
+
+// ============================================================
+// CHUNK: 7 RENDER (sunlit shader variants)
+// Juno shader material variants (playerVariants / sunlit). Visual only.
+// ============================================================
 // Late afternoon court: player-only shadow casters, cached material variants.
 gl.shadowMap.enabled=true;
 gl.shadowMap.type=T.PCFSoftShadowMap;
@@ -2990,6 +3036,11 @@ function footShade(){
 }
 function ocHeight(l){return max(0,l.shoe.position.y)}
 
+
+// ============================================================
+// CHUNK: 9 UI (locker / settings / home)
+// Locker, settings, home screens. Writes config/look; sim reads config at match start.
+// ============================================================
 const rrSkins=[0x4a271e,0x633322,0x86442e,0xb56947,0xde9966,0xffcca0],
 rrHair=['Curls','Fade','High top','Top knot','Shaved'],rrWardrobe=new WeakMap();
 function dressPlayer(p,style={}){
@@ -3180,6 +3231,11 @@ function menuPad(b,prevB,lx,lz){
 
 
 
+
+// ============================================================
+// CHUNK: 11 NET (lobby, PeerJS room codes, manual invite)
+// Signaling/lobby only. Host sim remains authoritative; guest sends input intents.
+// ============================================================
 let lobbyOpen=false;
 // Room-code online via PeerJS signaling; manual invite fallback below.
 const {openOnline,closeLobby,transmit}=(()=>{
@@ -3451,6 +3507,11 @@ const {openOnline,closeLobby,transmit}=(()=>{
 })();
 
 
+
+// ============================================================
+// CHUNK: 11 NET (sync) + 12 BOOT (modes)
+// Frame sync, guest rendering/input, match mode entry points.
+// ============================================================
 let onlineRole='',matchRules={...config},remoteInput={},nextSend=0,frameData=null,guestZone=0,netSounds=[],remoteLook=null;
 function applyRules(r){
  matchRules={...config};
@@ -3560,10 +3621,15 @@ function receiveNet(m){
  if(Array.isArray(m.sounds))for(let s of m.sounds.slice(0,12))if(typeof s==='string')sound(s);
  if(paused!==m.paused||phase==='over'&&redraw){if(rrPaused){padScan=null;rrPage='settings';rrBack()}menu(!!m.paused,true)}
 }
+
+// ============================================================
+// CHUNK: 12 BOOT (glue)
+// Sound-to-net wrapping, remote movement bridge, first screen + frame loop start.
+// ============================================================
 const playLocal=window.sound;
 window.sound=name=>{if(onlineRole==='host'&&netSounds.length<16)netSounds.push(name);playLocal(name)};
 function remoteMove(dt){
- let {x=0,z=0,turbo,lock,hands}=remoteInput,l=max(1,hypot(x,z)),speed=turbo?5.18:4.08;
+ let {x=0,z=0,turbo,lock,hands}=remoteInput,l=max(1,hypot(x,z)),speed=turbo?CFG.turboSpeed:CFG.walkSpeed;
  cpu.hands=cpu===def&&phase!=='loose'&&hands;
  if(cpu===off&&(phase==='gather'||cpu.follow>0||cpu.fin))return; // shooter locked to momentum until the shot animation ends
  if(cpu===def&&phase!=='loose'&&phase!=='air'&&lock){
