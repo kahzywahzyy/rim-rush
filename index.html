@@ -1379,8 +1379,8 @@ function pollPadInner(dt){
    
    if(phase==='loose'&&press(2)){if(freestyle)ballReturn();else rebound(me)}
    if(phase==='live'&&off===me&&press(3))startLob(me);
-   if(phase==='live'&&off===me&&pad.turbo&&ry<-.62&&range(me)<=1.35&&hypot(me.vx,me.vz)<1.7&&!pad.standLatch){pad.standLatch=true;pad.flick=null;pad.flickDir=null;pad.neutral=false;startStandingDunk(me)}
-   if(!(pad.turbo&&ry<-.62))pad.standLatch=false;
+   if(phase==='live'&&off===me&&pad.turbo&&ry<-.55&&range(me)<=RESTRICTED&&hypot(me.vx,me.vz)<2.4&&!pad.standLatch){pad.standLatch=true;pad.flick=null;pad.flickDir=null;pad.neutral=false;startStandingDunk(me)}
+   if(!(pad.turbo&&ry<-.55))pad.standLatch=false;
    if(phase==='finish'&&off===me&&(prevB[2]&&!b[2]||prevB[3]&&!b[3]||pad.dunkStick&&ry<.42))releaseFinish(me);
    if(phase!=='finish'||ry<.42)pad.dunkStick=false;
    if(off===me&&(phase==='live'||phase==='gather')){
@@ -1393,7 +1393,7 @@ function pollPadInner(dt){
     if(pad.shoot==='button'&&!b[2]||pad.shoot==='stick'&&ry<.42){release();pad.shoot=''}
     if(phase==='live'&&!pad.shoot){
      let last=pad.flickDir;
-     if(!pad.flick&&r>.63&&(pad.neutral||last&&performance.now()-last.t>70&&(rx*last.x+ry*last.y)/r<.35)){
+     if(!pad.flick&&!(pad.turbo&&ry<-.55&&range(me)<=RESTRICTED)&&r>.63&&(pad.neutral||last&&performance.now()-last.t>70&&(rx*last.x+ry*last.y)/r<.35)){
       pad.neutral=false;pad.flick={x:rx/r,y:ry/r,sx:rx/r,sy:ry/r,r,dt:0}
      }
      let f=pad.flick;
@@ -1402,13 +1402,15 @@ function pollPadInner(dt){
       if(r>f.r&&(rx*f.sx+ry*f.sy)/r>.55){f.r=r;f.x=rx/r;f.y=ry/r}
       if(!posting&&r>.63&&f.dt>.05&&(rx*f.sx+ry*f.sy)/r<.35){
        pad.flickDir={x:f.x,y:f.y,t:performance.now()};
-       dribbleMove(flickMove(f.x,f.y));
+       if(pad.turbo&&f.y<-.55&&range(me)<=RESTRICTED&&hypot(me.vx,me.vz)<2.4){pad.standLatch=true;pad.flick=null;pad.flickDir=null;startStandingDunk(me)}
+       else dribbleMove(flickMove(f.x,f.y));
        pad.flick={x:rx/r,y:ry/r,sx:rx/r,sy:ry/r,r,dt:0};
       }
       else if(f.sy>.86&&ry>.48&&f.dt>=.155){shotStart();if(phase==='finish'||onlineRole==='guest')pad.dunkStick=true;if(phase==='gather'||onlineRole==='guest'){pad.shoot='stick';hold=f.dt}pad.flick=null;pad.flickDir=null}
       else if(r<.40||f.dt>=.16){
        let wasPosting=posting;
-       dribbleMove(posting?(f.x<0?'KeyQ':'KeyE'):flickMove(f.x,f.y));
+       if(!posting&&pad.turbo&&f.y<-.55&&range(me)<=RESTRICTED&&hypot(me.vx,me.vz)<2.4){pad.standLatch=true;startStandingDunk(me)}
+       else dribbleMove(posting?(f.x<0?'KeyQ':'KeyE'):flickMove(f.x,f.y));
        pad.flick=null;pad.flickDir=wasPosting?null:{x:f.x,y:f.y,t:performance.now()};
       }
      }
@@ -1742,7 +1744,7 @@ function rimDrive(p){
  return boost&&approach>1.28&&r<3.18&&p.z>-.28
 }
 
-const RESTRICTED=1.35; // restricted arc under the hoop
+const RESTRICTED=2.48; // standing-dunk zone: same range as the layup tip under the hoop
 function startLob(p){if(onlineRole==='guest'){guestInput('KeyL');return}
  if(p!==off||phase!=='live'||clearNeeded||p.jump||p.stun||carry)return;
  if(range(p)>5.25||range(p)>=1.6&&p.z<.55){flash('LOB FROM THE LANE',.65);return}
@@ -1753,7 +1755,7 @@ function startLob(p){if(onlineRole==='guest'){guestInput('KeyL');return}
 }
 function startStandingDunk(p){if(onlineRole==='guest'){guestInput('StandDunk');return}
  if(p!==off||phase!=='live'||clearNeeded||p.jump||p.stun||carry||posting)return;
- if(range(p)>RESTRICTED||hypot(p.vx,p.vz)>1.7)return; // standing, in the arc
+ if(range(p)>RESTRICTED||hypot(p.vx,p.vz)>2.4)return; // standing, under the hoop
  postReset();ruleReset();startFinish(false,false,true);sound('shoot')
 }
 function rebound(p){if(onlineRole==='guest'){guestInput('Space');return}
