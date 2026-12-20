@@ -1510,7 +1510,7 @@ function jump(p){if(onlineRole==='guest'){guestInput('Space');return}if(p.jump>0
 function endPoss(s,point=0){postReset();ruleReset();if(freestyle&&point)s=(s.includes('DUNK')?'DUNK':'SWISH')+'   +'+point;if(!freestyle)off.score+=point;hud();
  if(freestyle&&point){ // Shootaround never pauses after a make: ball drops through, bounces live on the ground, player keeps moving -- run it down to collect, or X/Square (B) puts it back in hand.
   let v=flight?.vel?flight.vel.clone():V(0,-1.6,.4);v.x*=.32;v.z=v.z*.32+.55;v.y=min(v.y,-2.1);
-  off.fin=null;off.follow=0;off.move=null;queued='';
+  off.fin=null;off.follow=0;off.move=null;off.stun=0;off.reaching=0;queued='';
   looseStart(v,'score');flash(s,1.18,'#ffdf7d');$('combo').textContent='';return}
  phase='dead';wait=1.22;flash(s,1.18,point?'#ffdf7d':'#fff');$('combo').textContent='';$('tip').hidden=true;queued=''}
 // Back-to-basket play. Local +Z points into the defender during the post.
@@ -2178,14 +2178,14 @@ function velocity(p,vx,vz,dt){
  let k=1-Math.exp(-dt*rate);p.vx=mix(p.vx,vx,k);p.vz=mix(p.vz,vz,k)}
 function human(dt){
 let x=+down('KeyD')-down('KeyA')+pad.x,z=+down('KeyS')-down('KeyW')+pad.z,l=max(1,hypot(x,z)),shift=down('ShiftLeft')||down('ShiftRight'),speed=shift||pad.turbo?5.18:4.08;me.hands=me===def&&phase!=='loose'&&(down('KeyE')||pad.up!==0);
-if(me===off&&(phase==='gather'||me.follow>0||me.fin))return; // shooter locked to momentum until the shot animation ends
+if(me===off&&phase!=='loose'&&(phase==='gather'||me.follow>0||me.fin))return; // shooter locked to momentum until the shot animation ends; loose ball (incl. shootaround after a make) always moves
 if(me===def&&phase!=='loose'&&phase!=='air'&&(shift||pad.lock)){let d=max(range(cpu),1.1);x=x/l*3.25+cl((cpu.x*(1-1/d)-me.x)*5,-3.4,3.4);z=z/l*3.25+cl((cpu.z*(1-1/d)-me.z)*5,-3.4,3.4);let k=max(1,hypot(x,z)/(4.95*(me.stam>=1?1:.8+.2*cl(me.stam,0,1))));velocity(me,x/k,z/k,dt)}
 else velocity(me,x/l*speed,z/l*speed,dt)
 }
 function simulation(dt){
 if(phase==='ready')return;
 if(def.jab)def.jab.dt=dt;
-if(off.fin)finStep(dt);if(phase==='dead'){def.jump=max(0,def.jump-dt);wait-=dt;if(flight){let u=1.22-wait;ball.position.copy(flight.goal);ball.position.y=max(.155,flight.goal.y+(flight.make?-3:1.36)*u-7*u*u);if(!flight.make){ball.position.x+=u*1.8;ball.position.z+=u*1.5}}
+if(off.fin)finStep(dt);if(phase==='dead'&&freestyle){off.fin=null;off.follow=0;off.move=null;off.stun=0;off.reaching=0;looseStart(V(0,-2.1,.55),'score')}if(phase==='dead'){def.jump=max(0,def.jump-dt);wait-=dt;if(flight){let u=1.22-wait;ball.position.copy(flight.goal);ball.position.y=max(.155,flight.goal.y+(flight.make?-3:1.36)*u-7*u*u);if(!flight.make){ball.position.x+=u*1.8;ball.position.z+=u*1.5}}
 if(wait<=0){if(freestyle)ballReturn();else if(winGame(off)){phase='over';sound('buzzer');menu(true)}else check(def)}return}
 if(phase==='loose')chase(dt);let active=phase==='live'||phase==='gather';
 if(active){if(!freestyle)clock-=dt;elapsed+=dt;if(elapsed>1.8||posting)$('tip').hidden=true;if(!freestyle&&clock<=0){sound('buzzer');endPoss('SHOT CLOCK');return}
