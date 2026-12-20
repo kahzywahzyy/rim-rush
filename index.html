@@ -1885,7 +1885,8 @@ function postPose(p){
  const st=postState;
  p.head.rotation.y=0;
  if(p!==off)return;
- const f=posting?st.fade:p.move?.post?st.fade*(1-smooth(p.move.u/.3)):0;
+ const f=p.move?.post?st.fade*(1-smooth(p.move.u/.3)):
+  st.p===p&&phase==='live'&&!p.move?st.fade:0;
  if(!f)return;
  p.torso.rotation.x+=f*(.24+.125*st.plant);
  p.torso.rotation.y+=f*p.side*.29;
@@ -1899,16 +1900,24 @@ function postFoot(p,s,a,b,k){
  const st=postState,beat=st.step*pi+(s>0?0:pi),f=posting?st.fade:p.move?.post?st.fade*(1-smooth(p.move.u/.3)):0;
  if(!f)return;
  a.y=p.torso.position.y;a.z=p.torso.position.z;
+ if(posting&&p.legs.every(l=>l.plant)){
+  k.copy(bend(a,b,V(s*.58,0,-1),.457));return
+ }
  b.x=mix(b.x,s*.343,f);b.y=mix(b.y,.116+.094*max(0,cos(beat))*cl(hypot(p.vx,p.vz)),f);
  b.z=mix(b.z,-p.side*s*.192+sin(beat)*.17,f);
  k.copy(bend(a,b,V(s*.58,0,-1),.457));
 }
+// Bent guard arm stays on the free side. Follow weight transfer without reaching behind the back.
+function guardArm(s,b,hint,h,f,shift){
+ b.lerp(V(s*.56,h+.46+.045*shift,.085+.055*shift),f);
+ hint.lerp(V(s*.84,-.74,-.42),f)
+}
 function postArm(p,s,b,hint,h){
  if(p!==off||s===p.side)return;
- const f=posting?postState.fade:p.move?.post?postState.fade*(1-smooth(p.move.u/.3)):0;
+ const f=p.move?.post?postState.fade*(1-smooth(p.move.u/.3)):
+  postState.p===p&&phase==='live'&&!p.move?postState.fade:0;
  if(!f)return;
- b.lerp(V(s*.46,h+.377,.245),f);
- hint.lerp(V(s,-.56,.45),f);
+ guardArm(s,b,hint,h,f,postState.plant+2*s*(p.gait?.push||0));
 }
 postReset();
 
@@ -2426,6 +2435,13 @@ if(off.fade){
  const lateral=cl(.52*(off.vx*az-off.vz*ax)+.28*(ix*az-iz*ax),-1.55,1.55);
  off.fade.vx=ax*back+az*lateral;off.fade.vz=az*back-ax*lateral
 }
+// A pull-up plants first. Stick pressure scales existing motion, never steers in air.
+if(!off.fade){
+ const pressure=off===cpu&&!onlineRole?cl(speed/4.08):cl(hypot(ix,iz));
+ const carrySpeed=min(.53,speed*(.036+.092*pressure));
+ const scale=carrySpeed/max(.001,speed);
+ entry.pullX=off.vx*scale;entry.pullZ=off.vz*scale
+}
 if(off.fade){aim*=.9;$('combo').textContent='FADEAWAY';chainTime=max(chainTime,1.1)}
 if(off.fade&&!off.gatherBall)off.gatherBall=off.root.worldToLocal(ball.position.clone());
  frozenZone=shotZone(range(off),pressure,!!off.fade,speed)
@@ -2572,7 +2588,11 @@ else velocity(me,x/l*speed,z/l*speed,dt)
 // SIM: keep horizontal momentum airborne, brake as the knees absorb contact.
 function shotDrag(p,dt){
  const shot=p.shotVis;
- if(!shot?.fade)return Math.exp(-2.2*dt);
+ if(!shot)return Math.exp(-2.2*dt);
+ if(!shot.fade){
+  const ground=cl(shot.t-shot.dur,0,dt);
+  return Math.exp(-.85*(dt-ground)-16*ground)
+ }
  const grounded=cl(shot.t-shot.dur,0,dt);
  return Math.exp(-13*grounded)
 }
@@ -2588,7 +2608,10 @@ human(dt);if(clearNeeded)clearBall(dt);if(onlineRole)remoteMove(dt);else if(free
 postStep(dt);if(ruleStep(dt))return;
 if(phase==='gather'){hold+=dt;off.entryT=(off.entryT||0)+dt;if(off.fade){// Load the plant before lift. Carry the resulting velocity through release.
  const blend=1-Math.exp(-19*dt);
- off.vx=mix(off.vx,off.fade.vx,blend);off.vz=mix(off.vz,off.fade.vz,blend)}else{off.vx*=Math.exp(-5.5*dt);off.vz*=Math.exp(-5.5*dt)}refreshPressure(dt);if(hold>.99)release()}
+ off.vx=mix(off.vx,off.fade.vx,blend);off.vz=mix(off.vz,off.fade.vz,blend)}else{// Settle into the plant before the shot lift starts at .20 s.
+ const brake=1-Math.exp(-16*dt);
+ off.vx=mix(off.vx,off.entry?.pullX??0,brake);
+ off.vz=mix(off.vz,off.entry?.pullZ??0,brake)}refreshPressure(dt);if(hold>.99)release()}
 }
 else if(phase==='air'){
  // Ball in flight: defense runs to rebound position the whole way;
@@ -2660,7 +2683,7 @@ function strideStep(p,dt){
  let air=p.jump>.01||p.fin&&p.fin.t>.2&&p.fin.t<(p.fin.kind==='dunk'?1.06:.92);
  if(g.lastAir&&!air&&!p.fin)g.settle=.19;
  g.lastAir=air;g.settle=max(0,g.settle-dt);
- let blocked=air||p.fall||p.reaching||posting&&att||phase==='gather'&&att;
+ let blocked=air||p.fall||p.reaching||phase==='gather'&&att;
   if(blocked){
   for(let l of p.legs){
    if(l.plant)l.launch={point:l.shoe.position.clone().add(V(0,.116,0)),age:0};
@@ -2675,6 +2698,11 @@ function strideStep(p,dt){
   let d=l.s,sideStep=abs(g.spin),cut=p.move&&!p.move.post?sin(pi*p.move.u):0;
   let x=d*((att?.232:.37)-.084*g.run*(1-sideStep)+cut*.085);
   let z=d*(att?.126:.068)*(1-.72*g.run)+d*.11*cut;
+  // Keep post steps anchored in world space, including lateral and retreat steps.
+  if(att&&postState.p===p&&!p.move&&phase==='live'){
+   x=mix(x,d*.33,postState.fade);
+   z=mix(z,-p.side*d*.17,postState.fade)
+  }
   let tx=p.x+c*x+s*z,tz=p.z-s*x+c*z;
   if(!l.plant)l.plant={x:tx,z:tz,u:1,rise:0,roll:0,yaw:p.yaw};
   const a=l.plant;
@@ -2684,14 +2712,16 @@ function strideStep(p,dt){
    a.u=min(1,a.u+dt/a.dur);
    let blend=smooth(a.u),arc=sin(pi*a.u);
    a.x=mix(a.fx,a.ex,blend);a.z=mix(a.fz,a.ez,blend);
-   a.rise=arc*(.085+.129*g.run)*(att?1:.62);
+   a.rise=arc*(posting&&att?.064+.097*g.run:(.085+.129*g.run)*(att?1:.62));
    a.roll=arc*(.43-.85*cos(pi*a.u))*.66;
    a.yaw+=Math.atan2(sin(p.yaw-a.yaw),cos(p.yaw-a.yaw))*ease*1.5;
    if(a.u<.89)busy=true;
   }else if(e>error){error=e;best=a}
  }
  if(best&&!busy&&error>.105+.104*g.run){
-  const a=best,dur=.202-.092*g.run,advance=min(.34,speed*dur*.64);
+  const backing=posting&&att;
+  const a=best,dur=backing?.213-.088*g.run:.202-.092*g.run;
+  const advance=min(.34,speed*dur*(backing?.93:.64));
   Object.assign(a,{fx:a.x,fz:a.z,ex:a.tx+g.vx*advance/max(.1,speed),ez:a.tz+g.vz*advance/max(.1,speed),dur,u:0})
  }
  g.push=mix(g.push,p.legs.reduce((v,l)=>v+l.s*l.plant.rise,0),ease)
@@ -2699,7 +2729,7 @@ function strideStep(p,dt){
 function plantedLeg(p,l,a,b,k,lift){
  let g=p.gait,foot=l.plant;
  l.roll=l.pivot=0;
- if(!g||!foot||lift>.001||p.fall||p.reaching||posting&&p===off||p.fin&&p.fin.t>.2||p===off&&phase==='gather')return;
+ if(!g||!foot||lift>.001||p.fall||p.reaching||p.fin&&p.fin.t>.2||p===off&&phase==='gather')return;
  let c=cos(p.yaw),s=sin(p.yaw),x=foot.x-p.x,z=foot.z-p.z;
  b.set(x*c-z*s,.116+foot.rise,x*s+z*c);
  // Keep the knee on its own side of the body during hard lateral cuts.
@@ -2889,7 +2919,7 @@ b.lerp(contact,weight*(1-smooth(eT/(p.fade?.22:.17))*Number(gather)))}
 }else{
  let high=gait?.hands??Number(p.hands);b.set(s*mix(.792,.47,high)+turn*.054,h+mix(.389,1.039,high)+.077*sin(t*4+s)+s*push*.4,-.32-.142*high-s*turn*.102);
  if(p.reaching>0){let q=1-p.reaching/.51;if(s===p.swipe){let target=p.aimPoint.clone();target.y=cl(target.y-.12,.3,1.05);target.x+=s*(.33-.76*smooth((q-.18)/.47));target.z-=.08;b.lerp(target,swipe);hint.set(s,-.36,.4)}else b.lerp(V(s*.72,h+.37,.14),swipe)}b.y=mix(b.y,h+.021,p.stunW||0)}
-postArm(p,s,b,hint,h);if(entry&&entry.postF>0&&s!==entry.side){let f=entry.postF*postDecay;b.lerp(V(s*.46,h+.377,.245),f);hint.lerp(V(s,-.56,.45),f)}finArm(p,s,b,hint,h);defenderReach(p,s,b,h);if(slip>0){b.lerp(s===foot?V(s*.76,.09,.37):V(s*.85,h+.56+flail*.45,-.18),slip)}if(pick>0&&phase==='loose'){let local=p.root.worldToLocal(ball.position.clone());if(local.x*s>=0)b.lerp(local,pick)}b.y-=.19*(p.contestW||0);boardArms(p,s,b,hint,h);if(residual>0)b.lerp(source.hands[p.arms.indexOf(arm)],residual);let diff=b.clone().sub(a);if(diff.length()>.756)b.copy(a).add(diff.setLength(.756));let e=bend(a,b,hint,.38);arm.cap.position.copy(a);arm.hand.position.copy(b);
+postArm(p,s,b,hint,h);if(entry&&entry.postF>0&&s!==entry.side){let f=entry.postF*postDecay;guardArm(s,b,hint,h,f,entry.postPlant)}finArm(p,s,b,hint,h);defenderReach(p,s,b,h);if(slip>0){b.lerp(s===foot?V(s*.76,.09,.37):V(s*.85,h+.56+flail*.45,-.18),slip)}if(pick>0&&phase==='loose'){let local=p.root.worldToLocal(ball.position.clone());if(local.x*s>=0)b.lerp(local,pick)}b.y-=.19*(p.contestW||0);boardArms(p,s,b,hint,h);if(residual>0)b.lerp(source.hands[p.arms.indexOf(arm)],residual);let diff=b.clone().sub(a);if(diff.length()>.756)b.copy(a).add(diff.setLength(.756));let e=bend(a,b,hint,.38);arm.cap.position.copy(a);arm.hand.position.copy(b);
  let flick=attacking&&p.shotVis&&shotSide===s?sin(pi*shotQ)**2:0;
  arm.hand.rotation.x=attacking?-.45-.39*homeBeat-1.08*flick:-.3+.5*air;
  arm.hand.rotation.z=s*(.36+.41*step);
