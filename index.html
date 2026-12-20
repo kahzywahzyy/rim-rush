@@ -2286,6 +2286,7 @@ else if(onlineRole){ix=remoteInput.x||0;iz=remoteInput.z||0}
 let away=ix*ax+iz*az,drift=(off.vx*ax+off.vz*az),speed=hypot(off.vx,off.vz);
 off.fade=(away>.45||off.stepback>0||(!onlineRole&&off===cpu&&drift>1.5))?{dx:ax,dz:az,r:range(off)}:null;
 if(off.fade){aim*=.9;$('combo').textContent='FADEAWAY';chainTime=max(chainTime,1.1);off.vx=mix(off.vx,ax*1.9,.7);off.vz=mix(off.vz,az*1.9,.7)}
+if(off.fade&&!off.gatherBall)off.gatherBall=off.root.worldToLocal(ball.position.clone());
  frozenZone=shotZone(range(off),pressure,!!off.fade,speed)
 }
 
@@ -2364,7 +2365,7 @@ let chance=cl(base-err*(1.93+.22*deep)-contest*.81,.015,.97),greenMake=cl(1-.17*
 let start=ball.position.clone(),miss=Math.random()*pi*2,goal=V(make?0:cos(miss)*.31,3.055,make?0:sin(miss)*.31);
 sound('shoot');if(perfect&&make&&(off===me||onlineRole)){sound('green');fxBurst('green',start.x,start.y,start.z)}
 flight=launch({start,goal,t:0,dur:.45+d*.072,high:.64+d*.155,make,points,perfect});
-ruleReset();phase='air';off.follow=off.follow0=off.fade?.86:.94;off.jump=off.fade?.68:.59;off.shotVis={up:smooth(hold/aim),lift:.49*smooth((hold-.2)/max(.15,aim-.2)),t:0,dur:off.fade?.58:.5,followDur:off.follow0/1.18,fade:!!off.fade};if(off.fade){off.vx=off.fade.dx*.55;off.vz=off.fade.dz*.55}flash(off===cpu&&!onlineRole?'':grade.label,.7,perfect?'#60ffaf':'#fff')
+ruleReset();phase='air';off.follow=off.follow0=off.fade?.86:.94;off.jump=off.fade?.68:.59;off.shotVis={up:smooth(hold/aim),lift:.49*smooth((hold-.2)/max(.15,aim-.2)),t:0,dur:off.fade?.58:.5,followDur:off.follow0/1.18,fade:!!off.fade,fadeAmt0:smooth(hold/.30)};if(off.fade){off.vx=off.fade.dx*.55;off.vz=off.fade.dz*.55}flash(off===cpu&&!onlineRole?'':grade.label,.7,perfect?'#60ffaf':'#fff')
 }
 function air(dt){
 let f=flight;f.t+=dt;
@@ -2572,7 +2573,7 @@ if(m&&!m.post)low+=.083*step;
  const gait=p.gait,run=gait?.run||0,push=gait?.push||0,turn=gait?.spin||0;
  const homeBeat=attacking&&(!p.fin||p.fin.t<.3)&&!p.jump&&!posting&&phase!=='loose'?sin(2*pi*p.drib)*(m?1-step:gather?1-smooth(hold/.17):1)*(p.fin?1-smooth(p.fin.t/.3):1):0;
  let h=(attacking?.905:.813)+.012*sin(t*4.3)+.17*abs(push)-.047*run-.018*homeBeat-.088*sin(pi*(gait?.settle||0)/.19)**2-low+lift+(attacking?0:.124*air)-.45*slip-.135*sin(upshot*pi)-swipe*.164-pick*.19;
-let fadeAmt=attacking&&p.fade?(gather?smooth(hold/.16):p.shotVis?.fade?1-smooth((shotQ-.45)/.55):gout&&gout.fade?smooth(gout.hold/.16)*goutFade:0):0;
+let fadeAmt=attacking&&p.fade?(gather?smooth(hold/.30):p.shotVis?.fade?mix(p.shotVis.fadeAmt0??1,1,smooth(p.shotVis.t/.12))*(1-smooth((shotQ-.45)/.55)):gout&&gout.fade?smooth(gout.hold/.30)*goutFade:0):0;
 let lean=-.23*push+.025*p.side*homeBeat+.18*foot*slip+swipe*reachSide*.104+cl((p.vx*cos(p.yaw)-p.vz*sin(p.yaw))*.025,-.13,.13)+effDir*effStep*.115+(m&&!m.post?m.s*.098*sin(pi*2*u)*step:0);
 p.root.position.set(p.x,0,p.z);p.root.rotation.y=p.yaw;p.torso.position.set(lean,h+.02*fadeAmt,-swipe*.12+.185*slip+.17*fadeAmt);p.torso.rotation.set(-.19+.65*slip-.54*swipe-.53*pick+.16*upshot-(attacking?0:.12)-effStep*.15,swipe*.48*reachSide+(effStep>0?effStep*effS*((m?m.k:carryP?.k)==='KeyE'?.75:-.48):.055*sin(p.cycle)*speed),-lean*.64-.37*foot*slip);if(p.fin){let f=p.fin,w=finWeight(f),unwind=1-.6*smooth((f.t-f.release)/.3);p.torso.rotation.x+=w*(f.kind==='dunk'?.17-.13*sin(pi*cl((f.t-.1)/.45))+.16*smooth((f.t-.55)/.17)*(1-smooth((f.t-.85)/.25)):.1);p.torso.rotation.z+=w*f.hand*.135*unwind;p.torso.rotation.y+=w*f.hand*.23*unwind}
 if(!attacking&&p.jump&&p.jab){
@@ -2608,8 +2609,8 @@ let a=V(s*.137+lean,h,fadeAmt*.18),b=V(s*((attacking?.25:.395)+effStep*.12)+v*dx
   b.z=mix(b.z,attacking?-.125+s*.115:.198+s*.097,hang);
   b.y+=hang*(attacking?.028:.065);k.copy(bend(a,b,V(s*.32,0,-1),.466))
  }
- if(p.gait&&l.launch&&l.launch.age<.125){
-  b.lerp(l.launch.point.clone().add(V(0,lift,0)),1-smooth(l.launch.age/.125));
+ let launchDur=gather&&p.fade?.22:.125;if(p.gait&&l.launch&&l.launch.age<launchDur){
+  b.lerp(l.launch.point.clone().add(V(0,lift,0)),1-smooth(l.launch.age/launchDur));
   k.copy(bend(a,b,V(s*.38,0,-1),.462))
  }
  if(fadeAmt>0){b.z-=(s===shotSide?.34:.24)*fadeAmt;b.y+=(s===shotSide?.11:.03)*fadeAmt;b.x+=s*.05*fadeAmt;k.copy(bend(a,b,V(s*.43,0,-1),.457))}
@@ -2637,8 +2638,8 @@ if(p.board&&p.jump){
  }
  postBall(p,path,m,u);if(m&&u<.31)path.lerp(m.start,1-smooth(u/.31));
  if(gather&&p.gatherBall)path.lerp(p.gatherBall,1-smooth(hold/.19));
- if(gather)path.lerp(V(.118*shotSide,h+.475+.68*upshot,-.46),smooth(hold/(p.fade?.13:.19)));
- if(gout)path.lerp(V(.118*shotSide,h+.475+.68*upshot,-.46),smooth(gout.hold/.19)*goutFade);
+ if(gather)path.lerp(V(.118*shotSide,h+.475+.68*upshot,-.46),smooth(hold/(p.fade?.20:.19)));
+ if(gout)path.lerp(V(.118*shotSide,h+.475+.68*upshot,-.46),smooth(gout.hold/(gout.fade?.20:.19))*goutFade);
  // Dribble physics: the ball leads with the handler's momentum, then lags
  // behind the hand on a spring, so crosses and cuts whip instead of teleport.
  if(!gather&&!carry){let lx=p.vx*cos(p.yaw)-p.vz*sin(p.yaw),lz=p.vx*sin(p.yaw)+p.vz*cos(p.yaw),lead=m?.5:1;
@@ -2679,11 +2680,11 @@ if(path.y<.61){
  let low=smooth((.61-path.y)/.38);
  contact.x=mix(contact.x,m?s*.29:s*.545,low);contact.z=mix(contact.z,m?.k==='KeyE'?.3:-.364,low)
 }
-b.lerp(contact,weight*(1-smooth(hold/.17)*Number(gather)))}
+b.lerp(contact,weight*(1-smooth(hold/(p.fade?.22:.17))*Number(gather)))}
 
  if(gather||p.shotVis||gout){
   let fq=p.shotVis?shotQ:0;
-  let weight=gather?smooth(hold/.17):p.shotVis?1-smooth((fq-.5)/.5):smooth(gout.hold/.17)*goutFade,snap=p.shotVis?smooth(fq/.23):0;
+  let weight=gather?smooth(hold/(p.fade?.22:.17)):p.shotVis?1-smooth((fq-.5)/.5):smooth(gout.hold/(gout.fade?.22:.17))*goutFade,snap=p.shotVis?smooth(fq/.23):0;
   let shooting=s===shotSide,open=p.shotVis?smooth(fq/.67):0;
   let goal=shooting?V(s*.155,h+.365+.68*upshot-.083*snap,-.343-.278*snap):
     V(s*(.065+.377*open),h+.475+.613*upshot-.53*open,-.45+.136*open);
