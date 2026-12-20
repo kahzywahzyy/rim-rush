@@ -2342,7 +2342,7 @@ let chance=cl(base-err*(1.93+.22*deep)-contest*.81,.015,.97),greenMake=cl(1-.17*
 let start=ball.position.clone(),miss=Math.random()*pi*2,goal=V(make?0:cos(miss)*.31,3.055,make?0:sin(miss)*.31);
 sound('shoot');if(perfect&&make&&(off===me||onlineRole)){sound('green');fxBurst('green',start.x,start.y,start.z)}
 flight=launch({start,goal,t:0,dur:.48+d*.078,high:.64+d*.155,make,points,perfect});
-ruleReset();phase='air';off.follow=off.follow0=off.fade?.46:.56;off.jump=off.fade?.37:.45;off.shotVis={up:smooth(hold/aim),lift:.49*smooth((hold-.2)/max(.15,aim-.2)),t:0,dur:off.jump/1.18,followDur:off.follow0/1.18,fade:!!off.fade};if(off.fade){off.vx=off.fade.dx*.55;off.vz=off.fade.dz*.55}flash(off===cpu&&!onlineRole?'':grade.label,.7,perfect?'#60ffaf':'#fff')
+ruleReset();phase='air';off.follow=off.follow0=off.fade?.86:.94;off.jump=off.fade?.68:.59;off.shotVis={up:smooth(hold/aim),lift:.49*smooth((hold-.2)/max(.15,aim-.2)),t:0,dur:off.fade?.58:.5,followDur:off.follow0/1.18,fade:!!off.fade};if(off.fade){off.vx=off.fade.dx*.55;off.vz=off.fade.dz*.55}flash(off===cpu&&!onlineRole?'':grade.label,.7,perfect?'#60ffaf':'#fff')
 }
 function air(dt){
 let f=flight;f.t+=dt;
@@ -2408,7 +2408,7 @@ function simulation(dt){
 for(let p of players){p.px=p.x;p.pz=p.z}
 if(phase==='ready')return;
 if(def.jab)def.jab.dt=dt;
-if(off.fin)finStep(dt);if(phase==='dead'&&freestyle){off.follow=0;off.move=null;off.stun=0;off.reaching=0;looseStart(V(0,-2.1,.55),'score')}if(phase==='dead'){def.jump=max(0,def.jump-dt);off.jump=max(0,off.jump-dt*1.18);off.follow=max(0,off.follow-dt*1.18);if(off.shotVis){off.shotVis.t+=dt;if(off.shotVis.t>max(off.shotVis.followDur,off.shotVis.dur+.15))off.shotVis=null}off.vx*=Math.exp(-2.2*dt);off.vz*=Math.exp(-2.2*dt);off.x=cl(off.x+off.vx*dt,-7.08,7.08);off.z=cl(off.z+off.vz*dt,-1.06,9.88);wait-=dt;if(flight){let u=1.22-wait;ball.position.copy(flight.goal);ball.position.y=max(.155,flight.goal.y+(flight.make?-3:1.36)*u-7*u*u);if(!flight.make){ball.position.x+=u*1.8;ball.position.z+=u*1.5}}
+if(off.fin)finStep(dt);if(phase==='dead'&&freestyle){off.follow=0;off.move=null;off.stun=0;off.reaching=0;looseStart(V(0,-2.1,.55),'score')}if(phase==='dead'){def.jump=max(0,def.jump-dt);off.jump=max(0,off.jump-dt*1.18);off.follow=max(0,off.follow-dt*1.18);if(off.shotVis){off.shotVis.t+=dt;if(off.shotVis.t>max(off.shotVis.followDur,off.shotVis.dur+.22))off.shotVis=null}off.vx*=Math.exp(-2.2*dt);off.vz*=Math.exp(-2.2*dt);off.x=cl(off.x+off.vx*dt,-7.08,7.08);off.z=cl(off.z+off.vz*dt,-1.06,9.88);wait-=dt;if(flight){let u=1.22-wait;ball.position.copy(flight.goal);ball.position.y=max(.155,flight.goal.y+(flight.make?-3:1.36)*u-7*u*u);if(!flight.make){ball.position.x+=u*1.8;ball.position.z+=u*1.5}}
 if(wait<=0){if(freestyle)ballReturn();else if(winGame(off)){phase='over';sound('buzzer');menu(true)}else check(def)}return}
 if(phase==='loose')chase(dt);let active=phase==='live'||phase==='gather';
 if(active){if(!freestyle)clock-=dt;elapsed+=dt;if(elapsed>1.8||posting)$('tip').hidden=true;if(!freestyle&&clock<=0){sound('buzzer');endPoss('SHOT CLOCK');return}
@@ -2430,7 +2430,7 @@ p.stunW=mix(p.stunW||0,p.stun>0?1:0,1-Math.exp(-14*dt));
 p.contestW=mix(p.contestW||0,p.hands&&p===me&&pad.up<0&&!p.reaching&&!p.jump?1:0,1-Math.exp(-16*dt));
 let pickT=phase==='loose'?cl(1-dist(p,ball.position)/1.6)*cl(1.45-ball.position.y):p===off&&carry?1-cl(carry.t/.28):0;
 p.pickW=mix(p.pickW||0,pickT,1-Math.exp(-14*dt));
-if(p.shotVis){p.shotVis.t+=dt;if(p.shotVis.t>max(p.shotVis.followDur,p.shotVis.dur+.15))p.shotVis=null} p.stepback=max(0,(p.stepback||0)-dt);p.fall=max(0,p.fall-dt*1.18);p.grace=max(0,p.grace-dt);p.jump=max(0,p.jump-dt*1.18);if(!p.jump)p.board=false;p.cd=max(0,p.cd-dt);p.stun=max(0,p.stun-dt);p.follow=max(0,p.follow-dt*1.18);let pre=p.reaching;p.reaching=max(0,pre-dt*1.18);
+if(p.shotVis){p.shotVis.t+=dt;if(p.shotVis.t>max(p.shotVis.followDur,p.shotVis.dur+.22))p.shotVis=null} p.stepback=max(0,(p.stepback||0)-dt);p.fall=max(0,p.fall-dt*1.18);p.grace=max(0,p.grace-dt);p.jump=max(0,p.jump-dt*1.18);if(!p.jump)p.board=false;p.cd=max(0,p.cd-dt);p.stun=max(0,p.stun-dt);p.follow=max(0,p.follow-dt*1.18);let pre=p.reaching;p.reaching=max(0,pre-dt*1.18);
 if(pre>0&&p.reaching===0&&!p.touched)p.stun=.18;
 if(phase==='air'&&p===off){let damp=Math.exp(-2.2*dt);p.vx*=damp;p.vz*=damp}else if(!active&&phase!=='loose'&&phase!=='finish'&&phase!=='air'){let dd=Math.exp(-7.5*dt);p.vx*=dd;p.vz*=dd}
 let dx=p.vx*dt,dz=p.vz*dt,m=p.move;
@@ -2542,7 +2542,7 @@ let effStep=step,effS=m?m.s:1,effDir=m?m.dir:1;
 if(carryP&&carryP.step*carryFade>effStep){effStep=carryP.step*carryFade;effS=carryP.s;effDir=carryP.dir;low=max(low,.178*effStep)}
 let gout=attacking&&p.gatherOut&&phase==='live'?p.gatherOut:null,goutFade=0;
 if(gout){if(dt>0)gout.t+=dt;goutFade=1-smooth(gout.t/.18);upshot=smooth(gout.hold/aim)*goutFade;if(goutFade<=0&&dt>0){p.gatherOut=gout=null;goutFade=0}}
-let shotQ=p.shotVis?cl(p.shotVis.t/p.shotVis.followDur):0;if(p.shotVis){let u=cl(p.shotVis.t/p.shotVis.dur),fall=1-u*u*u*(u*(u*6-15)+10),q=smooth(p.shotVis.t/.09);upshot=mix(p.shotVis.up,1,q)*(1-smooth((shotQ-.5)/.5));lift=mix(p.shotVis.lift,.49*fall,q);if(p.shotVis.t>p.shotVis.dur)low=max(low,.055*sin(pi*cl((p.shotVis.t-p.shotVis.dur)/.14))**2)}
+let shotQ=p.shotVis?cl(p.shotVis.t/p.shotVis.followDur):0;if(p.shotVis){let st=p.shotVis.t,apexT=.12,apexH=p.shotVis.fade?.55:.52,fallU=cl((st-apexT)/max(.1,p.shotVis.dur-apexT)),curve=st<apexT?mix(p.shotVis.lift,apexH,smooth(st/apexT)):apexH*.5*(1+cos(pi*fallU));upshot=mix(p.shotVis.up,1,smooth(st/.09))*(1-smooth((shotQ-.55)/.45));lift=curve;if(st>p.shotVis.dur)low=max(low,.07*sin(pi*cl((st-p.shotVis.dur)/.18))**2)}
 let fallT=1-p.fall/.89,slip=smooth(fallT/.36)*(1-smooth((fallT-.43)/.57)),flail=sin(pi*fallT)*slip,foot=p.fallSide;if(p.fin){lift=finLift(p.fin);let touch=p.fin.kind==='dunk'?1.06:p.fin.kind==='hook'?.92:.90;low=max(low,(p.fin.kind==='dunk'?.16*sin(pi*cl(p.fin.t/.36))**2:.1*sin(pi*cl(p.fin.t/.28))**2)+.09*sin(pi*cl((p.fin.t-touch)/cl(1.16-touch,.12,.2)))**2)}else if(!attacking&&p.jump)lift=.91*air;let swipe=p.reaching?swipePose(p):0,reachSide=p.swipe||1,pick=p.pickW||0;
 if(p.board)lift=.9*air;
 if(m&&!m.post)low+=.083*step;
