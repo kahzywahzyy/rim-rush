@@ -10,7 +10,7 @@ Miami Vice retro 1v1 basketball in a single HTML file. Play the CPU, shoot aroun
 
 If room codes cannot connect, use **MANUAL INVITE** in the same menu: host creates an invite, friend pastes it and sends back the reply, host pastes the reply.
 
-Room codes use the public PeerJS signaling service only to introduce the two browsers. Gameplay then connects directly between the players, so each player can see the other's IP address. Only play online with someone you trust. The game itself saves nothing: no accounts, database, or stored IP addresses; settings, locker, and controller layout live only in the open tab.
+Room codes use the public PeerJS signaling service only to introduce the two browsers. Gameplay then connects directly between the players, so each player can see the other's IP address. Only play online with someone you trust. No accounts, database, or stored IP addresses; settings and locker choices are saved on this device only.
 
 ## GitHub Pages (free hosting)
 
@@ -31,13 +31,15 @@ No build step or server is required. `index.html` contains the game, Three.js, a
 - Keyboard, touch, Xbox/XInput, and PlayStation DualSense / DualSense Edge controller support
 - Online room codes with manual invite/reply fallback
 
+**Codex, returning from break? Read [`docs/catch-up-for-codex.md`](docs/catch-up-for-codex.md) first.**
+
 Specs and design notes are in `docs/`; the original Codex upload is preserved as `original-codex.html`.
 
 ## Builds
 
 Shipped builds are saved and labeled in [`builds/`](builds/). The current
-build is **1.2** (see [`VERSION`](VERSION)); every shipped build after that
-increments: 1.2, 1.3, 1.4, ... Rules and the build index are in
+build is **1.3** (see [`VERSION`](VERSION)); every shipped build after that
+increments: 1.3, 1.4, 1.5, ... Rules and the build index are in
 [`builds/README.md`](builds/README.md).
 
 ## Credits
