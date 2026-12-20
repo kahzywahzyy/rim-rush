@@ -522,14 +522,16 @@ const ball=group(scene),bs=shadow(.54,.38);
 // ---- Ball customization: panels, seams, finish and the trail it leaves.
 // The style travels with the locker look, so online the ball wears the
 // handler's colours and trail; the CPU runs its own default set.
-const ballPanels=[['Sunset',0xf0764a],['Classic',0xe86a17],['Crimson',0xc22e3a],['Royal',0x2b50c8],['Teal',0x0fb5a8],['Violet',0x7a4de8],['Lime',0x9ed93a],['Midnight',0x252b3a]],
+const ballPanels=[['Sunset',0xf0764a],['Classic',0xe86a17],['Crimson',0xc22e3a],['Royal',0x2b50c8],['Teal',0x0fb5a8],['Violet',0x7a4de8],['Lime',0x9ed93a],['Midnight',0x252b3a],['Green',0x1fae54],['Pink',0xff5fa2]],
 ballSeams=[['Charcoal',0x23272f],['Cream',0xfff3d6],['Navy',0x172238],['Crimson',0xca3038],['Cyan',0x13cec5],['Gold',0xffb63f],['Violet',0x8659e9],['Lime',0xb6f550]],
-trailColors=[['Gold',0xffc24d],['Cyan',0x53efff],['Pink',0xff5fa2],['Lime',0xb6f550],['Violet',0x9a6bff],['Orange',0xff7733],['White',0xffffff],['Red',0xff4438]],
+trailColors=[['Gold',0xffc24d],['Cyan',0x53efff],['Pink',0xff5fa2],['Lime',0xb6f550],['Violet',0x9a6bff],['Orange',0xff7733],['White',0xffffff],['Red',0xff4438],['Green',0x2ee66b],['Blue',0x3a7bff]],
 ballFinishes=['Matte','Gloss','Chrome','Glow'],
 trailStyles=['Off','Comet','Ribbon','Sparks','Rings','Prism'],
-trailLengths=[['Short',.16],['Medium',.28],['Long',.45],['Max',.7]],
-trailWidths=[['Slim',.55],['Classic',.85],['Bold',1.15],['Chunky',1.5]],
-ballFx={style:1,color:new T.Color(0xffc24d),life:.28,width:.85};
+// Trail length/width are fixed (CEO, 1.10): Medium life, Slim width.
+// Old saved/online trailLength/trailWidth values are ignored and
+// normalized to these in applyBallStyle, whatever they arrive as.
+TRAIL_LIFE=.28,TRAIL_WIDTH=.55,
+ballFx={style:1,color:new T.Color(0xffc24d),life:TRAIL_LIFE,width:TRAIL_WIDTH};
 function applyBallStyle(style={}){
  const pick=(v,n,f=0)=>Number.isInteger(v)&&v>=0&&v<n?v:f;
  const panel=ballPanels[pick(style.ball,ballPanels.length)][1],
@@ -543,8 +545,8 @@ function applyBallStyle(style={}){
  }
  ballFx.style=pick(style.trail,trailStyles.length,1);
  ballFx.color.set(trailColors[pick(style.trailColor,trailColors.length)][1]);
- ballFx.life=trailLengths[pick(style.trailLength,trailLengths.length,1)][1];
- ballFx.width=trailWidths[pick(style.trailWidth,trailWidths.length,1)][1];
+ ballFx.life=TRAIL_LIFE; // static Medium, old values normalized
+ ballFx.width=TRAIL_WIDTH; // static Slim, old values normalized
 }
 // ---- Kit: textured jerseys (footwear: GitHub main 4-shoe system below) ----
 const kitMatCache={};
@@ -2058,7 +2060,7 @@ function releaseFinish(p){if(onlineRole==='guest'){guestInput('up');return}
 // CHUNK: 9 UI (shot/stamina meters)
 // Meter drawing only. Grading/zone math stays in Sim; placement is local visual state.
 // ============================================================
-const shotColors={Gold:'#ffb451',Ice:'#53dbff',Rose:'#ff6497',White:'#fffaf1',Violet:'#b992ff'};
+const shotColors={Gold:'#ffb451',Ice:'#53dbff',Rose:'#ff6497',White:'#fffaf1',Violet:'#b992ff',Green:'#2ee66b',Blue:'#3a7bff',Orange:'#ff7733',Red:'#ff4438',Teal:'#0fb5a8',Lime:'#b6f550'};
 const METER_SIZE_FACTOR={Small:.82,Medium:1,Large:1.22};
 let meterTouch=false,meterSizeLocked=null,meterLast=null,meterLingerUntil=0,meterPrevPhase='',meterSafe={t:0,r:0,b:0,l:0},previewCase=-1;
 addEventListener('pointerdown',e=>{meterTouch=e.pointerType==='touch'},true);
@@ -2146,7 +2148,7 @@ function paintShot(ctx,g,value,center,width,locked=false){
  ctx.shadowColor='transparent';
  seg(ctx,g,0,1,'#091428',14);
  seg(ctx,g,0,1,'#fff3d6',10);seg(ctx,g,0,1,'#18253b',8);
- seg(ctx,g,0,fill,shotColors[config.inkColor],7);
+ seg(ctx,g,0,fill,shotColors[config.inkColor]||shotColors.Gold,7);
  if(inside&&fill>center-width)seg(ctx,g,max(0,center-width),fill,'#baffd6',7);
  seg(ctx,g,max(0,center-width),min(1,center+width),'#0d7a43',9);
  seg(ctx,g,max(0,center-width),min(1,center+width),green,g.kind==='ring'?10:6);
@@ -3181,23 +3183,41 @@ function ocHeight(l){return max(0,l.shoe.position.y)}
 // Locker, settings, home screens. Writes config/look; sim reads config at match start.
 // ============================================================
 const rrSkins=[0x4a271e,0x633322,0x86442e,0xb56947,0xde9966,0xffcca0],
-rrHair=['Curls','Fade','High top','Top knot','Shaved'],rrWardrobe=new WeakMap();
+rrHair=['Curls','Fade','High top','Top knot','Shaved','Mohawk','Afro','Cornrows','Dreads','Quiff'],rrWardrobe=new WeakMap();
 function dressPlayer(p,style={}){
  let d=rrWardrobe.get(p);
  if(!d){
   const color=p.id?0x32212a:0x191728;
   let skin=[],
-  curls=p.head.children.filter(o=>o.position.y>.2&&o.material===mat(color)),styles=[null,group(p.head),group(p.head),group(p.head)];
+  curls=p.head.children.filter(o=>o.position.y>.2&&o.material===mat(color)),styles=[null,group(p.head),group(p.head),group(p.head),null,group(p.head),group(p.head),group(p.head),group(p.head),group(p.head)];
   p.root.traverse(o=>{if(o.material===mat(p.id?0xc5794a:0x86442e))skin.push(o)});
   orb(styles[1],color,0,.225,.014,.201,.107,.206,1);
   cyl(styles[2],color,0,.293,.01,.217,.199,.235,10);
   orb(styles[3],color,0,.222,.024,.214,.145,.226,1);
   cyl(styles[3],cream,0,.337,.111,.082,.082,.032,9);
   orb(styles[3],color,0,.414,.111,.117,.112,.126,1);
+  // 1.10 hairstyles, same primitives/colour/head anchors as above.
+  // Face is -z, headband sits at y=.164; new hair stays above it or
+  // outside its radius at the sides/back, so nothing crosses the face.
+  // Mohawk: flattened base + central fin of boxes front-to-back.
+  orb(styles[5],color,0,.21,.01,.19,.1,.205,1);
+  for(let i=-3;i<=3;i++){let f=box(styles[5],color,0,.36-Math.abs(i)*.022,i*.058,.05,.24-Math.abs(i)*.035,.075);f.rotation.x=i*.07}
+  // Afro: one big rounded mass + puffs, clear of the face below.
+  orb(styles[6],color,0,.3,.03,.275,.255,.275,1);
+  for(let i=0;i<14;i++){let a=i*2.4,r=.19*Math.sqrt(i/14);orb(styles[6],color,sin(a)*r,.42-r*.35,cos(a)*r+.03,.105,.1,.105)}
+  // Cornrows: close cap + raised rows running front-to-back.
+  orb(styles[7],color,0,.225,.014,.203,.115,.208,1);
+  for(let i=-3;i<=3;i++){let x=i*.048,y=.335-Math.abs(i)*.016;rod(styles[7],color,[x,y-.055,-.155],[x,y-.03,.185],.019)}
+  // Dreads: cap + hanging locks at sides/back only, outside headband.
+  orb(styles[8],color,0,.23,.02,.21,.13,.215,1);
+  for(let i=0;i<14;i++){let a=i/14*2*pi,x=sin(a)*.215,z=cos(a)*.215+.02;if(z<-.07&&Math.abs(x)<.17)continue;cyl(styles[8],color,x,.13,z,.027,.034,.3,7)}
+  // Quiff: swept-up front mass over a close cap, tilted back.
+  orb(styles[9],color,0,.22,.02,.2,.105,.205,1);
+  let quiff=orb(styles[9],color,0,.325,-.075,.195,.125,.175,1);quiff.rotation.x=-.32;
   d={skin,curls,styles};rrWardrobe.set(p,d)
  }
  const opt=(k,n,f=0)=>Number.isInteger(style?.[k])&&style[k]>=0&&style[k]<n?style[k]:f;
- let hair=opt('hair',5),skin=opt('skin',6,2),shoe=opt('shoe',4),num=String(style?.number??'');
+ let hair=opt('hair',rrHair.length),skin=opt('skin',6,2),shoe=opt('shoe',4),num=String(style?.number??'');
  if(!/^\d{1,2}$/.test(num))num=p.id?'23':'01';
  for(let m of d.skin)m.material=mat(rrSkins[skin]);
  d.curls.forEach(o=>o.visible=hair===0);d.styles.forEach((g,i)=>{if(g)g.visible=i===hair});
@@ -3207,15 +3227,15 @@ function dressPlayer(p,style={}){
  sunlit(p.root,true);
  if(p.jerseyNum!==num){p.jerseyNum=num;drawJersey(p.jerseyCanvas,p.id,num);p.jerseyTex.needsUpdate=true}
 }
-let config={shotPlace:'Ring',stamPlace:'Ring',inkColor:'Gold',gaugeSize:'Medium',showGauge:true,target:21,clock:12,byTwo:true,difficulty:'normal',sfx:.75,halftone:true,hoop:DEFAULT_HOOP},look={number:'01',skin:2,hair:0,shoe:3,upper:0,trim:2,sole:0,ball:0,seam:0,finish:0,trail:1,trailColor:0,trailLength:1,trailWidth:1},homeOpen=false;
+let config={shotPlace:'Ring',stamPlace:'Ring',inkColor:'Gold',gaugeSize:'Medium',showGauge:true,target:21,clock:12,byTwo:true,difficulty:'normal',sfx:.75,halftone:true,hoop:DEFAULT_HOOP},look={number:'01',skin:2,hair:0,shoe:3,upper:0,trim:2,sole:0,ball:0,seam:0,finish:0,trail:1,trailColor:0,trailLength:1,trailWidth:0},homeOpen=false;
 let rrPage='home',rrPaused=false,rrSpin=0,rrTime=0,rrIndex=0,rrAxis=0,rrPointer=null;
-const cpuBallStyle={ball:2,seam:1,finish:1,trail:3,trailColor:7,trailLength:1,trailWidth:1};
+const cpuBallStyle={ball:2,seam:1,finish:1,trail:3,trailColor:7,trailLength:1,trailWidth:0};
 let currentBallStyle=null;
 function syncBallStyle(){
  const desired=homeOpen||off===me?look:(remoteLook||cpuBallStyle);
  if(desired!==currentBallStyle){currentBallStyle=desired;applyBallStyle(desired)}
 }
-const rrOptions={shotPlace:['Ring','Left','Right','Below','Above'],stamPlace:['Ring','Left','Right','Below','Above'],inkColor:['Gold','Ice','Rose','White','Violet'],gaugeSize:['Small','Medium','Large'],showGauge:[true,false],target:[11,15,21,31],clock:[12,14,18,24],byTwo:[false,true],difficulty:['easy','normal','hard'],halftone:[false,true],hoop:HOOP_NAMES,hair:[0,1,2,3,4],shoe:[0,1,2,3],upper:[0,1,2,3,4,5,6,7],trim:[0,1,2,3,4,5,6,7],sole:[0,1,2,3,4,5,6,7],skin:[0,1,2,3,4,5],ball:[0,1,2,3,4,5,6,7],seam:[0,1,2,3,4,5,6,7],finish:[0,1,2,3],trail:[0,1,2,3,4,5],trailColor:[0,1,2,3,4,5,6,7],trailLength:[0,1,2,3],trailWidth:[0,1,2,3]};
+const rrOptions={shotPlace:['Ring','Left','Right','Below','Above'],stamPlace:['Ring','Left','Right','Below','Above'],inkColor:['Gold','Ice','Rose','White','Violet','Green','Blue','Orange','Red','Teal','Lime'],gaugeSize:['Small','Medium','Large'],showGauge:[true,false],target:[11,15,21,31],clock:[12,14,18,24],byTwo:[false,true],difficulty:['easy','normal','hard'],halftone:[false,true],hoop:HOOP_NAMES,hair:[0,1,2,3,4,5,6,7,8,9],shoe:[0,1,2,3],upper:[0,1,2,3,4,5,6,7],trim:[0,1,2,3,4,5,6,7],sole:[0,1,2,3,4,5,6,7],skin:[0,1,2,3,4,5],ball:[0,1,2,3,4,5,6,7,8,9],seam:[0,1,2,3,4,5,6,7],finish:[0,1,2,3],trail:[0,1,2,3,4,5],trailColor:[0,1,2,3,4,5,6,7,8,9]};
 try{
  const data=JSON.parse(localStorage.getItem('rim-rush-settings-v1')||'{}');
  for(let obj of [config,look])for(let k in obj){
@@ -3223,6 +3243,7 @@ try{
   if(rrOptions[k]?.includes(v)||(k==='number'&&typeof v==='string'&&/^\d{1,2}$/.test(v))||(k==='sfx'&&typeof v==='number'&&v>=0&&v<=1))obj[k]=v
  }
 }catch{}
+look.trailLength=1;look.trailWidth=0; // static Medium/Slim, old saves normalized
 function rrApply(){try{localStorage.setItem('rim-rush-settings-v1',JSON.stringify({...config,...look}))}catch{}}
 const rrPanel=document.createElement('div');
 rrPanel.id='rr';rrPanel.hidden=true;document.body.append(rrPanel);
@@ -3247,7 +3268,7 @@ function homeFrame(dt){
   cam.position.set(x,1.11+.05*sin(rrTime*.65),me.z+range);cam.lookAt(x,1.04,me.z);
   me.yaw=pi+.23+rrSpin+.06*sin(rrTime*.8);pose(me,dt,rrTime);bs.position.set(ball.position.x,.017,ball.position.z);syncBallStyle();fxUpdate(dt);
   if(rrPage==="locker"&&rrIndex>=3&&rrIndex<=6){cam.position.set(me.x-.83,.435,me.z+.84);cam.lookAt(me.x-.14,.14,me.z-.245)}
-  else if(rrPage==="locker"&&rrIndex>=7&&rrIndex<=13){let narrow=cam.aspect<1.14;cam.position.set(ball.position.x-(narrow?.85:1.05),1.02,ball.position.z+(narrow?2.9:2.5));cam.lookAt(ball.position.x-(narrow?.3:.42),.68,ball.position.z)}
+  else if(rrPage==="locker"&&rrIndex>=7&&rrIndex<=11){let narrow=cam.aspect<1.14;cam.position.set(ball.position.x-(narrow?.85:1.05),1.02,ball.position.z+(narrow?2.9:2.5));cam.lookAt(ball.position.x-(narrow?.3:.42),.68,ball.position.z)}
  }
  drawScene()
 }
@@ -3267,12 +3288,12 @@ const rrIcons={
  right:'M9 5L16 12 9 19',back:'M20 12H4M11 5L4 12 11 19'
 };
 function rrIcon(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" fill="'+(k==='play'?'currentColor':'none')+'"><path d="'+rrIcons[k]+'"/></svg>'}
-const rrNames={shotPlace:'Shot position',stamPlace:'Stamina position',inkColor:'Fill color',gaugeSize:'Size',showGauge:'Show meter',target:'Play to',clock:'Shot clock',byTwo:'Win by two',difficulty:'CPU level',sfx:'Court sounds',halftone:'Halftone shading',hoop:'Hoop',number:'Jersey',hair:'Hair',shoe:'Model',upper:'Upper',trim:'Trim',sole:'Sole',skin:'Skin tone',ball:'Panels',seam:'Seams',finish:'Finish',trail:'Trail',trailColor:'Trail color',trailLength:'Length',trailWidth:'Width'};
+const rrNames={shotPlace:'Shot position',stamPlace:'Stamina position',inkColor:'Fill color',gaugeSize:'Size',showGauge:'Show meter',target:'Play to',clock:'Shot clock',byTwo:'Win by two',difficulty:'CPU level',sfx:'Court sounds',halftone:'Halftone shading',hoop:'Hoop',number:'Jersey',hair:'Hair',shoe:'Model',upper:'Upper',trim:'Trim',sole:'Sole',skin:'Skin tone',ball:'Panels',seam:'Seams',finish:'Finish',trail:'Trail',trailColor:'Trail color'};
 function rrRow(k){
  let locked=(!!onlineRole&&['target','clock','byTwo','difficulty'].includes(k))||(onlineRole==='guest'&&k==='hoop'),title=rrNames[k],v=rrPage==='locker'?look[k]:locked?matchRules[k]:config[k],content='';
  if(k==='sfx')content='<input aria-label="'+title+'" type="range" min="0" max="100" step="5" value="'+Math.round(v*100)+'"><output>'+Math.round(v*100)+'%</output>';
  else{
-  let desc=k==='shoe'?shoeNames[v]:k==='hair'?rrHair[v]:k==='finish'?ballFinishes[v]:k==='trail'?trailStyles[v]:k==='trailLength'?trailLengths[v][0]:k==='trailWidth'?trailWidths[v][0]:k==='clock'?v+' s':k==='target'?v+' pts':typeof v==='boolean'?(v?'On':'Off'):k==='hoop'&&locked?v+' \u00b7 host':v;
+  let desc=k==='shoe'?shoeNames[v]:k==='hair'?rrHair[v]:k==='finish'?ballFinishes[v]:k==='trail'?trailStyles[v]:k==='clock'?v+' s':k==='target'?v+' pts':typeof v==='boolean'?(v?'On':'Off'):k==='hoop'&&locked?v+' \u00b7 host':v;
   const chipPalettes={ball:ballPanels,seam:ballSeams,trailColor:trailColors};
   if(['skin','upper','trim','sole','ball','seam','trailColor'].includes(k)){
    desc=rrOptions[k].map(i=>{
@@ -3293,7 +3314,7 @@ function rrBuild(i=0){
  ['Play CPU','Freestyle','Play online','Locker room','Settings'].map((s,j)=>'<button data-row class="rrAction">'+rrIcon(['play','free','online','locker','settings'][j])+s+rrIcon('right')+'</button>').join('')+
  '<div class="rrMeta">To '+config.target+' &nbsp; / &nbsp; '+config.clock+'s clock &nbsp; / &nbsp; '+(config.byTwo?'Win by 2':'Win by 1')+'</div>':
  '<h2>'+(locker?'Locker room':'Settings')+'</h2>'+
- (locker?'<h3>Player</h3>'+['number','hair','skin','shoe','upper','trim','sole'].map(rrRow).join('')+'<h3>Ball &amp; trail</h3>'+['ball','seam','finish','trail','trailColor','trailLength','trailWidth'].map(rrRow).join('')+'<button class="rrAction" data-row data-turn>Turn player '+rrIcon('right')+'</button>':
+ (locker?'<h3>Player</h3>'+['number','hair','skin','shoe','upper','trim','sole'].map(rrRow).join('')+'<h3>Ball &amp; trail</h3>'+['ball','seam','finish','trail','trailColor'].map(rrRow).join('')+'<button class="rrAction" data-row data-turn>Turn player '+rrIcon('right')+'</button>':
  '<button class="rrAction" data-row data-meter>Meters'+rrIcon('right')+'</button><button class="rrAction" data-row data-device>Controller'+rrIcon('right')+'</button><h3>'+(onlineRole?'Online match · Locked':rrPaused?'Match · Next game':'Match')+'</h3>'+['target','clock','byTwo','difficulty'].filter(k=>!onlineRole||k!=='difficulty').map(rrRow).join('')+'<h3>Court</h3>'+['hoop'].map(rrRow).join('')+'<h3>Audio &amp; display</h3>'+['sfx','halftone'].map(rrRow).join(''))+
   '<button data-row class="rrAction" data-back>'+rrIcon('back')+(rrPaused?'Back to pause':'Main menu')+'</button>';
  rrPanel.innerHTML='<div class="rrBody"><div class="rrStamp"><i></i> Sunset Park &nbsp; / &nbsp; 1 on 1</div>'+html+'</div>';
