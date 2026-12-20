@@ -1154,7 +1154,7 @@ function hints(){
  let drive=pad.ps?'○':'B',face=pad.ps?'R1':'RB',postBtn=pad.ps?'L1':'LB',swipe=pad.ps?'✕':'A';
  $('padhelp').innerHTML='<b>Streetball &nbsp; / &nbsp; '+(pad.name||'Gamepad')+'</b><br>Left stick moves. '+a[0]+' dashes. Tap '+drive+' with a direction to drive — diagonally toward the hoop for a Euro step. Tap again late in a move to cancel into the next one and chain. Hold '+a[2]+' or the right stick down, then release in green to shoot. Time every finish. Hold for a layup and release in green. Steer sideways for a scoop or dash toward the hoop to dunk. Hold '+a[3]+' in the lane to self-lob. Release either dunk in green; let go outside the green before the catch to cancel -- animation stops, ball stays live off the glass, no catch. Jump with '+a[2]+' to rebound.<br><br><b>Post</b> &nbsp; Hold '+postBtn+' to back down. '+drive+' with left spins, right takes a drop step. Shoot close for a hook.<br><br><b>Right-stick flicks · right hand</b><br>← Cross &nbsp; ↖ Between &nbsp; ↙ Behind &nbsp; ↓ Stepback<br>↑ In and out &nbsp; ↗ Euro &nbsp; → Hesitate<br>Mirror the directions with the left hand. Mix moves to catch a defender leaning the wrong way.<br><br><b>Defense</b> &nbsp; '+face+' to face up, '+swipe+' to swipe, '+a[2]+' to jump and swat. Chase the deflection. Right stick up or down to contest. Chase the loose ball with the left stick.<br><br>'+a[4]+' pauses. '+(pad.ps?'Create':pad.name==='Xbox 360'?'Back':'View')+' toggles print. D-pad selects, '+a[5]+' confirms, '+drive+' resumes.';
  if(phase==='loose')return ['LS Chase',a[0]+' Dash',a[2]+(freestyle?' Ball back':' Rebound')];
- return off===me?['LS Move',a[0]+' Turbo',postBtn+' Post',drive+' Drive',a[3]+' Lob',a[0]+'+LS↑ Stand dunk','RS Dribble',a[2]+' Shoot',a[4]+' Moves']:['LS Move',face+' Face up','RS Contest',swipe+' Swipe',a[2]+' Block',a[4]+' Help'];
+ return off===me?['LS Move',a[0]+' Turbo',postBtn+' Post',drive+' Drive',a[3]+' Lob',a[0]+'+RS↑ Stand dunk','RS Dribble',a[2]+' Shoot',a[4]+' Moves']:['LS Move',face+' Face up','RS Contest',swipe+' Swipe',a[2]+' Block',a[4]+' Help'];
 }
 function scoreLabels(){
  let guest=onlineRole==='guest',tags=document.querySelectorAll('#score strong');
@@ -1345,8 +1345,8 @@ function pollPadInner(dt){
    
    if(phase==='loose'&&press(2)){if(freestyle)ballReturn();else rebound(me)}
    if(phase==='live'&&off===me&&press(3))startLob(me);
-   if(phase==='live'&&off===me&&pad.turbo&&lz<-.62&&range(me)<=1.35&&hypot(me.vx,me.vz)<1.7&&!pad.standLatch){pad.standLatch=true;startStandingDunk(me)}
-   if(!(pad.turbo&&lz<-.62))pad.standLatch=false;
+   if(phase==='live'&&off===me&&pad.turbo&&ry<-.62&&range(me)<=1.35&&hypot(me.vx,me.vz)<1.7&&!pad.standLatch){pad.standLatch=true;pad.flick=null;pad.flickDir=null;pad.neutral=false;startStandingDunk(me)}
+   if(!(pad.turbo&&ry<-.62))pad.standLatch=false;
    if(phase==='finish'&&off===me&&(prevB[2]&&!b[2]||prevB[3]&&!b[3]||pad.dunkStick&&ry<.42))releaseFinish(me);
    if(phase!=='finish'||ry<.42)pad.dunkStick=false;
    if(off===me&&(phase==='live'||phase==='gather')){
