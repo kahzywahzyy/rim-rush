@@ -218,21 +218,164 @@ let court=ink(2048,2048,(c,w,h)=>{c.translate(1024,450);c.scale(100,100);functio
 for(let i=0;i<100;i++)rect(-10+i*.21,-3.5,.208,18,'rgba(50,10,30,'+rand()*.055+')');for(let i=0;i<80000;i++)rect(rand()*19-9.5,rand()*15-3.5,.016,.014,'#3b243016');
 c.fillStyle='#ffebc4';c.textAlign='center';c.font='italic 900 0.59px Arial';c.scale(.01,.01);c.font='italic 900 62px Arial';c.fillText('S U N S E T   P A R K',0,-203);for(let s of [-1,1]){c.save();c.translate(s*694,518);c.rotate(-s*pi/2);c.font='italic 900 50px Arial';c.fillText('RIM RUSH   ///   01',0,0);c.restore()}});
 court.transparent=false;court.depthWrite=true;plane(world,court,0,0,5.74,20.48,20.48).rotation.x=-pi/2;
-const hoop=group(world);box(hoop,navy,0,1.85,-1.96,.22,3.7,.22);box(hoop,0x172b41,0,.94,-1.96,.46,1.88,.43);box(hoop,navy,0,3.55,-1.2,.2,.17,1.6);rod(hoop,navy,[0,2.45,-1.95],[0,3.56,-.58],.08);
-let glass=new T.MeshBasicMaterial({color:0xc6e7ed,transparent:true,opacity:.42});box(hoop,glass,0,3.57,-.42,2.14,1.33,.05);for(let x of [-1,1]){box(hoop,navy,x*1.07,3.57,-.42,.073,1.42,.09);box(hoop,cream,x*.35,3.36,-.37,.042,.54,.035)}for(let s of [-1,1]){box(hoop,navy,0,3.57+s*.674,-.42,2.14,.073,.09);box(hoop,cream,0,3.36+s*.25,-.37,.72,.042,.035)}
-box(hoop,orange,0,3.05,-.321,.18,.07,.19);mesh(hoop,new T.TorusGeometry(.289,.026,8,40),mat(0xff4312,true),0,3.05,0).rotation.x=pi/2;
-const net=group(hoop,0,3.04,0);for(let i=0;i<12;i++)for(let s of [-1,1])for(let k=0;k<3;k++){let end=j=>{let a=i*pi/6+s*j*pi/12,r=.282-j*.04;return [r*sin(a),-j*.14,r*cos(a)]};rod(net,mat(0xfff8e4,true),end(k),end(k+1),.008,.008,4)}
-// Bake the skyline, fence posts and hoop into a few static meshes.
-function batch(root){
+// Selectable hoop system (Lane B prototype, local only): both hoop designs are
+// swappable builder functions returning {group,net,tick,reset}. Coordinator can
+// drop a reshaped Violet builder in place of buildVioletMotel without touching
+// selection, sync, or physics. Physics anchors are identical in both builders
+// (rim (0,3.05,0) torus .289/.026, glass front z=-.395 in the 2.14x1.33
+// envelope, pole/base/arm/brace dims, net profile + net.scale.y pulse), and
+// ballCollide/scoring never read the active hoop, so swapping is visual only.
+// Hoops live under hoopRoot (scene child, NOT world) so batch(world) cannot
+// bake the active hoop into the world mesh; each variant is batch-merged into
+// its own group and toggled with .visible. Both are built once at load, so a
+// swap is instant with no menu hitch; only the visible variant draws.
+const HOOP_NAMES=['Sunset Strip','Violet Motel'],DEFAULT_HOOP='Sunset Strip';
+const hoopRoot=group(scene);
+let net,activeHoop='',hoopTick=()=>{};
+function buildSunsetStrip(){
+ const g=group(hoopRoot);
+ // Sunset Strip variant (local build, not shipped): lavender glass, tangerine
+ // rim, deep-violet structure, neon trim. Every baseline dimension/position is
+ // preserved exactly; added detail sits inside existing envelopes or behind
+ // the glass front plane z=-.395 (shot-clock housing above the board).
+ const violet=0x3b2a5e,padPurple=0x6d3b8a,tangerine=0xff7518,neonLav=mat(0xb26bff,true),neonPink=mat(0xff4fd8,true);
+ box(g,violet,0,1.85,-1.96,.22,3.7,.22);box(g,padPurple,0,.94,-1.96,.46,1.88,.43);box(g,violet,0,3.55,-1.2,.2,.17,1.6);rod(g,violet,[0,2.45,-1.95],[0,3.56,-.58],.08);
+ // Retro padding stripes + neon pinstripes, flush inside the pad silhouette
+ // (front z=-1.735, inside the pole collision box) and cream pole collars.
+ box(g,mat(cream,true),0,1.64,-1.745,.4,.09,.02);box(g,mat(0xdb85a8,true),0,1.52,-1.745,.4,.07,.02);box(g,mat(0x09c8ca,true),0,1.43,-1.745,.4,.035,.02);
+ for(let s of [-1,1])box(g,neonLav,s*.17,.72,-1.745,.04,1.15,.02);
+ for(let y of [2.25,3.28])box(g,cream,0,y,-1.96,.24,.06,.24);
+ // Tangerine arm stripe + support cables to the board's top corners (behind glass).
+ box(g,mat(tangerine,true),0,3.645,-1.2,.12,.02,1.5);
+ for(let s of [-1,1])rod(g,violet,[s*.09,3.6,-1.9],[s*.95,4.18,-.47],.018);
+ let glass=new T.MeshBasicMaterial({color:0xd9c6f2,transparent:true,opacity:.42});box(g,glass,0,3.57,-.42,2.14,1.33,.05);
+ for(let x of [-1,1]){box(g,violet,x*1.07,3.57,-.42,.073,1.42,.09);box(g,cream,x*.35,3.36,-.37,.042,.54,.035)}
+ for(let s of [-1,1]){box(g,violet,0,3.57+s*.674,-.42,2.14,.073,.09);box(g,cream,0,3.36+s*.25,-.37,.72,.042,.035)}
+ // Neon lavender trim inset on the glass, front flush with z=-.395; neon pink
+ // inner shooter square in the cream square's existing plane (front z=-.3525)
+ // over one small additive halo wash for the fake-neon glow.
+ for(let x of [-1,1])box(g,neonLav,x*1.0,3.57,-.405,.04,1.26,.02);
+ for(let s of [-1,1])box(g,neonLav,0,3.57+s*.63,-.405,2.04,.04,.02);
+ let halo=plane(g,new T.MeshBasicMaterial({color:0xff4fd8,transparent:true,opacity:.13,blending:T.AdditiveBlending,depthWrite:false}),0,3.36,-.388,.8,.64);halo.renderOrder=2;
+ for(let x of [-1,1])box(g,neonPink,x*.305,3.36,-.37,.03,.47,.035);
+ for(let s of [-1,1])box(g,neonPink,0,3.36+s*.205,-.37,.64,.03,.035);
+ // Tangerine mount (baseline envelope) with violet side plates, tangerine rim.
+ box(g,tangerine,0,3.05,-.321,.18,.07,.19);
+ for(let s of [-1,1])box(g,violet,s*.075,3.05,-.33,.03,.05,.13);
+ mesh(g,new T.TorusGeometry(.289,.026,8,40),mat(tangerine,true),0,3.05,0).rotation.x=pi/2;
+ // Two-tone net, cords thickened .008->.011 for halftone survival; radius
+ // profile, length, twist and net.scale.y pulse contract unchanged.
+ const net=group(g,0,3.04,0),netCols=[mat(0xfff8e4,true),mat(0xff9ecb,true),mat(0xc9a7eb,true)];
+ for(let i=0;i<12;i++)for(let s of [-1,1])for(let k=0;k<3;k++){let end=j=>{let a=i*pi/6+s*j*pi/12,r=.282-j*.04;return [r*sin(a),-j*.14,r*cos(a)]};rod(net,netCols[k],end(k),end(k+1),.011,.011,4)}
+ // Shot clock above the backboard (housing bottom y=4.33, clear of the frame
+ // top y=4.28; front z=-.40, behind the glass plane). Display reads the
+ // existing synced `clock` state only: ceil, zero-padded, red at <=3s,
+ // '--' in freestyle; redraws only when the shown digits/colour change.
+ box(g,violet,0,4.6,-.52,1.3,.54,.24);
+ box(g,mat(tangerine,true),0,4.895,-.52,1.34,.05,.26);
+ box(g,neonPink,0,4.345,-.46,1.3,.035,.1);
+ for(let s of [-1,1]){box(g,neonLav,s*.63,4.6,-.46,.04,.54,.1);rod(g,violet,[s*.38,4.24,-.5],[s*.38,4.4,-.52],.03)}
+ rod(g,violet,[0,3.62,-1.15],[0,4.42,-.6],.028);
+ const scCanvas=document.createElement('canvas');scCanvas.width=512;scCanvas.height=192;
+ const scCtx=scCanvas.getContext('2d'),scTex=new T.CanvasTexture(scCanvas);scTex.colorSpace=T.SRGBColorSpace;scTex.anisotropy=4;
+ let scShown='';
+ function scDraw(txt,hot){let c=scCtx;c.fillStyle='#1d1033';c.fillRect(0,0,512,192);
+  c.strokeStyle='#b26bff';c.lineWidth=6;c.strokeRect(5,5,502,182);
+  c.textAlign='center';c.fillStyle='#c9a7eb';c.font='700 26px Arial';c.fillText('S H O T   C L O C K',256,36);
+  c.font='900 142px Arial';c.shadowColor=hot?'#ff3b30':'#ff7518';c.shadowBlur=26;
+  c.fillStyle=hot?'#ff3b30':'#ff8a2a';c.fillText(txt,256,172);c.shadowBlur=0;scTex.needsUpdate=true}
+ plane(g,new T.MeshBasicMaterial({map:scTex}),0,4.6,-.398,1.12,.42);
+ const tick=()=>{let txt=freestyle?'--':String(max(0,Math.ceil(clock))).padStart(2,'0'),hot=!freestyle&&clock<=3,key=txt+(hot?'!':'');
+  if(key!==scShown){scShown=key;scDraw(txt,hot)}}
+ scDraw('12',false);scShown='12';
+ return {group:g,net,tick,reset:()=>{scShown=''}};
+}
+function buildVioletMotel(){
+ const g=group(hoopRoot);
+ // Violet Motel hoop variant v2 reference-fan (local build, NOT shipped): cream fan backboard
+ // lit like an old Miami motel sign + neon shot clock. Physics anchors unchanged:
+ // rim (0,3.05,0) torus .289/.026, glass plane front z=-.395 within 2.14x1.33
+ // envelope (x +-1.07, y 2.905..4.235), pole/base/arm/brace dims, net profile/pulse.
+ const violet=0x3b2a5e,padPurple=0x6d3b8a,neonPink=0xff4fd8,neonTeal=0x2affd5,coral=0xff5a2a;
+ box(g,violet,0,1.85,-1.96,.22,3.7,.22);box(g,padPurple,0,.94,-1.96,.46,1.88,.43);box(g,violet,0,3.55,-1.2,.2,.17,1.6);rod(g,violet,[0,2.45,-1.95],[0,3.56,-.58],.08);
+ // Retro motel stripes on the pad, inside the pole collision box (|x|<.26,z>-2.2..-1.72).
+ for(let [y,c] of [[1.62,cream],[1.5,0xdb85a8],[1.38,0x09c8ca],[.34,cream],[.22,0xdb85a8]])box(g,mat(c,true),0,y,-1.738,.4,.07,.012);
+ // Cream fan backboard reshaped to jon's reference (classic fan: broad arched
+ // top, near-vertical sides curving in to narrower rounded bottom corners,
+ // flat bottom, corner points x +-0.74), silhouette inside the old glass envelope,
+ // body z -.445..-.405. Half-outlines (bottom-centre -> top-centre) are mirrored;
+ // midpoint-quadratic smoothing keeps every curve inside its control points,
+ // so sampled bounds can never exceed x +-1.07 / y 2.905..4.235.
+ let fanHalf=[[0,2.905],[.55,2.905],[.74,2.905],[.88,2.95],[.99,3.04],[1.05,3.2],[1.065,3.45],[1.07,3.72],[1.03,3.9],[.92,4.02],[.75,4.1],[.55,4.165],[.3,4.215],[0,4.235]];
+ let insetHalf=[[0,2.99],[.5,2.99],[.66,2.99],[.8,3.03],[.91,3.11],[.97,3.24],[.985,3.45],[.99,3.7],[.95,3.87],[.85,3.98],[.68,4.05],[.48,4.1],[.25,4.14],[0,4.15]];
+ let neonHalf=[[0,2.945],[.52,2.945],[.7,2.945],[.84,2.985],[.95,3.07],[1.015,3.22],[1.03,3.45],[1.035,3.71],[.995,3.885],[.885,4.0],[.715,4.075],[.515,4.135],[.27,4.185],[0,4.2]];
+ let mirrorFan=h=>h.concat(h.slice(1,-1).reverse().map(q=>[-q[0],q[1]]));
+ function fanShapeOf(half){let pts=mirrorFan(half),mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],sh=new T.Shape(),m0=mid(pts[pts.length-1],pts[0]);sh.moveTo(m0[0],m0[1]);
+  for(let i=0;i<pts.length;i++){let b=pts[i],m=mid(b,pts[(i+1)%pts.length]);sh.quadraticCurveTo(b[0],b[1],m[0],m[1])}return sh}
+ let fan=mesh(g,new T.ExtrudeGeometry(fanShapeOf(fanHalf),{depth:.04,bevelEnabled:false,curveSegments:12}),mat(0xfff3d6),0,0,-.445);
+ // Lavender inset panel following the new outline (front z=-.396, behind the -.395 collision plane).
+ mesh(g,new T.ExtrudeGeometry(fanShapeOf(insetHalf),{depth:.008,bevelEnabled:false,curveSegments:12}),mat(0xd9c6f2,true),0,0,-.404);
+ // Sunset stripe trio across the upper fan, widths fitted inside the inset (front z=-.396).
+ for(let [y,w,c] of [[3.98,1.52,0xdb85a8],[3.885,1.7,coral],[3.79,1.82,0x09c8ca]])box(g,mat(c,true),0,y,-.4,w,.055,.008);
+ // Neon tube outline following the new fan edge (tube front flush at z=-.395) + additive halo behind it.
+ let fanCurve=new T.CurvePath();{let pts=mirrorFan(neonHalf),mid=(a,b)=>V((a[0]+b[0])/2,(a[1]+b[1])/2,0);
+  for(let i=0;i<pts.length;i++){let a=pts[i],b=pts[(i+1)%pts.length],c=pts[(i+2)%pts.length];fanCurve.add(new T.QuadraticBezierCurve3(mid(a,b),V(b[0],b[1],0),mid(b,c)))}}
+ mesh(g,new T.TubeGeometry(fanCurve,160,.018,6,true),mat(neonPink,true),0,0,-.413);
+ let haloMat=new T.MeshBasicMaterial({color:neonPink,transparent:true,opacity:.2,blending:T.AdditiveBlending,depthWrite:false});
+ mesh(g,new T.TubeGeometry(fanCurve,96,.032,6,true),haloMat,0,0,-.442);
+ // Marquee bulbs around the new fan edge (front flush z=-.395).
+ for(let i=0;i<16;i++){let p=fanCurve.getPointAt(i/16);mesh(g,new T.SphereGeometry(.028,8,6),mat(i%2?0xfff9cf:neonTeal,true),p.x,p.y,-.423)}
+ // Shooter square: same position/size as baseline, violet + neon inner line (cream would vanish on cream).
+ for(let x of [-1,1]){box(g,violet,x*.35,3.36,-.37,.042,.54,.035);box(g,mat(neonPink,true),x*.315,3.36,-.37,.018,.47,.035)}
+ for(let s of [-1,1]){box(g,violet,0,3.36+s*.25,-.37,.72,.042,.035);box(g,mat(neonPink,true),0,3.36+s*.215,-.37,.65,.018,.035)}
+ box(g,coral,0,3.05,-.321,.18,.07,.19);mesh(g,new T.TorusGeometry(.289,.026,8,40),mat(coral,true),0,3.05,0).rotation.x=pi/2;
+ // Shot clock: motel-sign housing above/behind the board (front z=-.44), struts to board top.
+ for(let x of [-.34,.34])rod(g,violet,[x,4.2,-.5],[x,4.42,-.52],.035);
+ box(g,violet,0,4.66,-.52,1.08,.54,.16);box(g,padPurple,0,4.66,-.445,1.0,.46,.03);
+ for(let x of [-1,1])box(g,mat(neonPink,true),x*.515,4.66,-.435,.03,.5,.02);
+ for(let s of [-1,1])box(g,mat(neonPink,true),0,4.66+s*.245,-.435,1.06,.03,.02);
+ for(let i=0;i<7;i++)mesh(g,new T.SphereGeometry(.026,8,6),mat(i%2?neonTeal:0xfff9cf,true),-.45+i*.15,4.955,-.47);
+ let scCanvas=document.createElement('canvas');scCanvas.width=512;scCanvas.height=224;
+ let scTex=new T.CanvasTexture(scCanvas);scTex.colorSpace=T.SRGBColorSpace;scTex.anisotropy=4;
+ let scShown='';
+ function shotClockDraw(txt,urgent){let c=scCanvas.getContext('2d');c.fillStyle='#241536';c.fillRect(0,0,512,224);
+  c.strokeStyle='#2affd5';c.lineWidth=5;c.strokeRect(10,10,492,204);
+  c.textAlign='center';c.fillStyle='#ffd391';c.font='italic 900 34px Arial';c.fillText('VIOLET MOTEL',256,48);
+  c.font='900 128px Arial';c.shadowColor=urgent?'#ff4312':'#ff4fd8';c.shadowBlur=26;
+  c.fillStyle=urgent?'#ff6647':'#ffe498';c.fillText(txt,256,182);c.shadowBlur=0;c.fillText(txt,256,182);scTex.needsUpdate=true}
+ // Wired to the real shot clock: `clock` (matchRules.clock, 12/14/18/24s) counts
+ // down in simulation, ends possession at 0, and is host-synced to the guest
+ // (sendFrame/guest frame handler), so both sides render the same digits.
+ const tick=()=>{let txt=freestyle?'--':String(max(0,Math.ceil(clock))).padStart(2,'0');
+  let key=txt+(clock<=3&&!freestyle?'!':'');if(key!==scShown){scShown=key;shotClockDraw(txt,clock<=3&&!freestyle)}}
+ shotClockDraw('12',false);
+ plane(g,new T.MeshBasicMaterial({map:scTex}),0,4.66,-.428,.94,.41);
+ const net=group(g,0,3.04,0);for(let i=0;i<12;i++)for(let s of [-1,1])for(let k=0;k<3;k++){let end=j=>{let a=i*pi/6+s*j*pi/12,r=.282-j*.04;return [r*sin(a),-j*.14,r*cos(a)]};rod(net,mat([0xfff8e4,0xff9ecb,0xc9a7eb][k],true),end(k),end(k+1),.011,.011,4)}
+ return {group:g,net,tick,reset:()=>{scShown=''}};
+}
+const hoopVariants={'Sunset Strip':buildSunsetStrip(),'Violet Motel':buildVioletMotel()};
+function setHoop(name){
+ if(!HOOP_NAMES.includes(name)||name===activeHoop)return;
+ let pulseY=net?net.scale.y:1;
+ for(let k of HOOP_NAMES)hoopVariants[k].group.visible=k===name;
+ activeHoop=name;net=hoopVariants[name].net;net.scale.y=pulseY;
+ hoopTick=hoopVariants[name].tick;hoopVariants[name].reset();try{hoopTick()}catch{} // clock/freestyle not declared yet on first load; face pre-drawn '12', first HUD tick redraws
+}
+function shotClockTick(){hoopTick()}
+// Bake the skyline and fence posts into a few static meshes; each hoop variant
+// is baked into its own group so it can be shown/hidden as one unit.
+function batch(root,parent=scene,excludeNet=null){
  root.updateMatrixWorld(true);
  let groups=new Map;
- root.traverse(o=>{if(!o.isMesh||o.material.map||o.material.transparent||o.parent===net)return;
- let key=o.material.isMeshBasicMaterial?'flat':'lit';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(o)});
+ root.traverse(o=>{if(!o.isMesh||o.material.map||o.material.transparent||o.parent===excludeNet)return;
+  let key=o.material.isMeshBasicMaterial?'flat':'lit';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(o)});
  for(let [key,list] of groups){
- let pos=[],cols=[],v=V();for(let o of list){let a=o.geometry.attributes.position,ix=o.geometry.index,c=o.material.color;
- for(let i=0;i<(ix?ix.count:a.count);i++){v.fromBufferAttribute(a,ix?ix.getX(i):i).applyMatrix4(o.matrixWorld);pos.push(v.x,v.y,v.z);cols.push(c.r,c.g,c.b)}o.removeFromParent()}
- let g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(cols,3));g.computeVertexNormals();mesh(scene,g,key==='flat'?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):new T.MeshStandardMaterial({vertexColors:true,flatShading:true}))}}
-batch(world);batch(hoop);
+  let pos=[],cols=[],v=V();for(let o of list){let a=o.geometry.attributes.position,ix=o.geometry.index,c=o.material.color;
+   for(let i=0;i<(ix?ix.count:a.count);i++){v.fromBufferAttribute(a,ix?ix.getX(i):i).applyMatrix4(o.matrixWorld);pos.push(v.x,v.y,v.z);cols.push(c.r,c.g,c.b)}o.removeFromParent()}
+  let g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(cols,3));g.computeVertexNormals();mesh(parent,g,key==='flat'?new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}):new T.MeshStandardMaterial({vertexColors:true,flatShading:true}))}}
+batch(world);
+for(let k of HOOP_NAMES)batch(hoopVariants[k].group,hoopVariants[k].group,hoopVariants[k].net);
+setHoop(DEFAULT_HOOP);
 const shadowMat=ink(128,128,c=>{let g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'#1d1631a8');g.addColorStop(.65,'#1d163154');g.addColorStop(1,'#1d163100');c.fillStyle=g;c.fillRect(0,0,128,128)});
 function shadow(w,h){let m=plane(scene,shadowMat,0,.012,0,w,h);m.rotation.x=-pi/2;return m}
 // Ball matched to "Low Poly Cartoon Basketball Ball Free" by chroma3d
@@ -2612,7 +2755,7 @@ if(phase==='live'&&off===me&&!clearNeeded&&!carry&&!posting&&range(me)<3.35&&cha
  $('tip').hidden=false;
  $('tip').textContent=rimDrive(me)?btn+'   •   Hold to dunk, release in green':range(me)<2.48?btn+'   •   Hold for layup, release in green':(pad.active?(pad.ps?'R2':'RT'):'Shift')+'   •   Drive to dunk';
 }
-$('time').textContent=String(max(0,Math.ceil(clock))).padStart(2,'0');$('time').style.color=clock<=3?'#ff6647':'#ffe498';
+$('time').textContent=String(max(0,Math.ceil(clock))).padStart(2,'0');$('time').style.color=clock<=3?'#ff6647':'#ffe498';shotClockTick();
 flashTime-=dt;if(flashTime<0)$('flash').textContent='';stamHud();
 drawScene()}
 requestAnimationFrame(render)}
@@ -2709,7 +2852,7 @@ function dressPlayer(p,style={}){
  sunlit(p.root,true);
  if(p.jerseyNum!==num){p.jerseyNum=num;drawJersey(p.jerseyCanvas,p.id,num);p.jerseyTex.needsUpdate=true}
 }
-let config={gauge:'Classic',inkColor:'Gold',gaugeSize:'Medium',anchor:'Right',showGauge:true,target:21,clock:12,byTwo:true,difficulty:'normal',sfx:.75,halftone:true},look={number:'01',skin:2,hair:0,shoe:3,upper:0,trim:2,sole:0,ball:0,seam:0,finish:0,trail:1,trailColor:0,trailLength:1,trailWidth:1},homeOpen=false;
+let config={gauge:'Classic',inkColor:'Gold',gaugeSize:'Medium',anchor:'Right',showGauge:true,target:21,clock:12,byTwo:true,difficulty:'normal',sfx:.75,halftone:true,hoop:DEFAULT_HOOP},look={number:'01',skin:2,hair:0,shoe:3,upper:0,trim:2,sole:0,ball:0,seam:0,finish:0,trail:1,trailColor:0,trailLength:1,trailWidth:1},homeOpen=false;
 let rrPage='home',rrPaused=false,rrSpin=0,rrTime=0,rrIndex=0,rrAxis=0,rrPointer=null;
 const cpuBallStyle={ball:2,seam:1,finish:1,trail:3,trailColor:7,trailLength:1,trailWidth:1};
 let currentBallStyle=null;
@@ -2717,7 +2860,7 @@ function syncBallStyle(){
  const desired=homeOpen||off===me?look:(remoteLook||cpuBallStyle);
  if(desired!==currentBallStyle){currentBallStyle=desired;applyBallStyle(desired)}
 }
-const rrOptions={gauge:['Classic','Arc','Rail'],inkColor:['Gold','Ice','Rose','White','Violet'],gaugeSize:['Small','Medium','Large'],anchor:['Right','Left','Above','Bottom'],showGauge:[true,false],target:[11,15,21,31],clock:[12,14,18,24],byTwo:[false,true],difficulty:['easy','normal','hard'],halftone:[false,true],hair:[0,1,2,3,4],shoe:[0,1,2,3],upper:[0,1,2,3,4,5,6,7],trim:[0,1,2,3,4,5,6,7],sole:[0,1,2,3,4,5,6,7],skin:[0,1,2,3,4,5],ball:[0,1,2,3,4,5,6,7],seam:[0,1,2,3,4,5,6,7],finish:[0,1,2,3],trail:[0,1,2,3,4,5],trailColor:[0,1,2,3,4,5,6,7],trailLength:[0,1,2,3],trailWidth:[0,1,2,3]};
+const rrOptions={gauge:['Classic','Arc','Rail'],inkColor:['Gold','Ice','Rose','White','Violet'],gaugeSize:['Small','Medium','Large'],anchor:['Right','Left','Above','Bottom'],showGauge:[true,false],target:[11,15,21,31],clock:[12,14,18,24],byTwo:[false,true],difficulty:['easy','normal','hard'],halftone:[false,true],hoop:HOOP_NAMES,hair:[0,1,2,3,4],shoe:[0,1,2,3],upper:[0,1,2,3,4,5,6,7],trim:[0,1,2,3,4,5,6,7],sole:[0,1,2,3,4,5,6,7],skin:[0,1,2,3,4,5],ball:[0,1,2,3,4,5,6,7],seam:[0,1,2,3,4,5,6,7],finish:[0,1,2,3],trail:[0,1,2,3,4,5],trailColor:[0,1,2,3,4,5,6,7],trailLength:[0,1,2,3],trailWidth:[0,1,2,3]};
 try{
  const data={};
  for(let obj of [config,look])for(let k in obj){
@@ -2769,12 +2912,12 @@ const rrIcons={
  right:'M9 5L16 12 9 19',back:'M20 12H4M11 5L4 12 11 19'
 };
 function rrIcon(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" fill="'+(k==='play'?'currentColor':'none')+'"><path d="'+rrIcons[k]+'"/></svg>'}
-const rrNames={gauge:'Style',inkColor:'Fill color',gaugeSize:'Size',anchor:'Position',showGauge:'Show meter',target:'Play to',clock:'Shot clock',byTwo:'Win by two',difficulty:'CPU level',sfx:'Court sounds',halftone:'Halftone shading',number:'Jersey',hair:'Hair',shoe:'Model',upper:'Upper',trim:'Trim',sole:'Sole',skin:'Skin tone',ball:'Panels',seam:'Seams',finish:'Finish',trail:'Trail',trailColor:'Trail color',trailLength:'Length',trailWidth:'Width'};
+const rrNames={gauge:'Style',inkColor:'Fill color',gaugeSize:'Size',anchor:'Position',showGauge:'Show meter',target:'Play to',clock:'Shot clock',byTwo:'Win by two',difficulty:'CPU level',sfx:'Court sounds',halftone:'Halftone shading',hoop:'Hoop',number:'Jersey',hair:'Hair',shoe:'Model',upper:'Upper',trim:'Trim',sole:'Sole',skin:'Skin tone',ball:'Panels',seam:'Seams',finish:'Finish',trail:'Trail',trailColor:'Trail color',trailLength:'Length',trailWidth:'Width'};
 function rrRow(k){
- let locked=!!onlineRole&&['target','clock','byTwo','difficulty'].includes(k),title=rrNames[k],v=rrPage==='locker'?look[k]:locked?matchRules[k]:config[k],content='';
+ let locked=(!!onlineRole&&['target','clock','byTwo','difficulty'].includes(k))||(onlineRole==='guest'&&k==='hoop'),title=rrNames[k],v=rrPage==='locker'?look[k]:locked?matchRules[k]:config[k],content='';
  if(k==='sfx')content='<input aria-label="'+title+'" type="range" min="0" max="100" step="5" value="'+Math.round(v*100)+'"><output>'+Math.round(v*100)+'%</output>';
  else{
-  let desc=k==='shoe'?shoeNames[v]:k==='hair'?rrHair[v]:k==='finish'?ballFinishes[v]:k==='trail'?trailStyles[v]:k==='trailLength'?trailLengths[v][0]:k==='trailWidth'?trailWidths[v][0]:k==='clock'?v+' s':k==='target'?v+' pts':typeof v==='boolean'?(v?'On':'Off'):v;
+  let desc=k==='shoe'?shoeNames[v]:k==='hair'?rrHair[v]:k==='finish'?ballFinishes[v]:k==='trail'?trailStyles[v]:k==='trailLength'?trailLengths[v][0]:k==='trailWidth'?trailWidths[v][0]:k==='clock'?v+' s':k==='target'?v+' pts':typeof v==='boolean'?(v?'On':'Off'):k==='hoop'&&locked?v+' \u00b7 host':v;
   const chipPalettes={ball:ballPanels,seam:ballSeams,trailColor:trailColors};
   if(['skin','upper','trim','sole','ball','seam','trailColor'].includes(k)){
    desc=rrOptions[k].map(i=>{
@@ -2796,7 +2939,7 @@ function rrBuild(i=0){
  '<div class="rrMeta">To '+config.target+' &nbsp; / &nbsp; '+config.clock+'s clock &nbsp; / &nbsp; '+(config.byTwo?'Win by 2':'Win by 1')+'</div>':
  '<h2>'+(locker?'Locker room':'Settings')+'</h2>'+
  (locker?'<h3>Player</h3>'+['number','hair','skin','shoe','upper','trim','sole'].map(rrRow).join('')+'<h3>Ball &amp; trail</h3>'+['ball','seam','finish','trail','trailColor','trailLength','trailWidth'].map(rrRow).join('')+'<button class="rrAction" data-row data-turn>Turn player '+rrIcon('right')+'</button>':
- '<button class="rrAction" data-row data-meter>Shot meter'+rrIcon('right')+'</button><button class="rrAction" data-row data-device>Controller'+rrIcon('right')+'</button><h3>'+(onlineRole?'Online match · Locked':rrPaused?'Match · Next game':'Match')+'</h3>'+['target','clock','byTwo','difficulty'].filter(k=>!onlineRole||k!=='difficulty').map(rrRow).join('')+'<h3>Audio &amp; display</h3>'+['sfx','halftone'].map(rrRow).join(''))+
+ '<button class="rrAction" data-row data-meter>Shot meter'+rrIcon('right')+'</button><button class="rrAction" data-row data-device>Controller'+rrIcon('right')+'</button><h3>'+(onlineRole?'Online match · Locked':rrPaused?'Match · Next game':'Match')+'</h3>'+['target','clock','byTwo','difficulty'].filter(k=>!onlineRole||k!=='difficulty').map(rrRow).join('')+'<h3>Court</h3>'+['hoop'].map(rrRow).join('')+'<h3>Audio &amp; display</h3>'+['sfx','halftone'].map(rrRow).join(''))+
  (locker?'':'<p class="rrCredit">Ball: \u201cLow Poly Cartoon Basketball Ball Free\u201d by chroma3d, <a href="https://sketchfab.com/3d-models/low-poly-cartoon-basketball-ball-free-555627427c054e3fa163a57f540e1b34" target="_blank" rel="noopener">Sketchfab</a>, CC BY 4.0. Dribble: Blankened \u2014 Freesound, CC0.</p>')+
  '<button data-row class="rrAction" data-back>'+rrIcon('back')+(rrPaused?'Back to pause':'Main menu')+'</button>';
  rrPanel.innerHTML='<div class="rrBody"><div class="rrStamp"><i></i> Sunset Park &nbsp; / &nbsp; 1 on 1</div>'+html+'</div>';
@@ -2819,6 +2962,7 @@ function rrAdjust(dir,choice){
 }
  if(k==='halftone'&&printing!==obj[k])togglePrint();
  if(k==='sfx')syncAudio();
+ if(k==='hoop'){matchRules.hoop=obj[k];setHoop(obj[k])}
  rrApply();row.outerHTML=rrRow(k);rrSelect(rrIndex)
 }
 function rrAct(){
@@ -3147,6 +3291,8 @@ let onlineRole='',matchRules={...config},remoteInput={},nextSend=0,frameData=nul
 function applyRules(r){
  matchRules={...config};
  for(let k of ['target','clock','byTwo'])if(rrOptions[k].includes(r?.[k]))matchRules[k]=r[k];
+ if(HOOP_NAMES.includes(r?.hoop))matchRules.hoop=r.hoop;
+ setHoop(matchRules.hoop);
  scoreLabels()
 }
 function restartMatch(){
@@ -3181,7 +3327,7 @@ function netConnected(role){
  if(role==='guest'){me=players[1];cpu=players[0]}
  dressPlayer(me,look);applyRules(config);
  me.score=cpu.score=0;check(players[0],true);menu(false,true);syncAudio();
- transmit({type:'hello',look,rules:{target:config.target,clock:config.clock,byTwo:config.byTwo}})
+ transmit({type:'hello',look,rules:{target:config.target,clock:config.clock,byTwo:config.byTwo,hoop:config.hoop}})
 }
 const objects=[ball,...players.flatMap(p=>[p.root,p.torso,p.head,p.ring,p.shadow,...p.legs.flatMap(l=>[l.shoe,l.thigh,l.shorts,l.hem,l.shin,l.sock,l.knee]),...p.arms.flatMap(a=>[a.upper,a.lower,a.elbow,a.hand,a.wrist,a.cap])])];
 const netVec=V(),netQuat=new T.Quaternion();
@@ -3190,7 +3336,7 @@ function sendFrame(){
  let transforms=[];
  for(let o of objects)for(let n of [...o.position,...o.quaternion,...o.scale])transforms.push(Math.round(n*1000));
  let f=off.fin;
- rememberZone();transmit({type:'frame',id:attemptId,transforms,phase,paused,off:off.id,clock,hold,aim,zone:zone(),clearNeeded,posting,pulse,shake,elapsed,
+ rememberZone();transmit({type:'frame',id:attemptId,transforms,phase,paused,off:off.id,clock,hoop:config.hoop,hold,aim,zone:zone(),clearNeeded,posting,pulse,shake,elapsed,
  fin:f&&{t:f.t,release:f.release,lob:f.lob,lobDelay:f.lobDelay,kind:f.kind,mark:f.mark,center:f.center,zone:f.zone,hand:f.hand,standing:f.standing,standLob:f.standLob,twoHand:f.twoHand,glassT:f.glassT},
  stats:players.map(p=>[p.score,p.move?.t??p.side,p.vx,p.vz,Math.round(p.stam*100)/100]),combo:$('combo').textContent,flash:$('flash').textContent,color:$('flash').style.color,
  bar:ruleBadge.lastChild.style.transform,rule:ruleBadge.hidden?'':ruleBadge.firstChild.textContent,sounds:netSounds.splice(0)})
@@ -3240,7 +3386,7 @@ function receiveNet(m){
  let redraw=phase!==m.phase||off.id!==m.off||players.some(p=>p.score!==m.stats[p.id][0]);
  frameData=m;phase=m.phase;off=players[m.off];def=players[1-m.off];off.fin=m.fin;def.fin=null;
  for(let p of players){[p.score,p.side,p.vx,p.vz,p.stam]=m.stats[p.id];p.stam??=3}
- clock=m.clock;hold=m.hold;aim=m.aim;guestZone=m.zone;clearNeeded=m.clearNeeded;posting=m.posting;pulse=m.pulse;shake=m.shake;
+ clock=m.clock;if(HOOP_NAMES.includes(m.hoop)&&m.hoop!==activeHoop){matchRules.hoop=m.hoop;setHoop(m.hoop)}hold=m.hold;aim=m.aim;guestZone=m.zone;clearNeeded=m.clearNeeded;posting=m.posting;pulse=m.pulse;shake=m.shake;
  if(redraw)hud();if(m.paused)guestDraw(1);
  const localText=t=>String(t).replace(/YOU|CPU|RIVAL/g,v=>v==='YOU'?'P1':'YOU');
  $('combo').textContent=String(m.combo).slice(0,64);flash(localText(m.flash),.3,m.color);
