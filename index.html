@@ -555,14 +555,14 @@ const shade=(c,f)=>new T.Color(c).multiplyScalar(f).getHex();
 // (Dead loft/merge helpers removed in 1.5: zero references in the game script.)
 // Original in-house brands: own silhouettes and marks, no borrowed logos.
 // Original club identities. Slot zero preserves the existing player-specific kit.
-const clubNames=['Classic','Flare','Fins'],editions=['Away','Home','Alternate'];
+const clubNames=['Classic','Flare','Fins'],editions=['Home','Home','Away'] /* 0 retired Away->Home, 1=Home, 2=renamed Away */;
 const clubColors=[
- [['#087f97','#122742','#fff3d6'],['#fff3d6','#122742','#09bace'],['#122742','#12cada','#ffad53']],
- [['#491555','#ff5836','#ffda60'],['#fff4dc','#511746','#f54b28'],['#ff622b','#3a123f','#ffd962']],
- [['#102645','#12ccbd','#e0f4ff'],['#e8fbff','#133454','#00abac'],['#0bb5ad','#102848','#ffeb90']]
+ [['#fff3d6','#122742','#09bace'],['#fff3d6','#122742','#09bace'],['#122742','#12cada','#ffad53']],
+ [['#fff4dc','#511746','#f54b28'],['#fff4dc','#511746','#f54b28'],['#ff622b','#3a123f','#ffd962']],
+ [['#e8fbff','#133454','#00abac'],['#e8fbff','#133454','#00abac'],['#0bb5ad','#102848','#ffeb90']]
 ];
-function clubPalette(id,team,edition){
- return !team&&id?[['#c22e1c','#fff3d6','#50172b'],['#fff3d6','#a72226','#ff7237'],['#50172b','#ff7237','#fff3d6']][edition]:clubColors[team][edition]
+function clubPalette(id,team,edition){edition=edition===2?2:1;
+ return !team&&id?[['#fff3d6','#a72226','#ff7237'],['#fff3d6','#a72226','#ff7237'],['#50172b','#ff7237','#fff3d6']][edition]:clubColors[team][edition]
 }
 function clubArt(c,id,num,team,edition){
  const [base,edge,pop]=clubPalette(id,team,edition),ink=edition===1||edition===2&&team?edge:'#fff8e5';
@@ -669,8 +669,8 @@ function jerseyGeo(){
  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  g.setIndex(idx);g.computeVertexNormals();return g;
 }
-function drawJersey(cv,id,num,team=0,edition=0){
- if(team||edition)return clubArt(cv.getContext("2d"),id,num,team,edition);
+function drawJersey(cv,id,num,team=0,edition=0){edition=edition===2?2:1;
+ return clubArt(cv.getContext("2d"),id,num,team,edition);
  let c=cv.getContext('2d'),W=cv.width,H=cv.height;
  let base=id?['#f6542f','#c22e1c']:['#0bb3c4','#066b7d'],
      trim=id?'#fff3d6':'#122742',accent=id?'#5c1710':'#fff3d6',ink=id?'#fff6cf':'#ffffff';
@@ -3335,7 +3335,7 @@ function dressPlayer(p,style={}){
  for(let l of p.legs){
   let sd=[[0,2,0],[1,5,0],[6,4,0],[0,2,0]][shoe],so=(k,i)=>style?.[k]===-1?sd[i]:opt(k,8,sd[i]);buildShoe(l.shoe,shoe,so("upper",0),so("trim",1),so("sole",2))
  }
- const team=opt('team',3),edition=opt('edition',3),shorts=opt('shortStyle',3);
+ const team=opt('team',3),edition=opt('edition',3)===2?2:1,shorts=opt('shortStyle',3);
  const key=[team,edition,shorts,num].join('/');
  if(p.kitKey!==key){
   const classic=!team&&!edition,[base,edge,pop]=clubPalette(p.id,team,edition).map(h=>parseInt(h.slice(1),16));
@@ -3351,7 +3351,7 @@ function dressPlayer(p,style={}){
  }
  sunlit(p.root,true);
 }
-let config={shotPlace:'Ring',stamPlace:'Ring',inkColor:'Gold',gaugeSize:'Medium',showGauge:true,target:21,clock:12,byTwo:true,difficulty:'normal',sfx:.75,halftone:true,hoop:DEFAULT_HOOP},look={team:0,edition:0,shortStyle:0,number:'01',skin:2,hair:0,headband:true,shoe:3,upper:-1,trim:-1,sole:-1,ball:0,seam:0,finish:0,trail:1,trailColor:0,trailLength:1,trailWidth:0},homeOpen=false;
+let config={shotPlace:'Ring',stamPlace:'Ring',inkColor:'Gold',gaugeSize:'Medium',showGauge:true,target:21,clock:12,byTwo:true,difficulty:'normal',sfx:.75,halftone:true,hoop:DEFAULT_HOOP},look={team:0,edition:1,shortStyle:0,number:'01',skin:2,hair:0,headband:true,shoe:3,upper:-1,trim:-1,sole:-1,ball:0,seam:0,finish:0,trail:1,trailColor:0,trailLength:1,trailWidth:0},homeOpen=false;
 let rrPage='home',rrPaused=false,rrSpin=0,rrTime=0,rrIndex=0,rrAxis=0,rrPointer=null;
 const cpuBallStyle={ball:2,seam:1,finish:1,trail:3,trailColor:7,trailLength:1,trailWidth:0};
 let currentBallStyle=null;
@@ -3359,7 +3359,7 @@ function syncBallStyle(){
  const desired=homeOpen||off===me?look:(remoteLook||cpuBallStyle);
  if(desired!==currentBallStyle){currentBallStyle=desired;applyBallStyle(desired)}
 }
-const rrOptions={shotPlace:['Ring','Left','Right','Below','Above'],stamPlace:['Ring','Left','Right','Below','Above'],inkColor:['Gold','Ice','Rose','White','Violet','Green','Blue','Orange','Red','Teal','Lime'],gaugeSize:['Small','Medium','Large'],showGauge:[true,false],target:[11,15,21,31],clock:[12,14,18,24],byTwo:[false,true],difficulty:['easy','normal','hard'],halftone:[false,true],hoop:HOOP_NAMES,team:[0,1,2],edition:[0,1,2],shortStyle:[0,1,2],hair:[0,1,2,3,4,5,6,8,9],headband:[true,false],shoe:[0,1,2,3],upper:[-1,0,1,2,3,4,5,6,7],trim:[-1,0,1,2,3,4,5,6,7],sole:[-1,0,1,2,3,4,5,6,7],skin:[0,1,2,3,4,5],ball:[0,1,2,3,4,5,6,7,8,9],seam:[0,1,2,3,4,5,6,7],finish:[0,1,2,3],trail:[0,1,2,3,4,5],trailColor:[0,1,2,3,4,5,6,7,8,9]};
+const rrOptions={shotPlace:['Ring','Left','Right','Below','Above'],stamPlace:['Ring','Left','Right','Below','Above'],inkColor:['Gold','Ice','Rose','White','Violet','Green','Blue','Orange','Red','Teal','Lime'],gaugeSize:['Small','Medium','Large'],showGauge:[true,false],target:[11,15,21,31],clock:[12,14,18,24],byTwo:[false,true],difficulty:['easy','normal','hard'],halftone:[false,true],hoop:HOOP_NAMES,team:[0,1,2],edition:[1,2],shortStyle:[0,1,2],hair:[0,1,2,3,4,5,6,8,9],headband:[true,false],shoe:[0,1,2,3],upper:[-1,0,1,2,3,4,5,6,7],trim:[-1,0,1,2,3,4,5,6,7],sole:[-1,0,1,2,3,4,5,6,7],skin:[0,1,2,3,4,5],ball:[0,1,2,3,4,5,6,7,8,9],seam:[0,1,2,3,4,5,6,7],finish:[0,1,2,3],trail:[0,1,2,3,4,5],trailColor:[0,1,2,3,4,5,6,7,8,9]};
 try{
  const data=JSON.parse(localStorage.getItem('rim-rush-settings-v1')||'{}');
  for(let obj of [config,look])for(let k in obj){
@@ -3367,7 +3367,7 @@ try{
   if(rrOptions[k]?.includes(v)||(k==='number'&&typeof v==='string'&&/^\d{1,2}$/.test(v))||(k==='sfx'&&typeof v==='number'&&v>=0&&v<=1))obj[k]=v
  }
 }catch{}
-if(look.hair===7)look.hair=1;look.trailLength=1;look.trailWidth=0; // static Medium/Slim, old saves normalized
+if(look.hair===7)look.hair=1;if(look.edition!==2)look.edition=1;look.trailLength=1;look.trailWidth=0; // static Medium/Slim, old saves normalized
 function rrApply(){try{localStorage.setItem('rim-rush-settings-v1',JSON.stringify({...config,...look}))}catch{}}
 const rrPanel=document.createElement('div');
 rrPanel.id='rr';rrPanel.hidden=true;document.body.append(rrPanel);
