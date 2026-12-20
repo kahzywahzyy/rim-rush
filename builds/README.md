@@ -41,3 +41,4 @@ and note the rollback in its `BUILD.md`.
 | [1.1](1.1/) | 2026-12-19 | base `21319d0` | Ball less floaty: heavier gravity, shorter flight, deader rim/glass/floor bounces, snappier dribble. See [1.1/BUILD.md](1.1/BUILD.md). |
 | [1.2](1.2/) | 2026-12-19 | base `f29d4d6` | Fadeaway entry transition: body/ball/arm ease-in matched to the exit, ball start captured; visual only, meter/physics untouched. See [1.2/BUILD.md](1.2/BUILD.md). |
 | [1.3](1.3/) | 2026-12-19 | base `a79fde7` | Top UI uniformity, stamina ring on player + customizable meter placements, popup words, fadeaway entry root-cause fix. See [1.3/BUILD.md](1.3/BUILD.md). |
+| [1.4](1.4/) | 2026-12-19 | base `f4c653d` | Fadeaway transitions, driving windmill and two-hand power dunk. See [1.4/BUILD.md](1.4/BUILD.md). |
