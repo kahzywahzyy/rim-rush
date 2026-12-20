@@ -32,3 +32,8 @@ No build step or server is required. `index.html` contains the game, Three.js, a
 - Online room codes with manual invite/reply fallback
 
 Specs and design notes are in `docs/`; the original Codex upload is preserved as `original-codex.html`.
+
+## Credits
+
+- Basketball model reference: “Low Poly Cartoon Basketball Ball Free” by chroma3d, [Sketchfab](https://sketchfab.com/3d-models/low-poly-cartoon-basketball-ball-free-555627427c054e3fa163a57f540e1b34), CC BY 4.0.
+- Dribble sound: Blankened, [Freesound](https://freesound.org/people/Blankened/sounds/505628/), CC0.

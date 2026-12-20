@@ -66,7 +66,7 @@ body:has(#rrLobby:not([hidden])) :is(#brand,#score,#tools,#strip,#meter,#flash,#
  #rr .rrDemo>div:first-child{width:52%;display:grid;place-items:center;flex-shrink:0}
  #rr .rrDemo b{font:1.3em Impact,Arial;color:#47ff96;text-transform:uppercase}
  #rr .rrDemo p{font:bold .83em/1.42 Arial;margin:.45em .7em 0 0;color:#e3e8f0}
-#rr .rrCredit{font:bold .72em/1.4 Arial;color:#9fb0c9;margin:.7em .2em 0}#rr .rrCredit a{color:var(--cyan)}
+
  #rrPreview{position:static;z-index:1;max-width:min(150px,100%);object-fit:contain;aspect-ratio:1;pointer-events:none}
  
  #rr.settings{--unit:clamp(11px,min(1.38vw,1.77vh),23px)}
@@ -127,7 +127,6 @@ body:has(#rrLobby:not([hidden])) :is(#brand,#score,#tools,#strip,#meter,#flash,#
 #rr.device .padCard{transform:skewX(-8deg);background:#23304ae6;border:1px solid #fff3d62e;border-left:.23em solid var(--cyan);border-radius:.12em;box-shadow:0 .11em 0 #0d1425}
 #rr.device .padCard>*{transform:skewX(8deg)}
 #rr.device #padName{font:normal 1.25em/1 Impact,'Arial Black',sans-serif;letter-spacing:.05em}
-#rr .rrCredit{transform:skewX(-8deg);background:#1a2844f0;border-left:.21em solid var(--pop);padding:.55em .7em}
 
 </style>
 <div id="brand"><svg viewBox="0 0 48 48" stroke="currentColor" stroke-width="3.2" fill="none"><circle cx="24" cy="24" r="21" fill="#ff743b"/><path d="M10 8Q31 20 38 40M6 36Q22 16 42 12M3 19Q19 25 18 44M23 3Q27 24 45 27"/></svg><div>RIM RUSH<small>SUNSET PARK</small></div></div>
@@ -402,7 +401,7 @@ setHoop(DEFAULT_HOOP);
 const shadowMat=ink(128,128,c=>{let g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'#1d1631a8');g.addColorStop(.65,'#1d163154');g.addColorStop(1,'#1d163100');c.fillStyle=g;c.fillRect(0,0,128,128)});
 function shadow(w,h){let m=plane(scene,shadowMat,0,.012,0,w,h);m.rotation.x=-pi/2;return m}
 // Ball matched to "Low Poly Cartoon Basketball Ball Free" by chroma3d
-// (Sketchfab, CC BY 4.0; credited in Settings): salmon-orange panels, no
+// (Sketchfab, CC BY 4.0; credited in README): salmon-orange panels, no
 // text or logo, built from large flat quad facets (14 around x 10 tall, so
 // the silhouette reads polygonal). Seam layout traced from the model, not
 // a generic basketball: a straight centre meridian, the cross seam arched
@@ -866,7 +865,7 @@ let me=player(0),cpu=player(1),players=[me,cpu];
 
 // Court sounds only, no music. The dribble is a real recording
 // (embedded below, trimmed from "BasketballBounce.wav" by
-// Blankened — Freesound, CC0, credited in Settings); everything else,
+// Blankened — Freesound, CC0, credited in README); everything else,
 // including the shot release, stays synthesized, and the synthesized
 // bounce doubles as fallback if the sample cannot load.
 ;(()=>{
@@ -2963,8 +2962,7 @@ function rrBuild(i=0){
  '<h2>'+(locker?'Locker room':'Settings')+'</h2>'+
  (locker?'<h3>Player</h3>'+['number','hair','skin','shoe','upper','trim','sole'].map(rrRow).join('')+'<h3>Ball &amp; trail</h3>'+['ball','seam','finish','trail','trailColor','trailLength','trailWidth'].map(rrRow).join('')+'<button class="rrAction" data-row data-turn>Turn player '+rrIcon('right')+'</button>':
  '<button class="rrAction" data-row data-meter>Shot meter'+rrIcon('right')+'</button><button class="rrAction" data-row data-device>Controller'+rrIcon('right')+'</button><h3>'+(onlineRole?'Online match · Locked':rrPaused?'Match · Next game':'Match')+'</h3>'+['target','clock','byTwo','difficulty'].filter(k=>!onlineRole||k!=='difficulty').map(rrRow).join('')+'<h3>Court</h3>'+['hoop'].map(rrRow).join('')+'<h3>Audio &amp; display</h3>'+['sfx','halftone'].map(rrRow).join(''))+
- (locker?'':'<p class="rrCredit">Ball: \u201cLow Poly Cartoon Basketball Ball Free\u201d by chroma3d, <a href="https://sketchfab.com/3d-models/low-poly-cartoon-basketball-ball-free-555627427c054e3fa163a57f540e1b34" target="_blank" rel="noopener">Sketchfab</a>, CC BY 4.0. Dribble: Blankened \u2014 Freesound, CC0.</p>')+
- '<button data-row class="rrAction" data-back>'+rrIcon('back')+(rrPaused?'Back to pause':'Main menu')+'</button>';
+  '<button data-row class="rrAction" data-back>'+rrIcon('back')+(rrPaused?'Back to pause':'Main menu')+'</button>';
  rrPanel.innerHTML='<div class="rrBody"><div class="rrStamp"><i></i> Sunset Park &nbsp; / &nbsp; 1 on 1</div>'+html+'</div>';
  rrSelect(i)
 }
