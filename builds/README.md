@@ -4,7 +4,7 @@ Every shipped build is saved here, labeled, and never overwritten.
 
 ## Current build
 
-**1.18** — see [`1.18/`](1.18/) and [`../VERSION`](../VERSION).
+**1.19** — see [`1.19/`](1.19/) and [`../VERSION`](../VERSION).
 
 The live game is always the root [`index.html`](../index.html) on `main`,
 served at https://kahzywahzyy.github.io/rim-rush/
@@ -56,3 +56,4 @@ and note the rollback in its `BUILD.md`.
 | [1.16](1.16/) | 2026-12-20 | base `7f40c7a` | Seven new clubs and team locations. See [1.16/BUILD.md](1.16/BUILD.md). |
 | [1.17](1.17/) | 2026-12-20 | base `701bf25` | Sunset Park Rays. See [1.17/BUILD.md](1.17/BUILD.md). |
 | [1.18](1.18/) | 2026-12-20 | base `63065ff` | Delta map and level selection, unique shot clocks, glossy Sunset reflections, comic shader restored, dev tools removed. See [1.18/BUILD.md](1.18/BUILD.md). |
+| [1.19](1.19/) | 2026-12-20 | base `82a2c3a` | Sunset Park court renamed Starlight Court (court paint + map selection), Orbit City Comets center-court logo, teams unchanged, old map saves migrate. See [1.19/BUILD.md](1.19/BUILD.md). |
