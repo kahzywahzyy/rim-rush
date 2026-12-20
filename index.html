@@ -1501,7 +1501,7 @@ function swipeContact(dt){
  }
  p.prevPalm=palm;
 }
-function recovered(winner){postReset();ruleReset();off.fin=null;
+function recovered(winner){postReset();ruleReset();if(!off.fin||off.fin.t>=1.1)off.fin=null;
  let changed=loose.from!==winner;
  off=winner;def=winner===me?cpu:me;
  clearNeeded=(changed||loose.needsArc)&&!outside(off);if(changed){clock=matchRules.clock;elapsed=0}else clock=max(clock,1.5);
@@ -1528,7 +1528,7 @@ function chase(dt){
  human(dt);if(onlineRole)remoteMove(dt);else if(freestyle)velocity(cpu,0,0,dt);else if(f.t>.24)toward(cpu,b.x+v.x*.16,b.z+v.z*.16,3.68,dt);else velocity(cpu,0,0,dt);
  for(let p of players){let target=Math.atan2(p.x-b.x,p.z-b.z),d=Math.atan2(sin(target-p.yaw),cos(target-p.yaw));p.yawV=cl((p.yawV||0)+(180*d-24*(p.yawV||0))*dt,-9,9);p.yaw+=p.yawV*dt}
  if(f.t>.092&&boardAttempt(b,v))return; if(f.t>.25&&b.y<1.29){
-  let closest=null,best=.76;for(let p of players){let d=dist(p,b);if(d<best&&(!p.fin||p.fin.t>1.0)&&p.jump<.15&&p.reaching<.17&&p.stun<=0&&(!freestyle||p===me)){best=d;closest=p}}
+  let closest=null,best=.76;for(let p of players){let d=dist(p,b);if(d<best&&(!p.fin||p.fin.t>1.1)&&p.jump<.15&&p.reaching<.17&&p.stun<=0&&(!freestyle||p===me)){best=d;closest=p}}
   if(closest)recovered(closest)
  }
 }
@@ -1926,7 +1926,7 @@ function startFinish(posted,lob=false,standing=false,standLob=false){
  $('tip').hidden=true;$('combo').textContent=standing?'STANDING DUNK':standLob?'STANDING LOB':({dunk:lob?'SELF LOB':'POWER DUNK',hook:'JUMP HOOK',scoop:'SCOOP',layup:'FINGER ROLL'})[kind];
 }
 function finWeight(f){
- let u=f.t;return (f.lob?smooth((u+f.lobDelay)/.12):smooth(u/(f.kind==='dunk'?.3:.22)))*(1-smooth((u-.8)/.36))
+ let u=f.t;return (f.lob?smooth((u+f.lobDelay)/.12):smooth(u/(f.kind==='dunk'?.38:.22)))*(1-smooth((u-(f.kind==='dunk'?.92:.8))/(f.kind==='dunk'?.32:.36)))
 }
 function finLift(f){
  // Gravity arc, not a slow rise-and-hang: plant, explode up, apex just
@@ -1934,34 +1934,34 @@ function finLift(f){
  // Layups/scoops stay low and quick; only dunks get full height.
  const t=f.t,dunk=f.kind==='dunk';
  let H=f.standLob?.8:dunk?1.17:f.kind==='hook'?.44:f.kind==='scoop'?.54:.58;
- let apex=dunk?.62:f.kind==='hook'?.54:.52,half=dunk?.44:.38;
+ let apex=dunk?.60:f.kind==='hook'?.54:.52,half=dunk?.50:.38;
  if(t<=apex-half||t>=apex+half)return 0;
  const ss=x=>{x=cl(x);return x*x*x*(10-15*x+6*x*x)};
  // Quintic bump: zero vertical velocity at takeoff, apex and touchdown --
  // no instant launch, no hang, no slam-stop landing. Same height/apex/
  // touchdown as before, so release timing and the meter are untouched.
- return H*Math.pow(max(0,t<apex?ss((t-(apex-half))/half):1-ss((t-apex)/half)),.8);
+ return H*(dunk?(t<apex?ss((t-(apex-half))/half):1-ss((t-apex)/half)):Math.pow(max(0,t<apex?ss((t-(apex-half))/half):1-ss((t-apex)/half)),.8));
 }
 function finStride(f){
  let t=f.t;
  const ss=x=>{x=cl(x);return x*x*x*(10-15*x+6*x*x)};
  if(f.standLob)return .85*ss((t+.2)/.95);
  if(f.lob)return ss((t+f.lobDelay)/(.82+f.lobDelay))+.03*sin(pi*cl((t-.72)/.34));
- if(f.standing)return mix(cl(t/.95),ss(t/.85),.6)+.03*sin(pi*cl((t-.68)/.38));
- if(f.kind==='dunk')return mix(cl(t/1.02),ss(t/.88),.72); // at the rim by release (.72), settle through landing -- no float-in after the slam
+ if(f.standing)return mix(cl(t/1.08),ss(t/.98),.6)+.04*sin(pi*cl((t-.68)/.5));
+ if(f.kind==='dunk')return mix(cl(t/1.1),ss(t/.98),.72)+.035*sin(pi*cl((t-.72)/.48)); // at the rim by release (.72), settle through landing -- no float-in after the slam
  // Near-constant travel speed through the flight with soft ends, instead
  // of the old ease-out glide that decelerated while airborne (the float).
  // Stride now ends at touchdown (.90 / dunk 1.02), not before/after it.
  let s=cl(t/(f.kind==='dunk'?1.02:.90));return mix(s,ss(s),.55);
 }
 function finPath(p,f,h){
- let u=f.t,s=f.hand,load=smooth(u/(f.kind==='dunk'&&!f.lob?.3:.24)),up=smooth((u-(f.kind==='dunk'?.18:.14))/(f.kind==='dunk'?.34:.36));
+ let u=f.t,s=f.hand,load=smooth(u/(f.kind==='dunk'&&!f.lob?.36:.24)),up=smooth((u-(f.kind==='dunk'?.1:.14))/(f.kind==='dunk'?.44:.36));
  let local=V(s*.18,h+.31,-.39);
  if(f.kind==='dunk'){
   local.lerp(V(s*.34,h+1.286,-.155),up);if(f.standing)local.x*=.4; // two hands centered, same path/timing
-  if(!f.lob){local.y-=.2*sin(pi*cl(u/.34));local.x+=s*.14*sin(pi*cl(u/.5))} // gather dip + wind back before the rise
+  if(!f.lob){local.y-=.2*sin(pi*cl(u/.42));local.x+=s*.14*sin(pi*cl(u/.56))} // gather dip + wind back before the rise
   let target=local.applyAxisAngle(V(0,1,0),p.yaw).add(p.root.position);
-  target.lerp(V(0,3.39,0),smooth((u-.51)/.151));target.y-=.387*smooth((u-.63)/.13);
+  target.lerp(V(0,3.39,0),smooth((u-.46)/.22));target.y-=.387*smooth((u-.6)/.18);
   
   if(f.lob&&u<.51){
    let glass=V(s*.27,3.68,-.27),gt=f.glassT??.14,out=u<gt,t=cl(out?(u+f.lobDelay)/(gt+f.lobDelay):(u-gt)/(.51-gt));
@@ -1994,15 +1994,15 @@ function finArm(p,s,b,hint,h){
   let under=V(s*.025,-.127,.079);
   if(dunk)under.lerp(V(s*.055,.077,.119),smooth((f.t-.51)/.14));
   local.add(under);
-  if(dunk&&!f.miss&&!f.blocked&&f.t>.64)local.lerp(V(s*.18,3.05,-.242),smooth((f.t-.64)/.14));
-  local.lerp(V(s*.42,h+1.02,-.56),smooth((f.t-f.release)/(dunk?.22:.16)));
+  if(dunk&&!f.miss&&!f.blocked&&f.t>.58)local.lerp(V(s*.18,3.05,-.242),smooth((f.t-.58)/.22));
+  local.lerp(V(s*.42,h+1.02,-.56),smooth((f.t-f.release)/(dunk?.32:.16)));
   b.lerp(local,w);hint.lerp(V(s*.84,-.8,.44),w);
  }else{
   let support=local.clone().add(V(s*.14,-.04,.064));
   let away=smooth((f.t-.18)/.24);
   if(f.twoHand)away*=smooth((f.t-.52)/.2);
   support.lerp(V(s*.72,h+.31,.1),away);
-  if(f.standing)support.lerp(V(s*.42,h+1.02,-.56),smooth((f.t-.64)/.14));
+  if(f.standing)support.lerp(V(s*.42,h+1.02,-.56),smooth((f.t-.58)/.22));
   b.lerp(support,w)
  }
 }
@@ -2020,7 +2020,7 @@ function finFoot(p,s,a,b,k){
 }
 function finStep(dt){
  const f=off.fin;f.t+=dt*1.14;let t=f.t;
- if(f.blocked||phase!=='finish'){if(t>1.18)off.fin=null;return}
+ if(t>1.26){off.fin=null;return}if(f.blocked&&phase!=='finish')return
  if(f.lob&&t>=(f.glassT??.14)&&t-dt<(f.glassT??.14)&&phase==="finish")sound("bounce");let step=finStride(f);
  off.x=mix(f.x,f.toX,step);off.z=mix(f.z,f.toZ,step);
  // Entry momentum carries through the gather instead of braking dead at
@@ -2030,7 +2030,7 @@ function finStep(dt){
  off.x+=(f.vx0||0)*.6/1.14*(g-tau*step)*mfade;off.z+=(f.vz0||0)*.6/1.14*(g-tau*step)*mfade;
  off.yaw=f.yaw+f.spin*smooth((t+f.lobDelay)/.55);
  if(phase==='finish')ball.rotation.x+=dt*4.2;
- if(def===me)human(dt);else if(onlineRole)remoteMove(dt);
+ if(phase!=='finish')return;if(def===me)human(dt);else if(onlineRole)remoteMove(dt);
  else{
   if(!def.jump)toward(def,f.toX*.5+f.hand*.22,f.toZ*.49,3.35,dt);
   if(f.contest&&t>f.react&&dist(off,def)<1.94&&!def.jump&&!f.tried){jump(def);f.tried=true}
@@ -2257,7 +2257,7 @@ function velocity(p,vx,vz,dt,forceRate){
  let k=1-Math.exp(-dt*p.rateS);p.vx=mix(p.vx,vx,k);p.vz=mix(p.vz,vz,k)}
 function human(dt){
 let x=+down('KeyD')-down('KeyA')+pad.x,z=+down('KeyS')-down('KeyW')+pad.z,l=max(1,hypot(x,z)),shift=down('ShiftLeft')||down('ShiftRight'),speed=shift||pad.turbo?5.18:4.08;me.hands=me===def&&phase!=='loose'&&(down('KeyE')||pad.up!==0);
-if(me===off&&phase!=='loose'&&(phase==='gather'||me.follow>0||me.fin))return; // shooter locked to momentum until the shot animation ends; loose ball (incl. shootaround after a make) always moves
+if(me===off&&((phase!=='loose'&&(phase==='gather'||me.follow>0||me.fin))||(me.fin&&me.fin.kind==='dunk'&&me.fin.t<1.1)))return; // shooter locked to momentum until the shot animation ends; loose ball (incl. shootaround after a make) always moves
 if(me===def&&phase!=='loose'&&phase!=='air'&&(shift||pad.lock)){let d=max(range(cpu),1.1);x=x/l*3.25+cl((cpu.x*(1-1/d)-me.x)*5,-3.4,3.4);z=z/l*3.25+cl((cpu.z*(1-1/d)-me.z)*5,-3.4,3.4);let k=max(1,hypot(x,z)/(4.95*(me.stam>=1?1:.8+.2*cl(me.stam,0,1))));velocity(me,x/k,z/k,dt)}
 else velocity(me,x/l*speed,z/l*speed,dt)
 }
@@ -2265,7 +2265,7 @@ function simulation(dt){
 for(let p of players){p.px=p.x;p.pz=p.z}
 if(phase==='ready')return;
 if(def.jab)def.jab.dt=dt;
-if(off.fin)finStep(dt);if(phase==='dead'&&freestyle){off.fin=null;off.follow=0;off.move=null;off.stun=0;off.reaching=0;looseStart(V(0,-2.1,.55),'score')}if(phase==='dead'){def.jump=max(0,def.jump-dt);wait-=dt;if(flight){let u=1.22-wait;ball.position.copy(flight.goal);ball.position.y=max(.155,flight.goal.y+(flight.make?-3:1.36)*u-7*u*u);if(!flight.make){ball.position.x+=u*1.8;ball.position.z+=u*1.5}}
+if(off.fin)finStep(dt);if(phase==='dead'&&freestyle){off.follow=0;off.move=null;off.stun=0;off.reaching=0;looseStart(V(0,-2.1,.55),'score')}if(phase==='dead'){def.jump=max(0,def.jump-dt);wait-=dt;if(flight){let u=1.22-wait;ball.position.copy(flight.goal);ball.position.y=max(.155,flight.goal.y+(flight.make?-3:1.36)*u-7*u*u);if(!flight.make){ball.position.x+=u*1.8;ball.position.z+=u*1.5}}
 if(wait<=0){if(freestyle)ballReturn();else if(winGame(off)){phase='over';sound('buzzer');menu(true)}else check(def)}return}
 if(phase==='loose')chase(dt);let active=phase==='live'||phase==='gather';
 if(active){if(!freestyle)clock-=dt;elapsed+=dt;if(elapsed>1.8||posting)$('tip').hidden=true;if(!freestyle&&clock<=0){sound('buzzer');endPoss('SHOT CLOCK');return}
