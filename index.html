@@ -1918,7 +1918,7 @@ function startFinish(posted,lob=false,standing=false,standLob=false){
   yaw:p.yaw,spin:Math.atan2(sin(Math.atan2(nx*radius+nz*cross,max(-.43,nz*radius-nx*cross))-p.yaw),cos(Math.atan2(nx*radius+nz*cross,max(-.43,nz*radius-nx*cross))-p.yaw)),start:ball.position.clone(),release:dunk?.72:posted?.63:scoop?.59:.61,
   react:.17+Math.random()*.21,contest:Math.random()<cpuLevel(.46,.72,.9),blocked:false,swat:null};
  
- f.vx0=p.vx;f.vz0=p.vz;p.yawV=0;f.lob=lob;f.standing=standing;f.standLob=standLob;f.twoHand=standing||standLob;f.glassT=standLob?.24:.14;f.lobDelay=standLob?.55:lob?.4:0;f.t=-f.lobDelay;
+ captureCarry(p);f.vx0=p.vx;f.vz0=p.vz;p.yawV=0;f.lob=lob;f.standing=standing;f.standLob=standLob;f.twoHand=standing||standLob;f.glassT=standLob?.24:.14;f.lobDelay=standLob?.55:lob?.4:0;f.t=-f.lobDelay;
  f.center=.64*(f.release+f.lobDelay)-f.lobDelay;
  beginPressure();f.openZone=(lob?.089:dunk?.074:posted?.082:.095)*(dunk||lob?1:1-.06*cl((d-1.6)/1.5));f.zone=max(dunk||lob?.055:.046,f.openZone*(1-pressure*.62));frozenZone=f.zone;
  f.mark=p===cpu&&(typeof onlineRole==='undefined'||onlineRole!=='host')?f.center+(Math.random()-.5)*cpuLevel(.29,.185,.135):-1;
@@ -1926,7 +1926,7 @@ function startFinish(posted,lob=false,standing=false,standLob=false){
  $('tip').hidden=true;$('combo').textContent=standing?'STANDING DUNK':standLob?'STANDING LOB':({dunk:lob?'SELF LOB':'POWER DUNK',hook:'JUMP HOOK',scoop:'SCOOP',layup:'FINGER ROLL'})[kind];
 }
 function finWeight(f){
- let u=f.t;return (f.lob?smooth((u+f.lobDelay)/.12):smooth(u/.22))*(1-smooth((u-.8)/.36))
+ let u=f.t;return (f.lob?smooth((u+f.lobDelay)/.12):smooth(u/(f.kind==='dunk'?.3:.22)))*(1-smooth((u-.8)/.36))
 }
 function finLift(f){
  // Gravity arc, not a slow rise-and-hang: plant, explode up, apex just
@@ -1947,17 +1947,19 @@ function finStride(f){
  const ss=x=>{x=cl(x);return x*x*x*(10-15*x+6*x*x)};
  if(f.standLob)return .85*ss((t+.2)/.95);
  if(f.lob)return ss((t+f.lobDelay)/(.82+f.lobDelay))+.03*sin(pi*cl((t-.72)/.34));
- if(f.standing)return ss(t/.78)+.03*sin(pi*cl((t-.68)/.38));
+ if(f.standing)return mix(cl(t/.95),ss(t/.85),.6)+.03*sin(pi*cl((t-.68)/.38));
+ if(f.kind==='dunk')return mix(cl(t/1.02),ss(t/.88),.72); // at the rim by release (.72), settle through landing -- no float-in after the slam
  // Near-constant travel speed through the flight with soft ends, instead
  // of the old ease-out glide that decelerated while airborne (the float).
  // Stride now ends at touchdown (.90 / dunk 1.02), not before/after it.
  let s=cl(t/(f.kind==='dunk'?1.02:.90));return mix(s,ss(s),.55);
 }
 function finPath(p,f,h){
- let u=f.t,s=f.hand,load=smooth(u/.24),up=smooth((u-.14)/.36);
+ let u=f.t,s=f.hand,load=smooth(u/(f.kind==='dunk'&&!f.lob?.3:.24)),up=smooth((u-(f.kind==='dunk'?.18:.14))/(f.kind==='dunk'?.34:.36));
  let local=V(s*.18,h+.31,-.39);
  if(f.kind==='dunk'){
   local.lerp(V(s*.34,h+1.286,-.155),up);if(f.standing)local.x*=.4; // two hands centered, same path/timing
+  if(!f.lob){local.y-=.2*sin(pi*cl(u/.34));local.x+=s*.14*sin(pi*cl(u/.5))} // gather dip + wind back before the rise
   let target=local.applyAxisAngle(V(0,1,0),p.yaw).add(p.root.position);
   target.lerp(V(0,3.39,0),smooth((u-.51)/.151));target.y-=.387*smooth((u-.63)/.13);
   
@@ -1992,15 +1994,15 @@ function finArm(p,s,b,hint,h){
   let under=V(s*.025,-.127,.079);
   if(dunk)under.lerp(V(s*.055,.077,.119),smooth((f.t-.51)/.14));
   local.add(under);
-  if(dunk&&!f.miss&&!f.blocked&&f.t>.685)local.lerp(V(s*.18,3.05,-.242),smooth((f.t-.685)/.07));
-  local.lerp(V(s*.42,h+1.02,-.56),smooth((f.t-f.release)/.16));
+  if(dunk&&!f.miss&&!f.blocked&&f.t>.64)local.lerp(V(s*.18,3.05,-.242),smooth((f.t-.64)/.14));
+  local.lerp(V(s*.42,h+1.02,-.56),smooth((f.t-f.release)/(dunk?.22:.16)));
   b.lerp(local,w);hint.lerp(V(s*.84,-.8,.44),w);
  }else{
   let support=local.clone().add(V(s*.14,-.04,.064));
   let away=smooth((f.t-.18)/.24);
-  if(f.twoHand)away*=smooth((f.t-.5)/.12);
+  if(f.twoHand)away*=smooth((f.t-.52)/.2);
   support.lerp(V(s*.72,h+.31,.1),away);
-  if(f.standing)support.lerp(V(s*.42,h+1.02,-.56),smooth((f.t-.685)/.07));
+  if(f.standing)support.lerp(V(s*.42,h+1.02,-.56),smooth((f.t-.64)/.14));
   b.lerp(support,w)
  }
 }
@@ -2012,8 +2014,9 @@ function finFoot(p,s,a,b,k){
   const progress=cl((f.t+f.lobDelay)/(.22+f.lobDelay)),stride=s* sin(progress*4*pi)*sin(pi*progress);
   b.z+=stride*.42;b.y+=.3*Math.pow(max(0,-stride),1.5)
  }
- b.x=mix(b.x,s*.18,w);b.y=mix(b.y,.116+lift+(drive?.17:.02),w);
- b.z=mix(b.z,drive?-.28:.47,w);k.copy(bend(a,b,V(mix(s*.43,s*.22,w),0,-1),.457))
+ let swing=f.kind==='dunk'?smooth((f.t-.35)/.4):0,land=smooth((f.t-.88)/.2);
+ b.x=mix(b.x,mix(s*.18,s*.25,land),w);b.y=mix(b.y,.116+lift+(drive?.17:.02)+.1*sin(pi*swing)*(drive?1:.6),w);
+ b.z=mix(b.z,mix(drive?mix(-.28,.16,swing):mix(.47,.3,swing),drive?-.06:.14,land),w);k.copy(bend(a,b,V(mix(s*.43,s*.22,w),0,-1),.457))
 }
 function finStep(dt){
  const f=off.fin;f.t+=dt*1.14;let t=f.t;
@@ -2397,16 +2400,16 @@ if(carryP&&carryP.step*carryFade>effStep){effStep=carryP.step*carryFade;effS=car
 let gout=attacking&&p.gatherOut&&phase==='live'?p.gatherOut:null,goutFade=0;
 if(gout){if(dt>0)gout.t+=dt;goutFade=1-smooth(gout.t/.18);upshot=smooth(gout.hold/aim)*goutFade;if(goutFade<=0&&dt>0){p.gatherOut=gout=null;goutFade=0}}
 if(p.shotVis&&p.follow>0){if(dt>0)p.shotVis.t+=dt;let q=smooth(p.shotVis.t/.09);upshot=mix(p.shotVis.up,1,q);lift=mix(p.shotVis.lift,air*.5,q)}
-let fallT=1-p.fall/.89,slip=smooth(fallT/.36)*(1-smooth((fallT-.43)/.57)),flail=sin(pi*fallT)*slip,foot=p.fallSide;if(p.fin){lift=finLift(p.fin);let touch=p.fin.kind==='dunk'?1.06:p.fin.kind==='hook'?.92:.90;low=max(low,.1*sin(pi*cl(p.fin.t/.28))**2+.09*sin(pi*cl((p.fin.t-touch)/cl(1.16-touch,.12,.2)))**2)}else if(!attacking&&p.jump)lift=.91*air;let swipe=p.reaching?swipePose(p):0,reachSide=p.swipe||1,pick=p.pickW||0;
+let fallT=1-p.fall/.89,slip=smooth(fallT/.36)*(1-smooth((fallT-.43)/.57)),flail=sin(pi*fallT)*slip,foot=p.fallSide;if(p.fin){lift=finLift(p.fin);let touch=p.fin.kind==='dunk'?1.06:p.fin.kind==='hook'?.92:.90;low=max(low,(p.fin.kind==='dunk'?.16*sin(pi*cl(p.fin.t/.36))**2:.1*sin(pi*cl(p.fin.t/.28))**2)+.09*sin(pi*cl((p.fin.t-touch)/cl(1.16-touch,.12,.2)))**2)}else if(!attacking&&p.jump)lift=.91*air;let swipe=p.reaching?swipePose(p):0,reachSide=p.swipe||1,pick=p.pickW||0;
 if(p.board)lift=.9*air;
 if(m&&!m.post)low+=.083*step;
 
  const gait=p.gait,run=gait?.run||0,push=gait?.push||0,turn=gait?.spin||0;
- const homeBeat=attacking&&!p.fin&&!p.jump&&!posting&&phase!=='loose'?sin(2*pi*p.drib)*(m?1-step:gather?1-smooth(hold/.17):1):0;
+ const homeBeat=attacking&&(!p.fin||p.fin.t<.3)&&!p.jump&&!posting&&phase!=='loose'?sin(2*pi*p.drib)*(m?1-step:gather?1-smooth(hold/.17):1)*(p.fin?1-smooth(p.fin.t/.3):1):0;
  let h=(attacking?.905:.813)+.012*sin(t*4.3)+.17*abs(push)-.047*run-.018*homeBeat-.088*sin(pi*(gait?.settle||0)/.19)**2-low+lift+(attacking?0:.124*air)-.45*slip-.135*sin(upshot*pi)-swipe*.164-pick*.19;
 let fadeAmt=attacking&&p.fade?(gather?smooth(hold/.16):p.follow>0?1-smooth((1-p.follow/(p.follow0||.48)-.55)/.45):gout&&gout.fade?smooth(gout.hold/.16)*goutFade:0):0;
 let lean=-.23*push+.025*p.side*homeBeat+.18*foot*slip+swipe*reachSide*.104+cl((p.vx*cos(p.yaw)-p.vz*sin(p.yaw))*.025,-.13,.13)+effDir*effStep*.115+(m&&!m.post?m.s*.098*sin(pi*2*u)*step:0);
-p.root.position.set(p.x,0,p.z);p.root.rotation.y=p.yaw;p.torso.position.set(lean,h+.02*fadeAmt,-swipe*.12+.185*slip+.17*fadeAmt);p.torso.rotation.set(-.19+.65*slip-.54*swipe-.53*pick+.16*upshot-(attacking?0:.12)-effStep*.15,swipe*.48*reachSide+(effStep>0?effStep*effS*((m?m.k:carryP?.k)==='KeyE'?.75:-.48):.055*sin(p.cycle)*speed),-lean*.64-.37*foot*slip);if(p.fin){let f=p.fin,w=finWeight(f);p.torso.rotation.x+=w*(f.kind==='dunk'?.17:.1);p.torso.rotation.z+=w*f.hand*.135;p.torso.rotation.y+=w*f.hand*.23}
+p.root.position.set(p.x,0,p.z);p.root.rotation.y=p.yaw;p.torso.position.set(lean,h+.02*fadeAmt,-swipe*.12+.185*slip+.17*fadeAmt);p.torso.rotation.set(-.19+.65*slip-.54*swipe-.53*pick+.16*upshot-(attacking?0:.12)-effStep*.15,swipe*.48*reachSide+(effStep>0?effStep*effS*((m?m.k:carryP?.k)==='KeyE'?.75:-.48):.055*sin(p.cycle)*speed),-lean*.64-.37*foot*slip);if(p.fin){let f=p.fin,w=finWeight(f),unwind=1-.6*smooth((f.t-f.release)/.3);p.torso.rotation.x+=w*(f.kind==='dunk'?.17-.13*sin(pi*cl((f.t-.1)/.45))+.16*smooth((f.t-.55)/.17)*(1-smooth((f.t-.85)/.25)):.1);p.torso.rotation.z+=w*f.hand*.135*unwind;p.torso.rotation.y+=w*f.hand*.23*unwind}
 if(!attacking&&p.jump&&p.jab){
  let t=.69-p.jump,wind=sin(pi*t/.69),chop=smooth((t-.17)/.22);
  p.torso.rotation.y+=p.jab.side*wind*(chop*.91-.43);
@@ -2446,7 +2449,7 @@ let a=V(s*.137+lean,h,fadeAmt*.18),b=V(s*((attacking?.25:.395)+effStep*.12)+v*dx
  }
  if(fadeAmt>0){b.z-=(s===shotSide?.34:.24)*fadeAmt;b.y+=(s===shotSide?.11:.03)*fadeAmt;b.x+=s*.05*fadeAmt;k.copy(bend(a,b,V(s*.43,0,-1),.457))}
  l.shoe.rotation.x=p.fin?mix(l.roll-cl(lift/.65)*.4,.3*(p.fin.hand===s?1:-1)*smooth(lift/.3),finWeight(p.fin)):l.roll-cl(lift/.65)*.4;l.shoe.position.copy(b);l.shoe.position.y-=.116;l.shoe.rotation.y=-s*.17+l.pivot;l.knee.position.copy(k);fit(l.thigh,a,k);fit(l.shorts,a.clone().add(V(0,.052,0)),a.clone().lerp(k,.76));fit(l.hem,a.clone().lerp(k,.68),a.clone().lerp(k,.795));articulateLeg(l,k,b)}
-let hand=p.side,path=V(),basket=attacking&&(phase==='live'||phase==='ready'||gather);
+let hand=p.side,path=V(),basket=attacking&&(phase==='live'||phase==='ready'||gather||p.fin&&p.fin.t<.32); // entry blend: dribble arm pose crossfades into finArm, no generic-pose snap
 if(basket){let old=p.drib;if(!m&&!gather)p.drib=(old+dt*(1.78+.62*speed))%1;if(p.drib<old&&phase==='live')sound('bounce');let bounce=1-(2*p.drib-1)**2;
 path.set(hand*(.545+speed*.05+.055*sin(2*pi*p.drib)),.155+bounce*(.85-.19*speed),-.263-speed*.233-.077*sin(pi*2*p.drib));
 
