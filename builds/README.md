@@ -4,7 +4,7 @@ Every shipped build is saved here, labeled, and never overwritten.
 
 ## Current build
 
-**1.0** — see [`1.0/`](1.0/) and [`../VERSION`](../VERSION).
+**1.1** — see [`1.1/`](1.1/) and [`../VERSION`](../VERSION).
 
 The live game is always the root [`index.html`](../index.html) on `main`,
 served at https://kahzywahzyy.github.io/rim-rush/
@@ -38,3 +38,4 @@ and note the rollback in its `BUILD.md`.
 | Version | Date | Source commit | Notes |
 | --- | --- | --- | --- |
 | [1.0](1.0/) | 2026-12-19 | `4303956` | First labeled build. Everything shipped through settings-UI uniformity and credits moved to README. See [1.0/BUILD.md](1.0/BUILD.md). |
+| [1.1](1.1/) | 2026-12-19 | base `21319d0` | Ball less floaty: heavier gravity, shorter flight, deader rim/glass/floor bounces, snappier dribble. See [1.1/BUILD.md](1.1/BUILD.md). |
