@@ -4,7 +4,7 @@ Every shipped build is saved here, labeled, and never overwritten.
 
 ## Current build
 
-**1.8** — see [`1.8/`](1.8/) and [`../VERSION`](../VERSION).
+**1.9** — see [`1.9/`](1.9/) and [`../VERSION`](../VERSION).
 
 The live game is always the root [`index.html`](../index.html) on `main`,
 served at https://kahzywahzyy.github.io/rim-rush/
@@ -46,3 +46,4 @@ and note the rollback in its `BUILD.md`.
 | [1.6](1.6/) | 2026-12-19 | base `28e1876` | Fadeaway momentum through landing. See [1.6/BUILD.md](1.6/BUILD.md). |
 | [1.7](1.7/) | 2026-12-19 | base `e8fe02e` | Pull-up momentum, post footwork and guard arm. See [1.7/BUILD.md](1.7/BUILD.md). |
 | [1.8](1.8/) | 2026-12-19 | base `933e101` | Narrower greens and faster set shots. See [1.8/BUILD.md](1.8/BUILD.md). |
+| [1.9](1.9/) | 2026-12-19 | base `9600361` | Post transitions and depth-tested meters. See [1.9/BUILD.md](1.9/BUILD.md). |

@@ -1322,7 +1322,7 @@ function stamHud(){let show=!freestyle&&!homeOpen&&!lobbyOpen&&!paused;
 for(let p of players){let canvas=$('stam'+p.id);if(!canvas)continue;canvas.hidden=!show;if(!show)continue;
  let g=meterGeom(typeof config!=='undefined'?config.stamPlace:'Ring',p,.66,0),ctx=sizeCanvas(canvas,g);
  paintStam(ctx,g,p.stam??3,(p.stam??3)<1?'#ff773e':p.id?'#ff773e':'#5bf3ed');
- canvas.style.left=g.left+'px';canvas.style.top=g.top+'px'}}
+ placeGauge(canvas,g,p,.66)}}
 function flash(s,t=.9,col='#fff3d6'){let el=$('flash'),fresh=s&&(el.textContent!==s||flashTime<=0);flashTime=t;el.textContent=s;el.style.color=col;if(fresh){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}}
 // Popup lines: shuffle-bag per category, no immediate repeat, all <=18 chars,
 // no YOU/CPU/RIVAL substrings (guest localText rewrite stays safe).
@@ -1849,12 +1849,12 @@ function postMove(k){
  if(!posting||phase!=='live'||off.move)return false;
  if(k!=='KeyQ'&&k!=='KeyE'&&k!=='KeyF'){posting=false;postState.wait=.35;return false}
  const p=off,d=def,st=postState,spin=k!=='KeyE',dir=spin?-1:1;
- const angle=postState.angle,end=Math.atan2(p.x,p.z),turn=dir*((dir*(end-angle)+4*pi)%(2*pi));
+ const angle=p.yaw,end=Math.atan2(p.x,p.z),turn=dir*((dir*(end-angle)+4*pi)%(2*pi));
  const nx=-sin(end),nz=-cos(end),gap=dist(p,d);
  const defenderSide=(-nz*(d.x-p.x)+nx*(d.z-p.z))*dir;
  const tight=gap<1.17&&defenderSide>.19&&!d.reaching&&!d.stun;
  const go=tight?.54:1;
- p.move={post:true,spin,dir,k:'Post',angle,turn,dur:spin?.565:.475,u:0,s:p.side,t:dir,
+ p.move={post:true,source:postSource(p),vx0:p.vx,vz0:p.vz,spin,dir,k:'Post',angle,turn,dur:spin?.565:.475,u:0,s:p.side,t:dir,
    start:p.root.worldToLocal(ball.position.clone()),nx,nz,slide:(spin?1.26:1.03)*go,advance:(spin?1.08:1.27)*go};
  posting=false;st.wait=.78;ai.wantPost=false;queued='';
  chain=chainTime>0&&prev!==k?min(4,chain+1):1;chainTime=.98;prev=k;
@@ -1866,7 +1866,10 @@ function postMove(k){
 function postDelta(m,last){
  const lateral=t=>smooth(t/(m.spin?.69:.54)),forward=t=>smooth((t-(m.spin?.27:.39))/(m.spin?.73:.61));
  const s=m.dir*m.slide*(lateral(m.u)-lateral(last)),a=m.advance*(forward(m.u)-forward(last));
- return [m.nx*a-m.nz*s,m.nz*a+m.nx*s];
+ // Match the incoming backdown velocity, tapering the offset to zero by the exit.
+ const carry=u=>m.dur*u*(1-smooth(u/.52));
+ const dtCarry=carry(m.u)-carry(last);
+ return [m.nx*a-m.nz*s+m.vx0*dtCarry,m.nz*a+m.nx*s+m.vz0*dtCarry];
 }
 function postBall(p,path,m,u){
  if(p!==off)return;
@@ -1874,7 +1877,11 @@ function postBall(p,path,m,u){
    // Shield the cross under the turning hip, then collect on the outside.
    let side=mix(m.s,m.t,smooth((u-.29)/.4));
    path.x=side*.54;path.z=-.30-.24*sin(pi*u);
-   path.y=.156+.746*sin(pi*u)**2;
+   // One bounce at the existing impact cue, then meet the next dribble at its apex.
+   const speed=p.speedVis||0,collect=smooth((u-.68)/.32);
+   path.y=.156+(.799-.18*speed)*cos(pi*u)**2;
+   path.x=mix(path.x,m.t*(.545+speed*.05),collect);
+   path.z=mix(path.z,-.263-speed*.233,collect);
  }else if(posting){
    path.x=mix(path.x,p.side*.457,postState.fade);
    path.y=.155+(path.y-.155)*(1-.13*postState.fade);
@@ -2046,15 +2053,49 @@ function meterCssSize(){
  if(pad.active)base=min(base*1.12,152);else if(meterTouch)base*=.92;
  return Math.round(base*METER_SIZE_FACTOR[config.gaugeSize])
 }
-// Meters are projected DOM canvases (no 3D objects, online protocol unchanged).
+// Local meter textures share the court depth buffer. No network state.
+const meterLayers=new Map();
+function placeGauge(canvas,g,p,radius){
+ let layer=meterLayers.get(canvas);
+ if(!layer){
+  const map=new T.CanvasTexture(canvas);
+  map.colorSpace=T.SRGBColorSpace;map.generateMipmaps=false;map.minFilter=T.LinearFilter;
+  const material=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,toneMapped:false});
+  layer=new T.Mesh(new T.PlaneGeometry(1,1),material);
+  layer.renderOrder=canvas.id==='meter'?42:41;
+  scene.add(layer);meterLayers.set(canvas,layer);canvas.style.visibility='hidden'
+ }
+ layer.visible=p.root.visible;
+ const map=layer.material.map;
+ if(map.userData.width!==canvas.width||map.userData.height!==canvas.height){
+  map.dispose();map.userData.width=canvas.width;map.userData.height=canvas.height
+ }
+ map.needsUpdate=true;
+ if(g.kind==='ring'){
+  layer.rotation.set(-pi/2,0,0);
+  layer.position.set(p.x,.029,p.z);
+  layer.scale.setScalar(radius*g.w/g.rx)
+ }else{
+  // Anchor the bar behind the player while preserving its configured screen coordinates.
+  // Keep the lower edge above the hardwood, including the stacked Below option.
+  const bottom=1-2*(g.top+g.h/2)/innerHeight;
+  const slope=cam.matrixWorld.elements[5]*bottom/cam.projectionMatrix.elements[5]-cam.matrixWorld.elements[9];
+  const floorDepth=slope<0?(cam.position.y-.04)/slope:-Infinity;
+  const depth=max(floorDepth,V(p.x,.98,p.z).applyMatrix4(cam.matrixWorldInverse).z-.55);
+  const px=-2*depth/(innerHeight*cam.projectionMatrix.elements[5]);
+  layer.position.set((g.left-innerWidth/2)*px,(innerHeight/2-g.top)*px,depth).applyMatrix4(cam.matrixWorld);
+  layer.quaternion.copy(cam.quaternion);layer.scale.set(g.w*px,g.h*px,1)
+ }
+}
 // Ring = floor ellipse around the player; Left/Right = vertical bar,
 // Below/Above = horizontal bar. Placement is purely visual/local.
 function projPx(x,y,z){let v=V(x,y,z).project(cam);return [(1+v.x)*innerWidth*.5,(1-v.y)*innerHeight*.5]}
 function meterGeom(place,p,radius,extra=0){
  let size=meterCssSize();
- if(place==='Ring'){let c=projPx(p.x,.02,p.z),ex=projPx(p.x+radius,.02,p.z),ez=projPx(p.x,.02,p.z+radius);
-  let rx=max(26,abs(ex[0]-c[0])),ry=max(10,abs(ez[1]-c[1]));
-  return {kind:'ring',left:c[0],top:c[1],w:2*(rx+16),h:2*(ry+16),cx:rx+16,cy:ry+16,rx,ry}}
+ if(place==='Ring'){
+  const r=radius<.7?80:92;
+  return {kind:'ring',w:224,h:224,cx:112,cy:112,rx:r,ry:r}
+ }
  let vertical=place==='Left'||place==='Right',len=size*1.05;
  let c=projPx(p.x,place==='Above'?2.02:place==='Below'?0:.98,p.z);
  let sidePx=abs(projPx(p.x+.58,.98,p.z)[0]-projPx(p.x,.98,p.z)[0]);
@@ -2064,7 +2105,7 @@ function meterGeom(place,p,radius,extra=0){
   left:c[0]+(place==='Left'?-off:place==='Right'?off:0),
   top:c[1]+(place==='Above'?-off:place==='Below'?off:0)}}
 function sizeCanvas(canvas,g){
- let dpr=min(devicePixelRatio||1,2),w=max(24,Math.round(g.w)),h=max(24,Math.round(g.h));
+ let dpr=g.kind==='ring'?1:min(devicePixelRatio||1,2),w=max(24,Math.round(g.w)),h=max(24,Math.round(g.h));
  if(canvas._w!==w||canvas._h!==h||canvas._dpr!==dpr){canvas._w=w;canvas._h=h;canvas._dpr=dpr;
   canvas.style.width=w+'px';canvas.style.height=h+'px';canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
  let ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);return ctx}
@@ -2084,13 +2125,13 @@ function meterTick(ctx,g,t,len,w,color){
  ctx.moveTo(x-dx*len/2,y-dy*len/2);ctx.lineTo(x+dx*len/2,y+dy*len/2);ctx.stroke()}
 function paintShot(ctx,g,value,center,width,locked=false){
  let fill=cl(value),green='#47ff96',inside=abs(value-center)<=width;
- ctx.shadowColor='#07152abb';ctx.shadowBlur=6;ctx.shadowOffsetY=3;
- seg(ctx,g,0,1,'#0d1425',15);ctx.shadowColor='transparent';
- seg(ctx,g,0,1,'#fff3d6',11);seg(ctx,g,0,1,'#141b2b',8);
+ ctx.shadowColor='transparent';
+ seg(ctx,g,0,1,'#091428',14);
+ seg(ctx,g,0,1,'#fff3d6',10);seg(ctx,g,0,1,'#18253b',8);
  seg(ctx,g,0,fill,shotColors[config.inkColor],7);
  if(inside&&fill>center-width)seg(ctx,g,max(0,center-width),fill,'#baffd6',7);
  seg(ctx,g,max(0,center-width),min(1,center+width),'#0d7a43',9);
- seg(ctx,g,max(0,center-width),min(1,center+width),green,6);
+ seg(ctx,g,max(0,center-width),min(1,center+width),green,g.kind==='ring'?10:6);
  meterTick(ctx,g,center-width,20,3,'#0d1425');meterTick(ctx,g,center+width,20,3,'#0d1425');
  meterTick(ctx,g,center,15,2.5,'#fff3d6');
  meterTick(ctx,g,fill,22,5,locked?'#fff3d6':'#0d1425');
@@ -2101,10 +2142,10 @@ function paintStam(ctx,g,stam,color){
    let arc=(a0,a1,col,w)=>{if(a1<=a0)return;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='butt';ctx.beginPath();
     for(let j=0;j<=24;j++){let a=mix(a0,a1,j/24)*pi/180,x=g.cx+g.rx*cos(a),y=g.cy+g.ry*sin(a);j?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()};
    let a0=-90+i*120+10,a1=a0+100;
-   arc(a0,a1,'#0d1425',13);arc(a0,a1,'#fff3d6',9);arc(a0,a1,'#141b2b',6);arc(a0,a0+100*f,color,5);
+   arc(a0,a1,'#091428',10);arc(a0,a1,'#354259',7);arc(a0,a0+100*f,color,5);
   }else{
    let t0=i/3+.02,t1=(i+1)/3-.02;
-   seg(ctx,g,t0,t1,'#0d1425',13);seg(ctx,g,t0,t1,'#fff3d6',9);seg(ctx,g,t0,t1,'#141b2b',6);
+   seg(ctx,g,t0,t1,'#091428',9);seg(ctx,g,t0,t1,'#354259',6);
    seg(ctx,g,t0,t0+(t1-t0)*f,color,5)}}}
 function previewGeom(place,radiusPx,extra,cx,cy,scale){
  if(place==='Ring')return {kind:'ring',cx,cy,rx:radiusPx,ry:radiusPx*.42};
@@ -2148,7 +2189,7 @@ function drawMeter(){
  let extra=config.shotPlace!=='Ring'&&config.shotPlace===config.stamPlace?24:0;
  let g=meterGeom(config.shotPlace,me,.78,extra),ctx=sizeCanvas(meter,g);
  paintShot(ctx,g,meterLast.value,meterLast.center,meterLast.width,meterLast.locked);
- meter.style.left=g.left+'px';meter.style.top=g.top+'px'
+ placeGauge(meter,g,me,.78)
 }
 function gradeRelease(mark,center,width,contest,d=0){
  const error=abs(mark-center),perfect=mark>=0&&error<=width;
@@ -2200,6 +2241,7 @@ function startFinish(posted,lob=false,standing=false,standLob=false){
   react:.17+Math.random()*.21,contest:Math.random()<cpuLevel(.46,.72,.9),blocked:false,swat:null};
  
  captureCarry(p);p.shotVis=null;f.vx0=p.vx;f.vz0=p.vz;p.yawV=0;f.lob=lob;f.standing=standing;f.standLob=standLob;// Select from approach, leaving standing dunks and glass lobs intact.
+ if(posted&&kind==='hook')f.source=postSource(p);
  if(dunk&&!standing&&!lob){
   f.style=abs(sideInput)>.45||abs(p.x)>1.05?'windmill':d>1.85?'power':null;
   f.source=poseSource(p)
@@ -2747,10 +2789,19 @@ function poseSource(p){
  const part=o=>({pos:o.position.clone(),rot:o.quaternion.clone()});
  return {body:part(p.torso),head:part(p.head),hands:p.arms.map(a=>a.hand.position.clone())}
 }
+// Post transitions start at the visible backdown pose, even halfway through a step.
+function postSource(p){
+ const source=poseSource(p);
+ source.soles=p.legs.map(l=>l.shoe.quaternion.clone());
+ source.feet=p.legs.map(l=>p.root.localToWorld(l.shoe.position.clone().add(V(0,.116,.016).applyQuaternion(l.shoe.quaternion)).sub(V(0,0,.016))));
+ source.plant=source.feet[0].y<=source.feet[1].y?0:1;
+ return source
+}
 function pose(p,dt,t){
- const source=p.fin?.source||p.shotVis?.source||(p===off&&phase==='gather'?p.entry?.source:p.gatherOut?.source);
- const age=p.fin?p.fin.t:p.shotVis?p.shotVis.t:p===off&&phase==='gather'?p.entryT:p.gatherOut?.t;
- const residual=source?1-smooth(age/(p.fin?.kind==='dunk'?.165:p.shotVis?.095:.14)):0;
+ const pivot=p.move?.post?p.move:null;
+ const source=pivot?.source||p.fin?.source||p.shotVis?.source||(p===off&&phase==='gather'?p.entry?.source:p.gatherOut?.source);
+ const age=pivot?pivot.u*pivot.dur:p.fin?p.fin.t:p.shotVis?p.shotVis.t:p===off&&phase==='gather'?p.entryT:p.gatherOut?.t;
+ const residual=source?1-smooth(age/(source.feet?(pivot?.spin?.18:.16):p.fin?.kind==='dunk'?.165:p.shotVis?.095:.14)):0;
 let attacking=p===off,m=p.move,speedRaw=cl(hypot(p.vx,p.vz)/4);if(dt>0)p.speedVis=mix(p.speedVis??speedRaw,speedRaw,1-Math.exp(-12*dt));let speed=p.speedVis??speedRaw,u=m?m.u:0,step=m?sin(pi*u)**2:0,gather=attacking&&phase==='gather',upshot=gather?smooth((p.entryT||0)/aim):p.follow>0?1:0,air=p.jump>0?sin(pi*p.jump/.69):0,lift=air*.5+(gather?.49*smooth(((p.entryT||0)-.2)/max(.15,aim-.2)):0),low=m?.178*step:0;
 // Carry-over: a cancelled move's pose decays into the next state over
 // ~.16s instead of being discarded at near-peak crouch in one frame.
@@ -2797,6 +2848,12 @@ if(!attacking&&p.jump&&p.jab){
   p.torso.rotation.x-=.096*step;
   p.torso.rotation.y+=m.s*plant*(m.k==='KeyE'?.29:-.225)
  }
+ if(pivot){
+  // Shoulder leads the spin. Drop steps load the outside hip before opening up.
+  const load=sin(pi*cl(u/.7))**2;
+  p.torso.rotation.y+=pivot.dir*load*(pivot.spin?.36:.21);
+  p.torso.rotation.z-=pivot.dir*load*(pivot.spin?.09:.155)
+ }
  p.head.rotation.x=-p.torso.rotation.x-.075;postPose(p);
  if(p.fin?.style){
   const f=p.fin,w=dunkAccent(f);
@@ -2839,7 +2896,17 @@ let a=V(s*.137+lean,h,fadeAmt*.18),b=V(s*((attacking?.25:.395)+effStep*.12)+v*dx
   k.copy(bend(a,b,V(s*.43,0,-1),.457))
  }
  if(fadeAmt>0){let ff=gather?fadeAmt*smooth((eT-.12)/.18):fadeAmt;b.z-=(s===shotSide?.34:.24)*ff;b.y+=(s===shotSide?.11:.03)*ff;b.x+=s*.05*ff;k.copy(bend(a,b,V(s*.43,0,-1),.457))}
- l.shoe.rotation.x=p.fin?mix(l.roll-cl(lift/.65)*.4,.3*(p.fin.hand===s?1:-1)*smooth(lift/.3),finWeight(p.fin)):l.roll-cl(lift/.65)*.4;l.shoe.position.copy(b);l.shoe.position.y-=.116;l.shoe.rotation.y=-s*.17+l.pivot;l.knee.position.copy(k);fit(l.thigh,a,k);fit(l.shorts,a.clone().add(V(0,.052,0)),a.clone().lerp(k,.76));fit(l.hem,a.clone().lerp(k,.68),a.clone().lerp(k,.795));articulateLeg(l,k,b)}
+ if(source?.feet&&age<.17){
+  const i=p.legs.indexOf(l),anchor=i===source.plant;
+  const w=1-smooth(age/(anchor?.165:.105));
+  const foot=p.root.worldToLocal(source.feet[i].clone());
+  b.lerp(foot,w);
+  if(!anchor)b.y+=.058*sin(pi*cl(age/.17))**2;
+  a.y=mix(a.y,p.torso.position.y,residual);
+  a.z=mix(a.z,p.torso.position.z,residual);
+  k.copy(bend(a,b,V(s*.58,0,-1),.457))
+ }
+ l.shoe.rotation.x=p.fin?mix(l.roll-cl(lift/.65)*.4,.3*(p.fin.hand===s?1:-1)*smooth(lift/.3),finWeight(p.fin)):l.roll-cl(lift/.65)*.4;l.shoe.position.copy(b);l.shoe.position.y-=.116;l.shoe.rotation.y=-s*.17+l.pivot;if(source?.soles&&residual>0)l.shoe.quaternion.slerp(source.soles[p.legs.indexOf(l)],residual);l.knee.position.copy(k);fit(l.thigh,a,k);fit(l.shorts,a.clone().add(V(0,.052,0)),a.clone().lerp(k,.76));fit(l.hem,a.clone().lerp(k,.68),a.clone().lerp(k,.795));articulateLeg(l,k,b)}
 let hand=p.side,path=V(),basket=attacking&&(phase==='live'||phase==='ready'||gather||p.fin&&p.fin.t<.32); // entry blend: dribble arm pose crossfades into finArm, no generic-pose snap
 if(basket){let old=p.drib;if(!m&&!gather)p.drib=(old+dt*(1.92+.66*speed))%1;if(p.drib<old&&phase==='live')sound('bounce');let bounce=1-abs(2*p.drib-1)**1.45;
 path.set(hand*(.545+speed*.05+.055*sin(2*pi*p.drib)),.155+bounce*(.80-.18*speed),-.263-speed*.233-.077*sin(pi*2*p.drib));
@@ -2862,7 +2929,7 @@ if(p.board&&p.jump){
   path.lerp(V(p.side*.07,h+.42,-.46),smooth(p.jump/.23));
  }
  postBall(p,path,m,u);if(entry&&entry.postF>0){let f=entry.postF*postDecay;path.x=mix(path.x,entry.side*.457,f);path.y=.155+(path.y-.155)*(1-.13*f);path.z=mix(path.z,-.47,f)}
- if(m&&u<.31)path.lerp(m.start,1-smooth(u/.31));
+ if(m&&u<.31)path.lerp(m.start,1-smooth(u/(m.post?.24:.31)));
  if(gather&&p.fade&&p.gatherBall)path.copy(p.gatherBall);
   else if(gather&&p.gatherBall)path.lerp(p.gatherBall,1-smooth(eT/.19));
  if(gather)path.lerp(V(.118*shotSide,h+.475+.68*upshot,-.46),smooth(eT/(p.fade?.185:.19)));
@@ -2985,7 +3052,7 @@ const poster=new T.ShaderMaterial({
  }`
 });
 printScene.add(new T.Mesh(new T.PlaneGeometry(2,2),poster));
-function drawScene(){drawMeter();stamHud();footShade();
+function drawScene(){cam.updateMatrixWorld();for(const layer of meterLayers.values())layer.visible=false;drawMeter();stamHud();footShade();
  if(!printing){gl.render(scene,cam);return}
  gl.getDrawingBufferSize(poster.uniforms.size.value);let {x,y}=poster.uniforms.size.value;
  paper.setSize(x,y);poster.uniforms.ratio.value=gl.getPixelRatio()*cl(innerHeight/810,.86,1.36);
