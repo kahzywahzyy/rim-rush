@@ -2420,7 +2420,12 @@ if(off===me){ix=+down('KeyD')-down('KeyA')+pad.x;iz=+down('KeyS')-down('KeyW')+p
 else if(onlineRole){ix=remoteInput.x||0;iz=remoteInput.z||0}
 let away=ix*ax+iz*az,drift=(off.vx*ax+off.vz*az),speed=hypot(off.vx,off.vz);
 off.fade=(away>.45||off.stepback>0||(!onlineRole&&off===cpu&&drift>1.5))?{dx:ax,dz:az,r:range(off)}:null;
-// No velocity .7-mix snap: gather drift (retuned below) pulls separation.
+// SIM: resolve the plant into outward and lateral components once.
+if(off.fade){
+ const back=1.12+.24*cl(drift,0,4.5);
+ const lateral=cl(.52*(off.vx*az-off.vz*ax)+.28*(ix*az-iz*ax),-1.55,1.55);
+ off.fade.vx=ax*back+az*lateral;off.fade.vz=az*back-ax*lateral
+}
 if(off.fade){aim*=.9;$('combo').textContent='FADEAWAY';chainTime=max(chainTime,1.1)}
 if(off.fade&&!off.gatherBall)off.gatherBall=off.root.worldToLocal(ball.position.clone());
  frozenZone=shotZone(range(off),pressure,!!off.fade,speed)
@@ -2501,7 +2506,7 @@ let chance=cl(base-err*(1.93+.22*deep)-contest*.81,.015,.97),greenMake=cl(1-.17*
 let start=ball.position.clone(),miss=Math.random()*pi*2,goal=V(make?0:cos(miss)*.31,3.055,make?0:sin(miss)*.31);
 sound('shoot');if(perfect&&make&&(off===me||onlineRole)){sound('green');fxBurst('green',start.x,start.y,start.z)}
 flight=launch({start,goal,t:0,dur:.45+d*.072,high:.64+d*.155,make,points,perfect,cat:points===3?(d>8.25?'deep':'three'):off.fade?'fade':'jumper',scorer:off,fade:!!off.fade,deep:d>8.25});
-ruleReset();phase='air';off.follow=off.follow0=off.fade?.86:.94;off.jump=off.fade?.68:.59;off.shotVis={source:poseSource(off),up:smooth((off.entryT||0)/aim),lift:.49*smooth(((off.entryT||0)-.2)/max(.15,aim-.2)),t:0,dur:off.fade?.58:.5,followDur:off.follow0/1.18,fade:!!off.fade,fadeAmt0:smooth(((off.entryT||0)-.06)/.24)};off.entry=null;if(off.fade){off.vx=off.fade.dx*.55;off.vz=off.fade.dz*.55}flash(off===cpu&&!onlineRole?'':grade.label,.7,perfect?'#60ffaf':'#fff')
+ruleReset();phase='air';off.follow=off.follow0=off.fade?.86:.94;off.jump=off.fade?.68:.59;off.shotVis={source:poseSource(off),up:smooth((off.entryT||0)/aim),lift:.49*smooth(((off.entryT||0)-.2)/max(.15,aim-.2)),t:0,dur:off.fade?.58:.5,followDur:off.follow0/1.18,fade:!!off.fade,fadeAmt0:smooth(((off.entryT||0)-.06)/.24)};off.entry=null;flash(off===cpu&&!onlineRole?'':grade.label,.7,perfect?'#60ffaf':'#fff')
 }
 function air(dt){
 let f=flight;f.t+=dt;
@@ -2547,6 +2552,7 @@ let lane=gap<2.2&&me.z<p.z?ai.dir*2.3:0;toward(p,lane+.36*sin(elapsed*3),.62,3.2
 }
 function toward(p,x,z,s,dt){let a=x-p.x,b=z-p.z,d=max(.46,hypot(a,b));velocity(p,a/d*s,b/d*s,dt)}
 function velocity(p,vx,vz,dt,forceRate){
+ if(p.shotVis?.fade&&p.follow>0)return;
  if(p.stun>0){p.vx*=Math.exp(-dt*4);p.vz*=Math.exp(-dt*4);return}
  // Plant and cut: braking and reversing bite fast, building to top speed
  // takes a beat, so cuts carry weight without feeling like ice. The rate
@@ -2563,17 +2569,26 @@ if(me===off&&((phase!=='loose'&&(phase==='gather'||me.follow>0||me.fin))||(me.fi
 if(me===def&&phase!=='loose'&&phase!=='air'&&(shift||pad.lock)){let d=max(range(cpu),1.1);x=x/l*3.25+cl((cpu.x*(1-1/d)-me.x)*5,-3.4,3.4);z=z/l*3.25+cl((cpu.z*(1-1/d)-me.z)*5,-3.4,3.4);let k=max(1,hypot(x,z)/(4.95*(me.stam>=1?1:.8+.2*cl(me.stam,0,1))));velocity(me,x/k,z/k,dt)}
 else velocity(me,x/l*speed,z/l*speed,dt)
 }
+// SIM: keep horizontal momentum airborne, brake as the knees absorb contact.
+function shotDrag(p,dt){
+ const shot=p.shotVis;
+ if(!shot?.fade)return Math.exp(-2.2*dt);
+ const grounded=cl(shot.t-shot.dur,0,dt);
+ return Math.exp(-13*grounded)
+}
 function simulation(dt){
 for(let p of players){p.px=p.x;p.pz=p.z}
 if(phase==='ready')return;
 if(def.jab)def.jab.dt=dt;
-if(off.fin)finStep(dt);if(phase==='dead'&&freestyle){off.follow=0;off.move=null;off.stun=0;off.reaching=0;looseStart(V(0,-2.1,.55),'score')}if(phase==='dead'){def.jump=max(0,def.jump-dt);off.jump=max(0,off.jump-dt*1.18);off.follow=max(0,off.follow-dt*1.18);if(off.shotVis){off.shotVis.t+=dt;if(off.shotVis.t>max(off.shotVis.followDur,off.shotVis.dur+.22))off.shotVis=null}off.vx*=Math.exp(-2.2*dt);off.vz*=Math.exp(-2.2*dt);off.x=cl(off.x+off.vx*dt,-7.08,7.08);off.z=cl(off.z+off.vz*dt,-1.06,9.88);wait-=dt;if(flight){let u=1.22-wait;ball.position.copy(flight.goal);ball.position.y=max(.155,flight.goal.y+(flight.make?-3.4:1.2)*u-8.2*u*u);if(!flight.make){ball.position.x+=u*1.8;ball.position.z+=u*1.5}}
+if(off.fin)finStep(dt);if(phase==='dead'&&freestyle){off.follow=0;off.move=null;off.stun=0;off.reaching=0;looseStart(V(0,-2.1,.55),'score')}if(phase==='dead'){def.jump=max(0,def.jump-dt);off.jump=max(0,off.jump-dt*1.18);off.follow=max(0,off.follow-dt*1.18);if(off.shotVis){off.shotVis.t+=dt;if(off.shotVis.t>max(off.shotVis.followDur,off.shotVis.dur+.22))off.shotVis=null}const drag=shotDrag(off,dt);off.vx*=drag;off.vz*=drag;off.x=cl(off.x+off.vx*dt,-7.08,7.08);off.z=cl(off.z+off.vz*dt,-1.06,9.88);wait-=dt;if(flight){let u=1.22-wait;ball.position.copy(flight.goal);ball.position.y=max(.155,flight.goal.y+(flight.make?-3.4:1.2)*u-8.2*u*u);if(!flight.make){ball.position.x+=u*1.8;ball.position.z+=u*1.5}}
 if(wait<=0){if(freestyle)ballReturn();else if(winGame(off)){phase='over';sound('buzzer');menu(true)}else check(def)}return}
 if(phase==='loose')chase(dt);let active=phase==='live'||phase==='gather';
 if(active){if(!freestyle)clock-=dt;elapsed+=dt;if(elapsed>1.8||posting)$('tip').hidden=true;if(!freestyle&&clock<=0){sound('buzzer');endPoss('SHOT CLOCK');return}
 human(dt);if(clearNeeded)clearBall(dt);if(onlineRole)remoteMove(dt);else if(freestyle)velocity(cpu,0,0,dt);else if(def===cpu)defendAI(dt);else if(!clearNeeded&&!carry)attackAI(dt);
 postStep(dt);if(ruleStep(dt))return;
-if(phase==='gather'){hold+=dt;off.entryT=(off.entryT||0)+dt;if(off.fade){let drift=2.2*Math.exp(-off.entryT*2.4);off.vx=mix(off.vx,off.fade.dx*drift,1-Math.exp(-9*dt));off.vz=mix(off.vz,off.fade.dz*drift,1-Math.exp(-9*dt))}else{off.vx*=Math.exp(-5.5*dt);off.vz*=Math.exp(-5.5*dt)}refreshPressure(dt);if(hold>.99)release()}
+if(phase==='gather'){hold+=dt;off.entryT=(off.entryT||0)+dt;if(off.fade){// Load the plant before lift. Carry the resulting velocity through release.
+ const blend=1-Math.exp(-19*dt);
+ off.vx=mix(off.vx,off.fade.vx,blend);off.vz=mix(off.vz,off.fade.vz,blend)}else{off.vx*=Math.exp(-5.5*dt);off.vz*=Math.exp(-5.5*dt)}refreshPressure(dt);if(hold>.99)release()}
 }
 else if(phase==='air'){
  // Ball in flight: defense runs to rebound position the whole way;
@@ -2591,7 +2606,7 @@ let pickT=phase==='loose'?cl(1-dist(p,ball.position)/1.6)*cl(1.45-ball.position.
 p.pickW=mix(p.pickW||0,pickT,1-Math.exp(-14*dt));
 if(p.shotVis){p.shotVis.t+=dt;if(p.shotVis.t>max(p.shotVis.followDur,p.shotVis.dur+.22))p.shotVis=null} p.stepback=max(0,(p.stepback||0)-dt);p.fall=max(0,p.fall-dt*1.18);p.grace=max(0,p.grace-dt);p.jump=max(0,p.jump-dt*1.18);if(!p.jump)p.board=false;p.cd=max(0,p.cd-dt);p.stun=max(0,p.stun-dt);p.follow=max(0,p.follow-dt*1.18);let pre=p.reaching;p.reaching=max(0,pre-dt*1.18);
 if(pre>0&&p.reaching===0&&!p.touched)p.stun=.18;
-if(phase==='air'&&p===off){let damp=Math.exp(-2.2*dt);p.vx*=damp;p.vz*=damp}else if(!active&&phase!=='loose'&&phase!=='finish'&&phase!=='air'){let dd=Math.exp(-7.5*dt);p.vx*=dd;p.vz*=dd}
+if((phase==='air'&&p===off)||(phase==='loose'&&p.shotVis?.fade&&p.follow>0)){let damp=shotDrag(p,dt);p.vx*=damp;p.vz*=damp}else if(!active&&phase!=='loose'&&phase!=='finish'&&phase!=='air'){let dd=Math.exp(-7.5*dt);p.vx*=dd;p.vz*=dd}
 let dx=p.vx*dt,dz=p.vz*dt,m=p.move;
 if(m){let last=m.u;m.u=min(1,last+dt/m.dur);let delta=(smooth(m.u)-smooth(last))*m.power;
 let mdx=0,mdz=0;
@@ -2783,6 +2798,14 @@ let a=V(s*.137+lean,h,fadeAmt*.18),b=V(s*((attacking?.25:.395)+effStep*.12)+v*dx
  let launchDur=gather?.22:.125,launchAge=gather&&entry?eT:l.launch?.age;if(p.gait&&l.launch&&launchAge<launchDur){
   b.lerp(l.launch.point.clone().add(V(0,lift,0)),1-smooth(launchAge/launchDur));
   k.copy(bend(a,b,V(s*.38,0,-1),.462))
+ }
+ // ANIMATION: stagger foot contact, then lift the trailing heel for recovery.
+ if(p.shotVis?.fade){
+  const contact=p.shotVis.t-p.shotVis.dur;
+  const plant=smooth((contact+.17)/.17)*(1-smooth(contact/.20));
+  b.z+=(s===shotSide?-.075:.135)*plant;
+  if(s===shotSide)b.y+=.063*sin(pi*cl(contact/.18))**2;
+  k.copy(bend(a,b,V(s*.43,0,-1),.457))
  }
  if(fadeAmt>0){let ff=gather?fadeAmt*smooth((eT-.12)/.18):fadeAmt;b.z-=(s===shotSide?.34:.24)*ff;b.y+=(s===shotSide?.11:.03)*ff;b.x+=s*.05*ff;k.copy(bend(a,b,V(s*.43,0,-1),.457))}
  l.shoe.rotation.x=p.fin?mix(l.roll-cl(lift/.65)*.4,.3*(p.fin.hand===s?1:-1)*smooth(lift/.3),finWeight(p.fin)):l.roll-cl(lift/.65)*.4;l.shoe.position.copy(b);l.shoe.position.y-=.116;l.shoe.rotation.y=-s*.17+l.pivot;l.knee.position.copy(k);fit(l.thigh,a,k);fit(l.shorts,a.clone().add(V(0,.052,0)),a.clone().lerp(k,.76));fit(l.hem,a.clone().lerp(k,.68),a.clone().lerp(k,.795));articulateLeg(l,k,b)}
