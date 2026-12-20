@@ -39,7 +39,7 @@ Specs and design notes are in `docs/`; the original Codex upload is preserved as
 ## Builds
 
 Shipped builds are saved and labeled in [`builds/`](builds/). The current
-build is **1.7** (see [`VERSION`](VERSION)); every shipped build after that
+build is **1.8** (see [`VERSION`](VERSION)); every shipped build after that
 increments: 1.6, 1.7, 1.8, ... Rules and the build index are in
 [`builds/README.md`](builds/README.md).
 

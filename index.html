@@ -225,7 +225,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 'use strict';
 // CFG: single home for cross-chunk tuning constants (values unchanged in 1.5).
 // Chunk-local magic numbers stay with their chunk until a later pure-move pass.
-const CFG=Object.freeze({gravity:14.6,walkSpeed:4.08,turboSpeed:5.18,restricted:2.48,threePoint:6.75,ballRadius:.152,rimY:3.05});
+const CFG=Object.freeze({greenScale:.85,gravity:14.6,walkSpeed:4.08,turboSpeed:5.18,restricted:2.48,threePoint:6.75,ballRadius:.152,rimY:3.05});
 
 // ============================================================
 // CHUNK: 1 CONFIG + 2 MATH
@@ -2126,7 +2126,7 @@ function drawMeter(){
   const preview=$('rrPreview');
   if(preview){
    let cycle=now%7600,idx=Math.floor(cycle/1900),t=(cycle%1900)/1000;
-   let widths=[.095,.066,.045,.041],labels=['Open \u00b7 3pt line','Guarded','Contested','Open \u00b7 half court'];
+   let widths=[.095,.066,.045,.041].map(w=>w*CFG.greenScale),labels=['Open \u00b7 3pt line','Guarded','Contested','Open \u00b7 half court'];
    if(idx!==previewCase){previewCase=idx;let el=$('rrDemoTitle');if(el)el.textContent='Release in green \u00b7 '+labels[idx]}
    let box=preview.parentElement.getBoundingClientRect();
    let css=min(170,box.width-8,innerHeight*.34,140*METER_SIZE_FACTOR[config.gaugeSize]);
@@ -2206,7 +2206,7 @@ function startFinish(posted,lob=false,standing=false,standLob=false){
  }
  f.twoHand=standing||standLob||f.style==='power';f.glassT=standLob?.24:.14;f.lobDelay=standLob?.55:lob?.4:0;f.t=-f.lobDelay;
  f.center=.64*(f.release+f.lobDelay)-f.lobDelay;
- beginPressure();f.openZone=(lob?.089:dunk?.074:posted?.082:.095)*(dunk||lob?1:1-.06*cl((d-1.6)/1.5));f.zone=max(dunk||lob?.055:.046,f.openZone*(1-pressure*.62));frozenZone=f.zone;
+ beginPressure();f.openZone=(lob?.089:dunk?.074:posted?.082:.095)*(dunk||lob?1:1-.06*cl((d-1.6)/1.5));f.zone=CFG.greenScale*max(dunk||lob?.055:.046,f.openZone*(1-pressure*.62));frozenZone=f.zone;
  f.mark=p===cpu&&(typeof onlineRole==='undefined'||onlineRole!=='host')?f.center+(Math.random()-.5)*cpuLevel(.29,.185,.135):-1;
  p.vx=p.vz=0;p.move=null;phase='finish';hold=0;queued='';chainTime=0;flight=null;
  $('tip').hidden=true;$('combo').textContent=standing?'STANDING DUNK':standLob?'STANDING LOB':({dunk:lob?'SELF LOB':'POWER DUNK',hook:'JUMP HOOK',scoop:'SCOOP',layup:'FINGER ROLL'})[kind];
@@ -2438,6 +2438,7 @@ if(off.fade){
 // A pull-up plants first. Stick pressure scales existing motion, never steers in air.
 if(!off.fade){
  const pressure=off===cpu&&!onlineRole?cl(speed/4.08):cl(hypot(ix,iz));
+ if(aim===.58)aim-=.04*(1-smooth(speed/1.2));
  const carrySpeed=min(.53,speed*(.036+.092*pressure));
  const scale=carrySpeed/max(.001,speed);
  entry.pullX=off.vx*scale;entry.pullZ=off.vz*scale
@@ -2478,7 +2479,7 @@ function distFactor(d){
 function shotZone(d,press,fade,speed){
  let df=distFactor(d);
  let z=.095*df*(1-press*.62)*(fade?.88:1-.09*cl(((speed||0)-1.2)/3.4));
- return max(min(.045,max(.024,.045*df)),z)
+ return CFG.greenScale*max(min(.045,max(.024,.045*df)),z)
 }
 function zone(){if(onlineRole==='guest')return guestZone;if(frozenZone!=null)return frozenZone;return releaseSample?.zone??shotZone(range(off),pressure,!!off.fade,0)}
 function refreshPressure(dt){
