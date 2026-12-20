@@ -3196,14 +3196,8 @@ function dressPlayer(p,style={}){
   // Every cap front edge lands above the brows and every base meets the
   // skull, so styles read clean with the headband on or off.
   orb(styles[1],color,0,.228,.018,.201,.104,.204);
-  // High top: fade base that meets the skull (no floating rim when the
-  // headband is off), tall flat top, and a Subway Surfers-style shaved
-  // slit cut into the right side. Slits are skin-coloured and re-tinted
-  // with the chosen skin tone in dressPlayer below.
-  orb(styles[2],color,0,.215,.016,.202,.095,.206);
-  cyl(styles[2],color,0,.3,.01,.214,.2,.225,8);
-  let slits=[];
-  for(let s of [0,1]){let slit=box(styles[2],0x86442e,.188,.355-s*.06,-.085,.02,.026,.15);slit.rotation.set(.5,-.5,0);slits.push(slit)}
+  // High top: reverted to the build 1.10 original (single tall cylinder).
+  cyl(styles[2],color,0,.293,.01,.217,.199,.235,10);
   orb(styles[3],color,0,.23,.026,.212,.128,.222);
   cyl(styles[3],cream,0,.345,.111,.082,.082,.032,7);
   orb(styles[3],color,0,.42,.111,.117,.112,.126,1);
@@ -3212,9 +3206,9 @@ function dressPlayer(p,style={}){
   orb(styles[5],color,0,.225,.012,.15,.09,.205);
   for(let i=-2;i<=2;i++){let f=orb(styles[5],color,0,.338-Math.abs(i)*.018,i*.068,.045,.105-Math.abs(i)*.013,.07);f.rotation.x=i*.09;f.rotation.y=i*.05}
   orb(styles[5],color,0,.305,-.18,.04,.075,.055).rotation.x=-.35;
-  // Afro: big rounded mass raised so the front hairline clears the brows.
-  orb(styles[6],color,0,.31,.035,.24,.218,.24);
-  for(let i=0;i<8;i++){let a=i*2.4,r=.19*Math.sqrt(i/8);orb(styles[6],color,sin(a)*r,.45-r*.3,cos(a)*r+.035,.1,.096,.1)}
+  // Afro: reverted to the build 1.10 original (big mass + 14 puffs).
+  orb(styles[6],color,0,.3,.03,.275,.255,.275,1);
+  for(let i=0;i<14;i++){let a=i*2.4,r=.19*Math.sqrt(i/14);orb(styles[6],color,sin(a)*r,.42-r*.35,cos(a)*r+.03,.105,.1,.105)}
   // Cornrows: close cap + segmented rows following the scalp curve from
   // a clean front hairline over the crown to the nape, tapering back.
   orb(styles[7],color,0,.228,.016,.203,.11,.206);
@@ -3227,13 +3221,12 @@ function dressPlayer(p,style={}){
   // Quiff: swept-up front mass over a close cap, tilted back.
   orb(styles[9],color,0,.224,.022,.2,.102,.203);
   let quiff=orb(styles[9],color,0,.325,-.075,.195,.125,.175);quiff.rotation.x=-.32;
-  d={skin,curls,styles,slits};rrWardrobe.set(p,d)
+  d={skin,curls,styles};rrWardrobe.set(p,d)
  }
  const opt=(k,n,f=0)=>Number.isInteger(style?.[k])&&style[k]>=0&&style[k]<n?style[k]:f;
  let hair=opt('hair',rrHair.length),skin=opt('skin',6,2),shoe=opt('shoe',4),num=String(style?.number??'');
  if(!/^\d{1,2}$/.test(num))num=p.id?'23':'01';
  for(let m of d.skin)m.material=mat(rrSkins[skin]);
- for(let m of d.slits||[])m.material=mat(rrSkins[skin]);
  if(p.band)p.band.visible=style?.headband!==false;
  d.curls.forEach(o=>o.visible=hair===0);d.styles.forEach((g,i)=>{if(g)g.visible=i===hair});
  for(let l of p.legs){

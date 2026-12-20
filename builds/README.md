@@ -4,7 +4,7 @@ Every shipped build is saved here, labeled, and never overwritten.
 
 ## Current build
 
-**1.11** — see [`1.11/`](1.11/) and [`../VERSION`](../VERSION).
+**1.12** — see [`1.12/`](1.12/) and [`../VERSION`](../VERSION).
 
 The live game is always the root [`index.html`](../index.html) on `main`,
 served at https://kahzywahzyy.github.io/rim-rush/
@@ -49,3 +49,4 @@ and note the rollback in its `BUILD.md`.
 | [1.9](1.9/) | 2026-12-19 | base `9600361` | Post transitions and depth-tested meters. See [1.9/BUILD.md](1.9/BUILD.md). |
 | [1.10](1.10/) | 2026-12-19 | base `251b1ad` | Trail length/width fixed Medium/Slim (options removed, old values normalized), five new hairstyles (Mohawk, Afro, Cornrows, Dreads, Quiff), more fill colors incl. Green, ball panels +Green/Pink, trail colors +Green/Blue. See [1.10/BUILD.md](1.10/BUILD.md). |
 | [1.11](1.11/) | 2026-12-19 | base `7249318` | High top side slit, headband on/off locker option, hairlines cleaned on all styles, Mohawk less blocky, Cornrows cleaner. See [1.11/BUILD.md](1.11/BUILD.md). |
+| [1.12](1.12/) | 2026-12-19 | base `d991e9a` | High top and Afro reverted to build 1.10 originals; headband on/off kept. See [1.12/BUILD.md](1.12/BUILD.md). |
