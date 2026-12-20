@@ -555,7 +555,7 @@ const shade=(c,f)=>new T.Color(c).multiplyScalar(f).getHex();
 // (Dead loft/merge helpers removed in 1.5: zero references in the game script.)
 // Original in-house brands: own silhouettes and marks, no borrowed logos.
 // Original club identities. Slot zero preserves the existing player-specific kit.
-const clubNames=['Classic','Flare','Fins','Pulse','Peaks','Crown','Vipers','Comets','Rooks','Sunset Park'],editions=['Home','Home','Away'] /* 0 retired Away->Home, 1=Home, 2=renamed Away */;
+const clubNames=['Classic','Flare','Fins','Pulse','Peaks','Crown','Vipers','Comets','Rooks','Rays'],editions=['Home','Home','Away'] /* 0 retired Away->Home, 1=Home, 2=renamed Away */;
 const clubCities=['SUNSET','SOL CITY','BAY CITY','NEON BAY','SUMMIT','ROYAL COAST','DELTA','ORBIT CITY','IRON POINT','SUNSET PARK'];
 const twoKits=(home,away)=>[home,home,away];
 const clubColors=[
@@ -647,7 +647,7 @@ function clubArt(c,id,num,team,edition){
  stamp(256,856,.5);stamp(768,115,.57);
  type(clubCities[team],768,251,237,81,0);
  type(num,768,575,num.length===1?139:237,398,0);
- type(team===9?'PARK':name,768,855,159,56,0);c.restore()
+ type(name,768,855,159,56,0);c.restore()
 }
 // One small fabric atlas per player covers both legs, including the outer seam.
 function shortsFabric(p,body,side,welt){

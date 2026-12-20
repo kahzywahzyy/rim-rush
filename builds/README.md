@@ -4,7 +4,7 @@ Every shipped build is saved here, labeled, and never overwritten.
 
 ## Current build
 
-**1.16** — see [`1.16/`](1.16/) and [`../VERSION`](../VERSION).
+**1.17** — see [`1.17/`](1.17/) and [`../VERSION`](../VERSION).
 
 The live game is always the root [`index.html`](../index.html) on `main`,
 served at https://kahzywahzyy.github.io/rim-rush/
@@ -54,3 +54,4 @@ and note the rollback in its `BUILD.md`.
 | [1.14](1.14/) | 2026-12-20 | base `967973b` | Flare and Fins uniforms, shorts options and shared dread geometry. See [1.14/BUILD.md](1.14/BUILD.md). |
 | [1.15](1.15/) | 2026-12-20 | base `7809441` | Away jerseys removed; Alternate renamed Away (Home/Away only). See [1.15/BUILD.md](1.15/BUILD.md). |
 | [1.16](1.16/) | 2026-12-20 | base `7f40c7a` | Seven new clubs and team locations. See [1.16/BUILD.md](1.16/BUILD.md). |
+| [1.17](1.17/) | 2026-12-20 | base `701bf25` | Sunset Park Rays. See [1.17/BUILD.md](1.17/BUILD.md). |

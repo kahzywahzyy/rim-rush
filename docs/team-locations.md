@@ -1,6 +1,6 @@
 # Rim Rush team locations
 
-The home names match the 1.16 jerseys. Sunset Park is the existing court. The settings below are proposals for future playable courts. Classic retains the original Rush and Rival outfits.
+The home names match the 1.17 jerseys. Sunset Park is the existing court. The settings below are proposals for future playable courts. Classic retains the original Rush and Rival outfits.
 
 | Locker Room | Home | Court concept | Visual cue |
 | --- | --- | --- | --- |
@@ -13,4 +13,4 @@ The home names match the 1.16 jerseys. Sunset Park is the existing court. The se
 | Vipers | Delta | Riverside park beneath a steel bridge | Lime fangs on dark green |
 | Comets | Orbit City | Observatory terrace after dark | Lavender comet trails |
 | Rooks | Iron Point | Converted rail yard by red brick mills | Crimson chess tower |
-| Sunset Park | Sunset Park | Home club on the original court | Striped sunset, orange and plum |
+| Rays | Sunset Park | Sunset Park Rays, home club on the original court | Striped sunset, orange and plum |
