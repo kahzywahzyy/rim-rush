@@ -33,6 +33,13 @@ No build step or server is required. `index.html` contains the game, Three.js, a
 
 Specs and design notes are in `docs/`; the original Codex upload is preserved as `original-codex.html`.
 
+## Builds
+
+Shipped builds are saved and labeled in [`builds/`](builds/). The current
+build is **1.0** (see [`VERSION`](VERSION)); every shipped build after that
+increments: 1.1, 1.2, 1.3, ... Rules and the build index are in
+[`builds/README.md`](builds/README.md).
+
 ## Credits
 
 - Basketball model reference: “Low Poly Cartoon Basketball Ball Free” by chroma3d, [Sketchfab](https://sketchfab.com/3d-models/low-poly-cartoon-basketball-ball-free-555627427c054e3fa163a57f540e1b34), CC BY 4.0.

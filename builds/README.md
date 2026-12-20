@@ -1,0 +1,40 @@
+# Rim Rush builds
+
+Every shipped build is saved here, labeled, and never overwritten.
+
+## Current build
+
+**1.0** — see [`1.0/`](1.0/) and [`../VERSION`](../VERSION).
+
+The live game is always the root [`index.html`](../index.html) on `main`,
+served at https://kahzywahzyy.github.io/rim-rush/
+
+## How versioning works
+
+- The build live on 2026-12-19 is **1.0**.
+- Every build shipped after that increments the minor number:
+  **1.1, 1.2, 1.3, ...** (after 1.9 comes 1.10, 1.11, ...)
+- A major bump (2.0) only happens when Jonathan (CEO) calls it.
+- One version = one shipped build. No silent re-ships under the same number:
+  if the live game changes, the version goes up.
+
+## Shipping checklist (every build, no exceptions)
+
+1. Pull the latest `main`. Never edit a stale local copy or an old build folder.
+2. Make the change in the root `index.html`, verify it, push to `main`.
+3. Copy that exact shipped `index.html` to `builds/<version>/index.html`
+   (e.g. `builds/1.1/index.html`). Byte-identical to what shipped.
+4. Add `builds/<version>/BUILD.md` with: version, date, source commit SHA,
+   file size, SHA-256, and a short list of what changed.
+5. Update `VERSION` at the repo root and the table below.
+6. Send Jonathan the link: https://kahzywahzyy.github.io/rim-rush/
+
+Old build folders are read-only history. To roll back, copy that build's
+`index.html` over the root `index.html`, ship it as a new version number,
+and note the rollback in its `BUILD.md`.
+
+## Build index
+
+| Version | Date | Source commit | Notes |
+| --- | --- | --- | --- |
+| [1.0](1.0/) | 2026-12-19 | `4303956` | First labeled build. Everything shipped through settings-UI uniformity and credits moved to README. See [1.0/BUILD.md](1.0/BUILD.md). |
