@@ -78,3 +78,7 @@ Sound
 https://freesound.org/people/Blankened/sounds/505628/
 
 [Team locations and future court ideas](docs/team-locations.md)
+
+Ambience
+
+Court ambience layers (Delta bed/wind, Sunset bed/train/motel AC, Starlight bed/traffic) are CC0 originals, edited for seamless looping and loudness-normalized under the music. No reverb processing.

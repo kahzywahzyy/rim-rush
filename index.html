@@ -5239,6 +5239,7 @@ function setMap(name) {
   sunsetGlossFX.uniforms.courtMap.value = sc ? scCourtTex.map : sunsetCourt.map;
   sunsetReflectionReady = false;
   if (activeHoop) setHoop(activeHoop, true);
+  window.setCourtAudio?.(name); // ambience crossfade (local only)
 }
 // Selectable hoop system (Lane B prototype, local only): both hoop designs are
 // swappable builder functions returning {group,net,tick,reset}. Coordinator can
@@ -8205,6 +8206,57 @@ for (const c of ball.children) freezeStatic(c);
     if (musicPending && musicPending !== file) musicToken++;
     levels();
   }
+
+  // Ambience (CEO approved presented only): court beds+layers under music,
+  // external audio/amb-*.mp3.b64, fetch on court switch, 1.5s crossfade.
+  // No reverb/convolver/wet added; SFX path untouched. Local only, never relayed.
+  const AMBIENCE = {
+    Delta: ['amb-delta-bed', 'amb-delta-wind'],
+    'Sunset Court': ['amb-sunset-bed', 'amb-sunset-train', 'amb-sunset-ac'],
+    'Starlight Court': ['amb-starlight-bed', 'amb-starlight-traffic'],
+  };
+  let ambBus, ambCourt = '', ambToken = 0;
+  const ambCache = {}, ambLive = [];
+  function ambienceTarget() {
+    const prefs = typeof config === 'undefined' ? {} : config;
+    return Math.max(0, Math.min(1, prefs.ambience ?? 0.6));
+  }
+  function applyAmbience() {
+    if (!ctx || !ambBus) return;
+    const target = ambienceTarget();
+    ambBus.gain.setTargetAtTime(target, ctx.currentTime, 0.05);
+    if (target <= 0) return; // slider 0 downloads nothing
+    const court = ambCourt || 'Starlight Court';
+    if (ambLive.some((x) => x.court === court && !x.fading)) return;
+    const token = ++ambToken;
+    for (const name of AMBIENCE[court] || []) {
+      const load = ambCache[name] || (ambCache[name] = fetch('audio/' + name + '.mp3.b64')
+        .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then((s) => { const b = atob(s.trim()), u = new Uint8Array(b.length);
+          for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; })
+        .then((data) => ctx.decodeAudioData(data))
+        .catch(() => { delete ambCache[name]; console.warn('[rr-audio] ambience failed:', name); return null; }));
+      load.then((buf) => {
+        if (!buf || token !== ambToken || ambienceTarget() <= 0) return;
+        const src = ctx.createBufferSource(), g = ctx.createGain();
+        src.buffer = buf; src.loop = true;
+        g.gain.setValueAtTime(0, ctx.currentTime);
+        g.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.5);
+        src.connect(g); g.connect(ambBus); src.start();
+        ambLive.push({ court, src, g, fading: false });
+      });
+    }
+    // fade out other courts over 1.5s then stop
+    for (const x of ambLive) if (x.court !== court && !x.fading) {
+      x.fading = true;
+      x.g.gain.cancelScheduledValues(ctx.currentTime);
+      x.g.gain.setValueAtTime(x.g.gain.value, ctx.currentTime);
+      x.g.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.5);
+      try { x.src.stop(ctx.currentTime + 1.6); } catch (e) {}
+      setTimeout(() => { const i = ambLive.indexOf(x); if (i >= 0) ambLive.splice(i, 1); }, 1700);
+    }
+  }
+  function setCourtAudio(court) { ambCourt = court; applyAmbience(); }
   // name: [file, gain, fade-out start in seconds (0 = play out), rate jitter]
   const SAMPLES = {
     bounce: ['dribble', 0.8, 0, 0.028], // Blankened CC0 bounce; rate jitter so repeats don't machine-gun
@@ -8264,6 +8316,7 @@ for (const c of ball.children) freezeStatic(c);
     gain(master, enabled && !document.hidden && !away ? 0.85 : 0);
     gain(bus, Math.max(0, Math.min(1, prefs.sfx ?? 0.75)));
     applyMusic();
+    applyAmbience();
   }
   function unlock() {
     away = false;
@@ -8290,6 +8343,9 @@ for (const c of ball.children) freezeStatic(c);
         musicGain = ctx.createGain();
         musicGain.gain.value = 0;
         musicGain.connect(master);
+        ambBus = ctx.createGain();
+        ambBus.gain.value = 0;
+        ambBus.connect(master);
         const room = ctx.createDelay(),
           wall = ctx.createBiquadFilter(),
           wet = ctx.createGain();
@@ -8517,6 +8573,7 @@ for (const c of ball.children) freezeStatic(c);
   window.sound = play;
   window.toggleAudio = toggle;
   window.setMusicContext = setMusicContext;
+  window.setCourtAudio = setCourtAudio;
   window.addEventListener(
     'keydown',
     (e) => {
@@ -9193,7 +9250,6 @@ function check(p, first = false) {
       move: null,
       fin: null,
       fade: null,
-      pullUpTime: 0,
       board: false,
       jump: 0,
       jab: null,
@@ -9311,11 +9367,12 @@ function spinArc(f, x, y, r) {
   f.arc = (f.arc || 0) + da;
   return abs(f.arc) > 0.55 && f.dt < 0.48;
 }
-// RS down after a separation dribble starts a planted pull-up.
-// Include the hold-recognition interval so the window starts at stick deflection.
-const PULL_UP_WINDOW = 0.3,
-  DOWN_HOLD = 0.16;
-const pullUpMoves = new Set(['KeyR', 'Hesi', 'KeyQ', 'KeyE', 'KeyF', 'InOut']);
+// RS down: RT/turbo held = stepback jumper; no turbo = planted static pull-up.
+// RS up held with RT/turbo (same DOWN_HOLD recognition window as
+// sidestep/stepback), moving any direction, no dribble move needed = fast
+// pull-up. RS up alone does not trigger it. No timed static window.
+const DOWN_HOLD = 0.16,
+  FAST_PULL_AIM = 0.36;
 
 function dribbleMove(k) {
   if (onlineRole === 'guest') {
@@ -9363,7 +9420,6 @@ function dribbleMove(k) {
     power,
     dir: k === 'KeyR' ? Math.sign(off.vx || s) : k === 'KeyG' ? euroDir : t,
   };
-  off.pullUpTime = 0;
   queueTransition(off, 'chain');
   sound('move');
   fxBurst('move', off.x, 0, off.z);
@@ -9452,7 +9508,7 @@ function hints() {
     '</kbd>Confirm</span><span><kbd>' +
     drive +
     '</kbd>Resume</span></div>' +
-    '</div><p class="ctlNote">Chain moves late to cancel into the next. Hold RS down within 0.3s of a dribble move for a pull-up, then release in green. Otherwise hold RS down or sideways, center before lift to cancel, flick opposite in green. Move away from the basket while shooting to fade, including in the post. Double tap for an open lob, tap again in green.</p>';
+    '</div><p class="ctlNote">Chain moves late to cancel into the next. Hold RS down for a planted pull-up, or hold RT with RS down for a stepback jumper. Hold RT with RS up for a fast pull-up. Release in green; hold RS sideways for a sidestep, center before lift to cancel, flick opposite in green. Move away from the basket while shooting to fade, including in the post. Double tap for an open lob, tap again in green.</p>';
   if (phase === 'loose')
     return [a[5] + ' Dive', a[0] + ' Dash', a[2] + (freestyle ? ' Ball back' : ' Rebound')];
   return off === me
@@ -10037,7 +10093,7 @@ function pollPadInner(dt) {
         pad.flick = null;
         pad.flickDir = null;
       }
-      if ((pad.shoot === 'button' && !b[2]) || (pad.shoot === 'stick' && ry < 0.42)) {
+      if ((pad.shoot === 'button' && !b[2]) || (pad.shoot === 'stick' && ry < 0.42) || (pad.shoot === 'stickUp' && ry > -0.42)) {
         release();
         pad.shoot = '';
       }
@@ -10075,6 +10131,22 @@ function pollPadInner(dt) {
               startStandingDunk(me);
             } else dribbleMove(flickMove(f.x, f.y));
             pad.flick = { x: rx / r, y: ry / r, sx: rx / r, sy: ry / r, r, dt: 0 };
+          } else if (
+            !posting &&
+            !clearNeeded &&
+            !carry &&
+            !me.jump &&
+            !me.stun &&
+            !me.dive &&
+            range(me) > CFG.restricted &&
+            (pad.turbo || down('ShiftLeft') || down('ShiftRight')) &&
+            f.sy < -0.86 &&
+            ry < -0.55 &&
+            f.dt >= DOWN_HOLD
+          ) {
+            shotStart(0, true);
+            pad.flick = pad.flickDir = null;
+            pad.neutral = false;
           } else if (
             !posting &&
             !clearNeeded &&
@@ -12403,6 +12475,7 @@ function sideControl(x, y) {
   const e = off.entry;
   if (onlineRole === 'guest' && off === me) {
     const pending = pad.pendingStep;
+    if (pending?.dir === 'fast') return false;
     if (pending && performance.now() > pending.until) pad.pendingStep = null;
     const step = phase === 'gather' && e?.sidestep ? e : pad.pendingStep;
     if (!step) return false;
@@ -12476,9 +12549,12 @@ function applyStepStick(player, x, y) {
   return true;
 }
 // @RR/SHOT | Gather, coverage and green window
-function shotStart(sideDir = 0) {
+function shotStart(sideDir = 0, fastPull = false) {
   if (onlineRole === 'guest') {
-    if (sideDir) {
+    if (fastPull) {
+      pad.pendingStep = { dir: 'fast', until: performance.now() + 500 };
+      guestInput('FastPullUp');
+    } else if (sideDir) {
       pad.pendingStep = { dir: sideDir, until: performance.now() + 500 };
       guestInput(sideDir === BACK_STEP ? 'StepBack' : sideDir > 0 ? 'StepR' : 'StepL');
     } else guestInput('Space');
@@ -12487,12 +12563,16 @@ function shotStart(sideDir = 0) {
   if (sideDir && (posting || off.stun || off.dive || range(off) <= CFG.restricted)) return;
   if (phase !== 'live' || off.jump > 0 || clearNeeded || carry) return;
   let posted = posting;
-  const planted = sideDir === BACK_STEP && (off.move ? pullUpMoves.has(off.move.k) : off.pullUpTime > 0);
+  const turboHeld =
+    off === me
+      ? pad.turbo || down('ShiftLeft') || down('ShiftRight')
+      : !!(onlineRole && remoteInput.turbo);
+  const fast = !!fastPull && turboHeld;
+  const planted = fast || fastPull || (sideDir === BACK_STEP && !turboHeld);
   if (planted) {
     sideDir = 0;
-    if (off === me) pad.shoot = 'stick';
+    if (off === me) pad.shoot = fastPull ? 'stickUp' : 'stick';
   }
-  off.pullUpTime = 0;
   // Capture entry state BEFORE postReset/move-cancel so pose channels can
   // decay from where they actually were instead of snapping at t=0.
   let m0 = off.move,
@@ -12546,7 +12626,7 @@ function shotStart(sideDir = 0) {
     off.side = off.move.t;
     off.move = null;
   }
-  if (!sideDir && standDunk) {
+  if (!sideDir && !planted && standDunk) {
     ruleReset();
     startFinish(false, false, true);
     return;
@@ -12599,7 +12679,7 @@ function shotStart(sideDir = 0) {
   }
   // A pull-up plants first. Stick pressure scales existing motion, never steers in air.
   if (!off.fade) {
-    const pressure = off === cpu && !onlineRole ? cl(speed / 4.08) : cl(hypot(ix, iz));
+    const pressure = fast ? 1 : off === cpu && !onlineRole ? cl(speed / 4.08) : cl(hypot(ix, iz));
     if (aim === 0.58) aim -= 0.04 * (1 - smooth(speed / 1.2));
     const carrySpeed = min(0.53, speed * (0.036 + 0.092 * pressure));
     const scale = carrySpeed / max(0.001, speed);
@@ -12612,11 +12692,12 @@ function shotStart(sideDir = 0) {
     chainTime = max(chainTime, 1.1);
   }
   if (off.fade && !off.gatherBall) off.gatherBall = off.root.worldToLocal(ball.position.clone());
-  entry.stickPull = planted;
+  entry.stickPull = fastPull ? 'fast' : planted;
+  entry.fastPull = fast;
   if (planted) {
-    aim = 0.54;
-    entry.pullX = entry.pullZ = 0;
-    $('combo').textContent = 'PULL-UP';
+    aim = fast ? FAST_PULL_AIM : 0.54;
+    if (!fast) entry.pullX = entry.pullZ = 0;
+    $('combo').textContent = fast ? 'FAST PULL-UP' : 'PULL-UP';
     chainTime = 0.75;
   }
   if (sideDir) {
@@ -12642,7 +12723,7 @@ function shotStart(sideDir = 0) {
       sideDir === BACK_STEP ? 'STEPBACK JUMPER' : sideDir > 0 ? 'SIDESTEP RIGHT' : 'SIDESTEP LEFT';
     chainTime = 0.8;
   }
-  frozenZone = shotZone(range(off), pressure, !!off.fade, speed);
+  frozenZone = shotZone(range(off), pressure, !!off.fade, planted ? 0 : speed);
 }
 
 let pressure = 0,
@@ -12799,8 +12880,9 @@ function release() {
   });
   ruleReset();
   phase = 'air';
-  off.follow = off.follow0 = off.fade ? 0.86 : 0.94;
-  off.jump = off.fade ? 0.68 : 0.59;
+  const fastRelease = !!off.entry?.fastPull;
+  off.follow = off.follow0 = off.fade ? 0.86 : fastRelease ? 0.78 : 0.94;
+  off.jump = off.fade ? 0.68 : fastRelease ? 0.55 : 0.59;
   off.shotVis = {
     postFade: off.entry?.postFade,
     sidestep: off.entry?.sidestep,
@@ -12808,7 +12890,7 @@ function release() {
     up: smooth((off.entryT || 0) / aim),
     lift: 0.49 * smooth(((off.entryT || 0) - 0.2) / max(0.15, aim - 0.2)),
     t: 0,
-    dur: off.fade ? 0.58 : 0.5,
+    dur: off.fade ? 0.58 : fastRelease ? 0.44 : 0.5,
     followDur: off.follow0 / 1.18,
     fade: !!off.fade,
     fadeAmt0: smooth(((off.entryT || 0) - 0.06) / 0.24),
@@ -13175,7 +13257,6 @@ function simulation(dt) {
       p.shotVis.t += dt;
       if (p.shotVis.t > max(p.shotVis.followDur, p.shotVis.dur + 0.22)) p.shotVis = null;
     }
-    p.pullUpTime = phase === 'live' && p === off ? max(0, (p.pullUpTime || 0) - dt) : 0;
     p.fall = max(0, p.fall - dt * 1.18);
     p.grace = max(0, p.grace - dt);
     p.jump = max(0, p.jump - dt * 1.18);
@@ -13266,7 +13347,6 @@ function simulation(dt) {
         dribbleMove(k);
       } else if (m.u >= 1) {
         p.side = m.t;
-        if (p === off && pullUpMoves.has(m.k)) p.pullUpTime = PULL_UP_WINDOW + DOWN_HOLD;
         p.move = null;
         p.drib = 0.5;
         if (queued) {
@@ -15741,6 +15821,7 @@ let config = {
     byTwo: true,
     difficulty: 'normal',
     music: 0.7,
+    ambience: 0.6,
     sfx: 0.75,
     halftone: true,
     calmUI: false,
@@ -15842,7 +15923,7 @@ try {
       if (
         rrOptions[k]?.includes(v) ||
         (k === 'number' && typeof v === 'string' && /^\d{1,2}$/.test(v)) ||
-        ((k === 'sfx' || k === 'music') && typeof v === 'number' && v >= 0 && v <= 1)
+        ((k === 'sfx' || k === 'music' || k === 'ambience') && typeof v === 'number' && v >= 0 && v <= 1)
       )
         obj[k] = v;
     }
@@ -16074,6 +16155,7 @@ const rrNames = {
   difficulty: 'CPU level',
   sfx: 'Court sounds',
   music: 'Music',
+  ambience: 'Ambience',
   halftone: 'Delta film',
   calmUI: 'Calm UI',
   map: 'Map',
@@ -16103,7 +16185,7 @@ function rrRow(k) {
     title = rrNames[k],
     v = rrPage === 'locker' ? look[k] : locked ? matchRules[k] : config[k],
     content = '';
-  if (k === 'sfx' || k === 'music')
+  if (k === 'sfx' || k === 'music' || k === 'ambience')
     content =
       '<input aria-label="' +
       title +
@@ -16317,7 +16399,7 @@ function rrBuild(i = 0) {
                   '</button><h3>Court</h3>' +
                   ['map'].map(rrRow).join('') +
                   '<h3>Audio &amp; display</h3>' +
-                  ['sfx', 'halftone', 'calmUI'].map(rrRow).join('')) +
+                  ['sfx', 'ambience', 'halftone', 'calmUI'].map(rrRow).join('')) +
               '<button data-row class="rrAction" data-back>' +
               rrIcon('back') +
               (rrPaused ? 'Back to pause' : 'Main menu') +
@@ -16359,7 +16441,7 @@ function rrAdjust(dir, choice) {
     currentBallStyle = look;
   }
   if (k === 'halftone' && printing !== obj[k]) togglePrint();
-  if (k === 'sfx' || k === 'music') syncAudio(k === 'music');
+  if (k === 'sfx' || k === 'music' || k === 'ambience') syncAudio(k === 'music');
   if (k === 'calmUI') rrCalm();
   if (k === 'netStyle') {
     selectNet(obj[k]);
@@ -16461,7 +16543,7 @@ rrPanel.oninput = (e) => {
     input.value = input.value.replace(/\D/g, '');
     look.number = input.value || '00';
     dressPlayer(me, look);
-  } else if (k === 'sfx' || k === 'music') {
+  } else if (k === 'sfx' || k === 'music' || k === 'ambience') {
     config[k] = +input.value / 100;
     input.nextElementSibling.textContent = input.value + '%';
     syncAudio(false);
@@ -17078,7 +17160,7 @@ const { openOnline, closeLobby, transmit, netFail } = (() => {
 // CHUNK: 11 NET (sync) + 12 BOOT (modes)
 // Frame sync, guest rendering/input, match mode entry points.
 // ============================================================
-const NET_VERSION = 6;
+const NET_VERSION = 7;
 let onlineRole = '',
   matchRules = { ...config },
   remoteInput = {},
@@ -17254,7 +17336,12 @@ function sendFrame() {
   rememberZone();
   transmit({
     type: 'frame',
-    stickPull: phase === 'gather' && !!off.entry?.stickPull,
+    stickPull:
+      phase === 'gather' && off.entry?.stickPull
+        ? off.entry.stickPull === 'fast'
+          ? 'fast'
+          : true
+        : false,
     chainKey: chainTime > 0 ? prev : '',
     moving: !!off.move,
     step:
@@ -17416,6 +17503,10 @@ function receiveNet(m) {
         if (phase === 'live') shotStart(k === 'StepBack' ? BACK_STEP : k === 'StepR' ? 1 : -1);
         return;
       }
+      if (k === 'FastPullUp') {
+        if (phase === 'live') shotStart(0, true);
+        return;
+      }
       if (k === 'LobHit') {
         hitLob(cpu, m);
         return;
@@ -17474,8 +17565,12 @@ function receiveNet(m) {
   phase = m.phase;
   off = players[m.off];
   def = players[1 - m.off];
-  if (m.stickPull && off === me && pad.pendingStep?.dir === BACK_STEP) {
-    pad.shoot = 'stick';
+  if (
+    m.stickPull &&
+    off === me &&
+    (pad.pendingStep?.dir === BACK_STEP || pad.pendingStep?.dir === 'fast')
+  ) {
+    pad.shoot = m.stickPull === 'fast' ? 'stickUp' : 'stick';
     pad.pendingStep = null;
     pad.flick = null;
   }

@@ -61,3 +61,4 @@ and note the rollback in its `BUILD.md`.
 | [0.21](0.21/) | 2026-12-20 | base `d5d32e3` | Big update: Vintage Star Court skybox, clean UI + Calm UI, animation transition engine, 6 dunk variants, music A–E, squeak/whistle removed, Sunset Court third court, optimization, Bug Squad pass. See [0.21/BUILD.md](0.21/BUILD.md). |
 | [0.22](0.22/) | 2026-12-20 | base 6bc37fe | Transition engine, lobs, spins, dives, rare finishes, close shots and contest feedback. See [0.22/BUILD.md](0.22/BUILD.md). |
 | [0.23](0.23/) | 2026-12-20 | `6386113` | Astra multiplayer parity (protocol 6) + 300ms static pull-up jumper window. See [0.23/BUILD.md](0.23/BUILD.md). |
+| [0.24](0.24/) | 2026-12-20 | base `0798777` | Turbo-only fast pull-up jumper (RT+RS-up, 300ms window removed), court ambience layers (no reverb). See [0.24/BUILD.md](0.24/BUILD.md). |
