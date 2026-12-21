@@ -2590,13 +2590,13 @@ let me=player(0),cpu=player(1),players=[me,cpu];for(const c of ball.children)fre
   let ctx,bus,master,noise,enabled=true,away=false;
   const last=Object.create(null);
   // Music (step 5): one buffer source at a time -> musicGain -> master.
-  // External audio/ files; fetch+decode on switch only, nothing before
+  // External audio/ files (base64 text for GitHub connector); fetch+decode on switch only, nothing before
   // first input, slider 0 downloads nothing. Failure = one warning,
   // music silent, SFX/game unaffected, retry on next context switch.
   let musicGain,musicNode,musicContext='menu',gameTrack=-1,musicToken=0,musicCurrent='',musicFailed='',musicPending='';
-  const MUSIC={menu:'audio/A-funked-up-joth-menu.mp3',
-    game:['audio/B-funk-game-loop-macleod-ingame.mp3','audio/C-c-funk-macleod-rotation.mp3',
-          'audio/D-dirt-rhodes-macleod-rotation.mp3','audio/E-funk-trunk-ketsa-rotation.mp3']};
+  const MUSIC={menu:'audio/A-funked-up-joth-menu.mp3.b64',
+    game:['audio/B-funk-game-loop-macleod-ingame.mp3.b64','audio/C-c-funk-macleod-rotation.mp3.b64',
+          'audio/D-dirt-rhodes-macleod-rotation.mp3.b64','audio/E-funk-trunk-ketsa-rotation.mp3.b64']};
   function musicTarget(){
     const prefs=typeof config==='undefined'?{}:config;
     const vol=Math.max(0,Math.min(1,prefs.music??.7));
@@ -2619,7 +2619,7 @@ let me=player(0),cpu=player(1),players=[me,cpu];for(const c of ball.children)fre
     const token=++musicToken;
     musicPending=file;
     musicGainTo(0,.04); // 120ms dip out
-    fetch(file).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()})
+    fetch(file).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).then(s=>{const b=atob(s.trim()),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer})
       .then(data=>ctx.decodeAudioData(data))
       .then(buf=>{
         musicPending='';

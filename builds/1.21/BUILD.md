@@ -3,9 +3,9 @@
 - Version: 1.21
 - Date: 2026-12-20
 - Source commit: `d5d32e373ffe02c709b5192edd94313ddfa7147a` (build 1.20 live main)
-- File size: 1278484 bytes
-- SHA-256: `36a63fae8537507884fe191fbb8d0c5e8ff1e20433f13922dbd980132c281383`
-- Audio: `audio/` 5 music tracks at repo root (menu + rotation), credits in README.
+- File size: 1278657 bytes
+- SHA-256: `257e4416e68d4846b5bbdc4fbabf8bd31ee11ca523c13f8d334eab7fb7e09024`
+- Audio: `audio/` 5 music tracks at repo root as base64 text (`.mp3.b64`, GitHub connector is UTF-8 only; game decodes at load), credits in README.
 
 ## Changes
 
