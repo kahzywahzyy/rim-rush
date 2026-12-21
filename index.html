@@ -67,8 +67,8 @@ body {
   overflow: hidden;
   user-select: none;
   --ink: #101726;
-  --blue: #57f4f1;
-  --red: #ff7854;
+  --blue: #5bf3ed;
+  --red: #ff773e;
 }
 #gl {
   position: fixed;
@@ -108,7 +108,7 @@ body {
 }
 #brand small {
   display: block;
-  font: 900 10px Arial;
+  font: 900 12px Arial;
   letter-spacing: 3px;
   margin-top: 4px;
 }
@@ -163,7 +163,7 @@ button svg {
   font:
     900 32px/1.1 'Arial Black',
     Arial;
-  min-width: 36px;
+  min-width: 1.5em;
   text-align: center;
 }
 #score strong {
@@ -175,11 +175,11 @@ button svg {
   border-inline: 1px solid #ffffff33;
   padding: 0 17px;
   font: 900 21px Arial;
-  color: #ffe498;
+  color: #fff3d6;
 }
 #clock small {
   display: block;
-  font: 800 9px Arial;
+  font: 800 12px Arial;
   letter-spacing: 1.3px;
   color: #ddd;
 }
@@ -193,7 +193,7 @@ button svg {
   padding: 13px 18px;
   gap: 1.45vw;
   box-shadow: 0 4px 10px #0002;
-  font: bold clamp(11px, 1vw, 16px) Arial;
+  font: bold clamp(12px, 1vw, 16px) Arial;
 }
 #strip span {
   display: flex;
@@ -264,6 +264,7 @@ article {
   box-shadow: 0 15px 50px #0004;
   max-height: 96vh;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 article h1 {
   font:
@@ -341,7 +342,7 @@ article button:hover {
   }
 }
 article button.focused {
-  outline: 3px solid #ffad53;
+  outline: 3px solid #5bf3ed;
   outline-offset: 3px;
 }
 #padhelp {
@@ -389,6 +390,7 @@ article button.focused {
   inset: 0;
   display: flex;
   overflow: auto;
+  overscroll-behavior: contain;
   color: var(--paper);
   background: linear-gradient(101deg, #0e162bf9 0%, #101a31eb 29%, #121b30ad 39%, transparent 60%);
   font-size: var(--unit);
@@ -492,8 +494,8 @@ article button.focused {
   letter-spacing: 0.025em;
   box-shadow: 0 0.11em 0 #0d1425;
   transition:
-    background 0.12s,
-    transform 0.12s;
+    background 0.12s var(--ease-out),
+    transform 0.12s var(--ease-out);
 }
 #rr .rrAction svg {
   width: 0.86em;
@@ -511,7 +513,7 @@ article button.focused {
   transform: skewX(-8deg) translateX(0.3em);
 }
 #rr .rrMeta {
-  font-size: 0.68em;
+  font-size: max(0.68em, 12px);
   letter-spacing: 0.1em;
   margin-top: 2.25em;
   color: var(--cyan);
@@ -528,7 +530,7 @@ article button.focused {
   height: 3.3em;
   margin: 0.24em 0;
   border-radius: 0.28em;
-  background: #1a2844f0;
+  background: var(--panel);
   box-shadow: inset 0.21em 0 transparent;
 }
 #rr .rrRow.hot {
@@ -539,7 +541,7 @@ article button.focused {
   color: #b9becd;
 }
 #rr .rrRow > b {
-  font: bold 0.9em Arial;
+  font: bold max(0.9em, 12px) Arial;
   margin-left: 0.24em;
 }
 #rr .rrRow > div {
@@ -553,6 +555,10 @@ article button.focused {
 #rr .rrRow span {
   width: 6em;
   text-align: center;
+}
+#rr .rrRow button[data-dir] {
+  min-width: 24px;
+  min-height: 24px;
 }
 #rr .rrRow button {
   font-size: inherit;
@@ -581,7 +587,11 @@ article button.focused {
   margin: 0.16em;
   outline: 1px solid #fff4;
 }
-#rr .rrRow .rrChip:is(.chosen, :hover) {
+#rr .rrRow .rrChip:hover {
+  outline: 2px solid var(--pop);
+  outline-offset: 1px;
+}
+#rr .rrRow .rrChip.chosen {
   outline: 2px solid var(--paper);
   outline-offset: 1px;
 }
@@ -675,7 +685,7 @@ article button.focused {
   margin: 0.4em 0 1em;
 }
 #modal article p {
-  color: #e3e8f0;
+  color: var(--muted);
   font-size: 0.92em;
 }
 #modal article b {
@@ -701,8 +711,8 @@ article button.focused {
   letter-spacing: 0.025em;
   box-shadow: 0 0.11em 0 #0d1425;
   transition:
-    background 0.12s,
-    transform 0.12s;
+    background 0.12s var(--ease-out),
+    transform 0.12s var(--ease-out);
 }
 #modal article button:hover,
 #modal article button.focused {
@@ -808,7 +818,7 @@ body:has(#rrLobby:not([hidden]))
 }
 #rr.settings,
 #rr.meter {
-  --unit: clamp(11px, min(1.38vw, 1.94vh), 23px);
+  --unit: clamp(12px, min(1.38vw, 1.94vh), 23px);
 }
 #rr.settings h3 {
   margin-top: 1.15em;
@@ -837,13 +847,13 @@ body:has(#rrLobby:not([hidden]))
   font:
     1.3em Impact,
     Arial;
-  color: #47ff96;
+  color: var(--cyan);
   text-transform: uppercase;
 }
 #rr .rrDemo p {
   font: bold 0.83em/1.42 Arial;
   margin: 0.45em 0.7em 0 0;
-  color: #e3e8f0;
+  color: var(--muted);
 }
 
 #rrPreview {
@@ -856,7 +866,7 @@ body:has(#rrLobby:not([hidden]))
 }
 
 #rr.settings {
-  --unit: clamp(11px, min(1.38vw, 1.77vh), 23px);
+  --unit: clamp(12px, min(1.38vw, 1.77vh), 23px);
 }
 #rr [data-device] {
   font-size: 1.25em;
@@ -885,10 +895,10 @@ body:has(#rrLobby:not([hidden]))
 }
 #padLive {
   min-height: 2.5em;
-  color: #ffd085;
+  color: var(--cyan);
   font:
-    bold 0.92em/1.4 Consolas,
-    monospace;
+    400 0.92em/1.4 Impact,
+    Arial;
   white-space: pre-wrap;
 }
 #rrLobby :focus-visible,
@@ -897,11 +907,17 @@ body:has(#rrLobby:not([hidden]))
   outline-offset: 2px;
 }
 #rr.locker {
-  --unit: clamp(11px, min(1.24vw, 1.9vh), 20px);
+  --unit: clamp(12px, min(1.24vw, 1.9vh), 20px);
 }
 #rr.locker .rrChip {
   width: 1.29em;
   height: 1.29em;
+  position: relative;
+}
+#rr.locker .rrChip::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
 }
 #rr.locker .rrRow {
   height: 2.66em;
@@ -988,6 +1004,7 @@ body:has(#rrLobby:not([hidden]))
 #modal article {
   max-height: 97dvh;
   overflow: auto;
+  overscroll-behavior: contain;
   scrollbar-width: none;
 }
 #modal article::-webkit-scrollbar {
@@ -1000,7 +1017,7 @@ body:has(#rrLobby:not([hidden]))
   margin: 0.65em 0;
 }
 .ctlGrid > div {
-  background: #1a2844f0;
+  background: var(--panel);
   border-left: 0.21em solid #ff773e;
   padding: 0.55em 0.7em 0.65em;
   transform: skewX(-8deg);
@@ -1023,7 +1040,7 @@ body:has(#rrLobby:not([hidden]))
   align-items: center;
   gap: 0.5em;
   margin: 0.34em 0;
-  color: #e3e8f0;
+  color: var(--paper);
   font: bold 0.82em Arial;
 }
 .ctlGrid .wide {
@@ -1047,7 +1064,7 @@ body:has(#rrLobby:not([hidden]))
   font-size: 1.15em;
 }
 .ctlNote {
-  color: #9fb0c9;
+  color: var(--muted);
   font: bold 0.78em Arial;
   margin: 0.2em 0 0.6em;
 }
@@ -1084,8 +1101,8 @@ body:has(#rrLobby:not([hidden]))
   padding: 0 0.84em;
   margin: 0.32em 0;
   transition:
-    background 0.12s,
-    transform 0.12s;
+    background 0.12s var(--ease-out),
+    transform 0.12s var(--ease-out);
 }
 #rr:is(.settings, .meter) .rrRow > * {
   transform: skewX(8deg);
@@ -1163,7 +1180,7 @@ body:has(#rrLobby:not([hidden]))
 
 /* Level select: preview-first shared Match Setup */
 #rr.level {
-  --unit: clamp(11px, min(1.25vw, 1.8vh), 21px);
+  --unit: clamp(12px, min(1.25vw, 1.8vh), 21px);
   background: linear-gradient(90deg, #10192ff2 0 31%, #10192f88 48%, transparent 72%);
 }
 #rr.level .rrBody {
@@ -1329,8 +1346,8 @@ body:has(#rrLobby:not([hidden]))
   padding: 0 0.84em;
   margin: 0.32em 0;
   transition:
-    background 0.12s,
-    transform 0.12s;
+    background 0.12s var(--ease-out),
+    transform 0.12s var(--ease-out);
 }
 #rr.locker .rrRow > * {
   transform: skewX(8deg);
@@ -1378,11 +1395,15 @@ body:has(#rrLobby:not([hidden]))
   box-shadow: 0 0.08em 0 #0d1425;
   transform: skewX(-8deg);
   transition:
-    transform 0.12s,
-    outline-color 0.12s;
+    transform 0.12s var(--ease-out),
+    outline-color 0.12s var(--ease-out);
 }
-#rr.locker .rrRow .rrChip:is(.chosen, :hover) {
+#rr.locker .rrRow .rrChip:hover {
   outline: 2px solid var(--pop);
+  outline-offset: 1px;
+}
+#rr.locker .rrRow .rrChip.chosen {
+  outline: 2px solid var(--paper);
   outline-offset: 1px;
   transform: skewX(-8deg) translateY(-0.07em);
 }
@@ -1494,7 +1515,7 @@ body {
   display: none;
 }
 #flash.pop {
-  animation: rrFlashPop 0.18s ease-out;
+  animation: rrFlashPop 0.18s var(--ease-out);
 }
 @keyframes rrFlashPop {
   0% {
@@ -1573,6 +1594,7 @@ body {
   --shadow: #0d1425;
   --blue: #5bf3ed;
   --red: #ffa07a;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 #rr {
   --sp-2: calc(var(--unit) * 0.5);
@@ -1678,6 +1700,7 @@ body {
 }
 #rr .rrAction:focus-visible,
 #rr .rrLevel:focus-visible,
+#rr .rrChip:focus-visible,
 #modal article button:focus-visible {
   outline: 3px solid var(--cyan);
   outline-offset: 2px;
@@ -1906,14 +1929,14 @@ body {
   }
 }
 .rrLevel.slideNext {
-  animation: rrLevelNext 0.28s ease-out;
+  animation: rrLevelNext 0.28s var(--ease-out);
 }
 .rrLevel.slidePrev {
-  animation: rrLevelPrev 0.28s ease-out;
+  animation: rrLevelPrev 0.28s var(--ease-out);
 }
 /* Calm UI (CEO Option 2): explicit Settings toggle, default OFF, OS never read. UI transitions/popups only; gameplay/scene untouched. */
 body.calm :is(#rr .rrAction, #rr .rrRow, #modal article button) {
-  transition: background 0.12s;
+  transition: background 0.12s var(--ease-out);
 }
 body.calm
   :is(
@@ -1927,7 +1950,7 @@ body.calm
   transform: skewX(-8deg);
 }
 body.calm #rr.locker .rrChip {
-  transition: outline-color 0.12s;
+  transition: outline-color 0.12s var(--ease-out);
 }
 body.calm #rr.locker .rrRow .rrChip:is(.chosen, :hover) {
   transform: skewX(-8deg);
@@ -1945,10 +1968,10 @@ body.calm .rrLevel.hot {
 }
 body.calm .rrLevel.slideNext,
 body.calm .rrLevel.slidePrev {
-  animation: rrCalmFade 0.28s ease-out;
+  animation: rrCalmFade 0.28s var(--ease-out);
 }
 body.calm #flash.pop {
-  animation: rrCalmFade 0.18s ease-out;
+  animation: rrCalmFade 0.18s var(--ease-out);
 }
 </style>
 <div id="brand"><svg viewBox="0 0 48 48" stroke="currentColor" stroke-width="3.2" fill="none"><circle cx="24" cy="24" r="21" fill="#ff743b"/><path d="M10 8Q31 20 38 40M6 36Q22 16 42 12M3 19Q19 25 18 44M23 3Q27 24 45 27"/></svg><div>RIM RUSH<small id="brandCourt">STARLIGHT COURT</small></div></div>
@@ -1964,13 +1987,13 @@ body.calm #flash.pop {
   pointer-events: none;
   width: min(224px, 65vw);
   padding: 5px 10px 6px;
-  border: 1px solid #fff3d642;
+  border: 1px solid var(--edge);
   border-radius: 2px;
-  background: #18243bf5;
-  box-shadow: 0 3px #0d1425;
+  background: var(--panel);
+  box-shadow: 0 5px 0 var(--shadow);
   color: #fff3d6;
   font:
-    900 clamp(10px, 1.5vh, 13px) / 1.1 Arial,
+    400 clamp(12px, 1.5vh, 14px) / 1.1 Impact, Arial,
     sans-serif;
   letter-spacing: 0.55px;
 }
@@ -1985,7 +2008,7 @@ body.calm #flash.pop {
 }
 #contestHud div {
   grid-column: 1/-1;
-  background: #ffffff29;
+  background: #fff3d629;
   height: 4px;
   overflow: hidden;
 }
@@ -5219,7 +5242,7 @@ scCourtTex.depthWrite = true;
 plane(sunsetCourtWorld, scCourtTex, 0, 0, 5.74, 20.48, 20.48).rotation.x = -pi / 2;
 const scGloss = plane(sunsetCourtWorld, sunsetGlossFX, 0, 0.0035, 5.74, 20.48, 20.48);
 scGloss.rotation.x = -pi / 2;
-scGloss.visible = false;
+scGloss.visible = true; // Sunset gloss plane; parent world hides off-court, pass hides it during reflection
 batch(sunsetCourtWorld, sunsetCourtWorld);
 // Moving Sunset Court train: built after batch so it stays animatable
 const sunsetTrain = group(sunsetCourtWorld);
@@ -5307,6 +5330,48 @@ let net,
   activeHoopKey = '',
   hoopTick = () => {};
 // @RR/HOOPS | Hoop models, net and clock
+// Shared shot clock: the Sunset Court format on every hoop -- louvered
+// carcass + weather hood housing, digits-only amber seven-segment face
+// (urgency red at <=3, '--' when OFF/freestyle, cached redraw). Only the
+// housing theme colours, width/height and bracket landing vary per court;
+// the amber face is fixed inside. Screen sits .009 ahead of the carcass
+// front, exactly as shipped on Sunset Court.
+function buildShotClock(g,{w,y,bracketX,steel,edge,trim,louver}){
+  for(let s of [-1,1]){
+    rod(g,steel,[s*bracketX,4.14,-.49],[s*.23,y-.12,-.49],.038);
+    box(g,edge,s*(w/2-.032),y,-.47,.065,.54,.22);
+    for(let i=0;i<5;i++)box(g,louver,s*(w/2-.04),y+.13-i*.065,-.348,.055,.028,.015);
+  }
+  box(g,steel,0,y,-.478,w-.08,.56,.22);
+  box(g,steel,0,y+.29,-.443,w+.04,.046,.32);
+  box(g,trim,0,y+.27,-.278,w,.022,.014);
+  const screen=ink(448,256,()=>{}),tex=screen.map,c=tex.image.getContext('2d');
+  screen.transparent=false;screen.depthWrite=true;
+  plane(g,screen,0,y,-.359,w-.17,.49);
+  let shown='';
+  function draw(txt,hot){
+    const key=txt+hot;if(key===shown)return;shown=key;
+    c.fillStyle='#11171b';c.fillRect(0,0,448,256);
+    const digits=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg'];
+    for(let i=0;i<2;i++){
+      const on=digits[txt[i]]||'g';
+      const segments=[[0,-99,0],[62,-50,1],[62,50,1],[0,99,0],[-62,50,1],[-62,-50,1],[0,0,0]];
+      segments.forEach(([x,z,v],j)=>{
+        c.save();c.translate(224+(i-.5)*181+x,128+z);if(v)c.rotate(pi/2);
+        const lit=on.includes('abcdefg'[j]),len=v?46:59;
+        c.fillStyle=lit?(hot?'#ff4c22':'#ffb637'):'#33271d';c.shadowColor=hot?'#ff4013':'#ff8c10';c.shadowBlur=lit?17:0;
+        c.beginPath();for(const [a,b] of [[-len,0],[-len+13,-13],[len-13,-13],[len,0],[len-13,13],[-len+13,13]])c.lineTo(a,b);
+        c.closePath();c.fill();c.restore();
+      });
+    }
+    tex.needsUpdate=true;
+  }
+  draw('12',false);
+  return {tick(){
+    const enabled=!freestyle && !!matchRules.clock;
+    draw(enabled?String(max(0,Math.ceil(clock))).padStart(2,'0'):'--',enabled&&clock<=3);
+  },reset(){shown=''}};
+}
 function buildSunsetStrip(warm = false) {
   const g = group(hoopRoot);
   // Sunset Strip variant, Starlight Court recolor (local build, not shipped):
@@ -5362,273 +5427,34 @@ function buildSunsetStrip(warm = false) {
   box(g, tangerine, 0, 3.05, -0.321, 0.18, 0.07, 0.19);
   for (let s of [-1, 1]) box(g, violet, s * 0.075, 3.05, -0.33, 0.03, 0.05, 0.13);
   mesh(g, new T.TorusGeometry(0.289, 0.026, 8, 40), mat(tangerine, true), 0, 3.05, 0).rotation.x = pi / 2;
-  // Two-tone net, cords thickened .008->.011 for halftone survival; radius
-  // profile, length, twist and net.scale.y pulse contract unchanged.
+  // Mesh net in deltaHardware: Sunset Court geometry + Sunset white colour;
+  // net.scale.y pulse contract unchanged.
   return deltaHardware(g, 'strip', warm);
 }
 function deltaHardware(g, style, warm = false) {
   const net = group(g, 0, 3.04, 0),
-    netCols =
-      style === 'strip' && !warm
-        ? [mat(0xfff3d6, true), mat(0x2ee6c8, true), mat(0xff7a4d, true)]
-        : [mat(0xfff8e4, true), mat(0xff9ecb, true), mat(0xc9a7eb, true)];
+    netMat = mat(0xffedd0, true); // Sunset Court white net (ivory), all maps
+  // Sunset Court mesh-net geometry (12 anchors x 2 dirs x 4 tiers = 96 rods,
+  // r .009, 5-sided, radius profile + .111 drop/tier), white in every map.
   for (let i = 0; i < 12; i++)
-    for (let s of [-1, 1])
-      for (let k = 0; k < 3; k++) {
-        let end = (j) => {
-          let a = (i * pi) / 6 + (s * j * pi) / 12,
-            r = 0.282 - j * 0.04;
-          return [r * sin(a), -j * 0.14, r * cos(a)];
+    for (const s of [-1, 1])
+      for (let j = 0; j < 4; j++) {
+        const point = (k) => {
+          const angle = (i * pi) / 6 + (s * k * pi) / 12,
+            r = [0.282, 0.247, 0.19, 0.146, 0.153][k];
+          return [r * sin(angle), -0.111 * k, r * cos(angle)];
         };
-        rod(net, netCols[k], end(k), end(k + 1), 0.011, 0.011, 4);
+        rod(net, netMat, point(j), point(j + 1), 0.009, 0.009, 5);
       }
-  // Unique shot-clock housings complementing each backboard/map. Violet Motel
-  // keeps its own untouched motel-sign clock in buildVioletMotel.
-  // Modeling rubric (measured, not eyeballed): one shared chassis envelope
-  // (1.36 wide, centre y=4.60), a strict front-to-back layer stack with
-  // >=.015 separation between every overlapping layer (no coplanar faces,
-  // no z-fighting), a recessed bezel framing the digit face, mounts that
-  // visibly land on the chassis, and no floating trim. Face z=-.374 sits
-  // .016 ahead of the bezel front (-.39) and .026 ahead of housing fronts.
-  const dark = 0x142d30;
-  // Shared rear chassis + side returns + mounting feet landing on struts.
-  box(g, dark, 0, 4.6, -0.56, 1.36, 0.58, 0.18);
-  // Supports run from inside the chassis down behind the board to a crossbar
-  // tied into the centre arm: no floating gap above any board silhouette
-  // (Strip frame top 4.275, Delta flat top 4.235, River curve ~4.18 at x=.38).
-  for (let s of [-1, 1]) {
-    box(g, dark, s * 0.665, 4.6, -0.5, 0.05, 0.58, 0.3);
-    rod(g, dark, [s * 0.38, 3.96, -0.52], [s * 0.38, 4.5, -0.52], 0.04);
-    box(g, dark, s * 0.38, 4.4, -0.52, 0.15, 0.12, 0.18);
-    box(g, dark, s * 0.38, 4.16, -0.52, 0.13, 0.1, 0.15);
-  }
-  box(g, dark, 0, 4.02, -0.54, 1.72, 0.1, 0.14);
-  rod(g, dark, [0, 3.62, -1.15], [0, 4.04, -0.58], 0.032);
-  // Recessed bezel: four rails around the face, front z=-.39, backs embedded
-  // in the housing (no coplanar back faces).
-  const bezel = { strip: warm ? 0xffe5ad : 0xff7a4d, iron: 0xf5874e, river: 0x994936, wharf: 0xa8c984 }[
-    style
-  ];
-  for (let s of [-1, 1]) {
-    box(g, mat(bezel, true), s * 0.565, 4.6, -0.41, 0.045, 0.52, 0.04);
-    box(g, mat(bezel, true), 0, 4.6 + s * 0.252, -0.41, 1.17, 0.045, 0.04);
-  }
-  if (style === 'strip') {
-    // Sunset Strip: night-teal housing, cream/apricot/neon-teal stripe trio
-    // on a top cap rail, teal edge, marquee bulbs seated in a bottom rail.
-    box(g, warm ? 0x173a3a : 0x14252f, 0, 4.6, -0.5, 1.3, 0.54, 0.16);
-    box(g, warm ? 0x173a3a : 0x1f4753, 0, 4.905, -0.5, 1.36, 0.07, 0.22);
-    for (let [y, c] of warm
-      ? [
-          [4.945, 0xdb85a8],
-          [4.905, 0xd86935],
-          [4.865, 0x09c8ca],
-        ]
-      : [
-          [4.945, 0xfff3d6],
-          [4.905, 0xf2a65e],
-          [4.865, 0x2ee6c8],
-        ])
-      box(g, mat(c, true), 0, y, -0.395, 1.36, 0.035, 0.03);
-    for (let s of [-1, 1])
-      box(g, mat(warm ? 0x8b9d68 : 0x2ee6c8, true), s * 0.64, 4.6, -0.4, 0.035, 0.54, 0.04);
-    box(g, warm ? 0x173a3a : 0x14252f, 0, 4.305, -0.47, 1.3, 0.07, 0.18);
-    for (let i = 0; i < 7; i++)
-      mesh(
-        g,
-        new T.SphereGeometry(0.024, 8, 6),
-        mat(i % 2 ? (warm ? 0x09c8ca : 0x2ee6c8) : warm ? 0xfff9cf : 0xfff3d6, true),
-        -0.48 + i * 0.16,
-        4.305,
-        -0.385,
-      );
-  } else if (style === 'iron') {
-    // Iron Pier: riveted steel plate inside chassis width, I-beam flanges
-    // capped at chassis edges, diagonal pier braces landing on the chassis.
-    box(g, 0x1c3434, 0, 4.6, -0.51, 1.32, 0.56, 0.14);
-    // Plate embedded in housing; orange flange strips proud of the flange
-    // front (-.37) instead of coplanar with it -- that was the z-fight in
-    // the Iron Pier photo (broken/dashed orange lines top and bottom).
-    box(g, 0x326963, 0, 4.6, -0.425, 1.24, 0.46, 0.04);
-    for (let y of [4.905, 4.295]) {
-      box(g, dark, 0, y, -0.5, 1.36, 0.055, 0.26);
-      box(g, mat(0xf5874e, true), 0, y, -0.362, 1.36, 0.018, 0.024);
-    }
-    for (let x of [-0.605, 0.605])
-      for (let y of [4.8, 4.4]) orb(g, 0xc1a982, x, y, -0.4, 0.024, 0.024, 0.016, 1);
-    // Diagonal braces land behind the board on the support crossbar line,
-    // not dangling past the board top corners.
-    for (let s of [-1, 1]) rod(g, 0x326963, [s * 0.6, 4.36, -0.55], [s * 0.82, 4.0, -0.54], 0.035, 0.03, 6);
-  } else if (style === 'river') {
-    // River Park: cream dock sign, red/teal painted frame, low arched top
-    // rail scaled to the sign (not a dome), side posts inside chassis.
-    box(g, 0xe2cc9e, 0, 4.59, -0.51, 1.3, 0.54, 0.14);
-    box(g, 0x994936, 0, 4.59, -0.425, 1.24, 0.47, 0.04);
-    box(g, 0x256059, 0, 4.59, -0.41, 1.16, 0.4, 0.02);
-    let arch = cyl(g, 0x994936, 0, 4.83, -0.58, 0.075, 0.075, 1.3, 14);
-    arch.rotation.z = pi / 2;
-    let archTrim = cyl(g, mat(0x256059, true), 0, 4.83, -0.5, 0.028, 0.028, 1.18, 10);
-    archTrim.rotation.z = pi / 2;
-    for (let s of [-1, 1]) {
-      box(g, 0x256059, s * 0.635, 4.59, -0.5, 0.055, 0.58, 0.22);
-      orb(g, 0x142d30, s * 0.58, 4.38, -0.4, 0.028, 0.028, 0.018, 1);
-    }
-  } else {
-    // Wharf Nine: stacked timber planks, brass corners, rope trim seated
-    // on plank fronts, green accent inlaid in the top plank (not floating).
-    for (let [y, c] of [
-      [4.78, 0x7a5636],
-      [4.6, 0x926643],
-      [4.42, 0x695039],
-    ])
-      box(g, c, 0, y, -0.5, 1.34, 0.18, 0.16);
-    for (let s of [-1, 1]) box(g, 0x271d16, s * 0.62, 4.6, -0.44, 0.09, 0.58, 0.08);
-    for (let x of [-0.62, 0.62])
-      for (let y of [4.82, 4.38]) orb(g, 0xc9a24b, x, y, -0.395, 0.032, 0.032, 0.02, 1);
-    for (let y of [4.9, 4.3]) rod(g, 0xc8b188, [-0.64, y, -0.44], [0.64, y, -0.44], 0.024, 0.024, 6);
-    box(g, mat(0xa8c984, true), 0, 4.845, -0.41, 1.08, 0.03, 0.03);
-  }
-  const faces = {
-      strip: warm
-        ? {
-            bg: '#102b2e',
-            edge: '#ffe5ad',
-            title: 'SUNSET STRIP',
-            titleCol: '#ffe5ad',
-            digit: '#ff8a2a',
-            glow: '#ff7518',
-            sub: 'SHOT CLOCK',
-          }
-        : {
-            bg: '#0a1f2b',
-            edge: '#2ee6c8',
-            title: 'SUNSET STRIP',
-            titleCol: '#fff3d6',
-            digit: '#f2a65e',
-            glow: '#ff7a4d',
-            sub: 'SHOT CLOCK',
-          },
-      iron: {
-        bg: '#142d30',
-        edge: '#f5874e',
-        title: 'DELTA / 57',
-        titleCol: '#f4dfaf',
-        digit: '#ffb03a',
-        glow: '#f5874e',
-        sub: 'IRON PIER',
-      },
-      river: {
-        bg: '#f4dfaf',
-        edge: '#b34a2d',
-        title: 'RIVER PARK',
-        titleCol: '#256059',
-        digit: '#b34a2d',
-        glow: '#994936',
-        sub: 'RVR · DOCK',
-      },
-      wharf: {
-        bg: '#2b1d12',
-        edge: '#a8c984',
-        title: 'WHARF N° 9',
-        titleCol: '#f4dfaf',
-        digit: '#cde08a',
-        glow: '#a8c984',
-        sub: 'VPR · IX',
-      },
-    },
-    F = faces[style];
-  const scCanvas = document.createElement('canvas');
-  scCanvas.width = 512;
-  scCanvas.height = 224;
-  const scCtx = scCanvas.getContext('2d'),
-    scTex = new T.CanvasTexture(scCanvas);
-  scTex.colorSpace = T.SRGBColorSpace;
-  scTex.anisotropy = 4;
-  let scShown = '';
-  function scDraw(txt, hot) {
-    let c = scCtx;
-    c.fillStyle = F.bg;
-    c.fillRect(0, 0, 512, 224);
-    if (style === 'strip')
-      for (let [y, col] of warm
-        ? [
-            [14, '#db85a8'],
-            [26, '#d86935'],
-            [38, '#09c8ca'],
-          ]
-        : [
-            [14, '#fff3d6'],
-            [26, '#f2a65e'],
-            [38, '#2ee6c8'],
-          ]) {
-        c.fillStyle = col;
-        c.fillRect(146, y, 220, 7);
-      }
-    if (style === 'wharf') {
-      c.fillStyle = 'rgba(0,0,0,.28)';
-      for (let y = 72; y < 224; y += 52) c.fillRect(0, y, 512, 5);
-    }
-    if (style === 'iron' || style === 'river' || style === 'wharf') {
-      let seed = style.length * 97;
-      for (let j = 0; j < 260; j++) {
-        seed = (seed * 16807) % 2147483647;
-        let x = seed % 512;
-        seed = (seed * 16807) % 2147483647;
-        c.fillStyle = 'rgba(40,24,12,.18)';
-        c.fillRect(x, seed % 224, 3, 18);
-      }
-    }
-    c.strokeStyle = F.edge;
-    c.lineWidth = 7;
-    c.strokeRect(8, 8, 496, 208);
-    c.textAlign = 'center';
-    c.fillStyle = F.titleCol;
-    c.font = style === 'river' ? '900 30px Arial' : 'italic 900 30px Arial';
-    c.fillText(F.title, 256, style === 'strip' ? 76 : 42);
-    c.font = '900 104px Arial';
-    c.shadowColor = hot ? '#ff3b30' : F.glow;
-    c.shadowBlur = 22;
-    c.fillStyle = hot ? '#ff3b30' : F.digit;
-    c.fillText(txt, 256, style === 'strip' ? 172 : 166);
-    c.shadowBlur = 0;
-    c.fillStyle = F.titleCol;
-    c.font = '700 19px Arial';
-    c.fillText(F.sub, 256, 202);
-    scTex.needsUpdate = true;
-  }
-  plane(
-    g,
-    new T.MeshBasicMaterial({
-      map: scTex,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-    }),
-    0,
-    4.6,
-    -0.374,
-    1.08,
-    0.46,
-  );
-  const tick = () => {
-    let txt = freestyle || !matchRules.clock ? '--' : String(max(0, Math.ceil(clock))).padStart(2, '0'),
-      hot = !freestyle && matchRules.clock && clock <= 3,
-      key = txt + (hot ? '!' : '');
-    if (key !== scShown) {
-      scShown = key;
-      scDraw(txt, hot);
-    }
-  };
-  scDraw('12', false);
-  scShown = '12';
-  return {
-    group: g,
-    net,
-    tick,
-    reset: () => {
-      scShown = '';
-    },
-  };
+  // Shared Sunset-format shot clock; housing theme per court, brackets land
+  // behind the board top (z=-.49) at x=+-.38 and bridge to the carcass.
+  const clockTheme = {
+    strip: { steel: 0x14252f, edge: 0x1f4753, trim: mat(0xff7a4d, true), louver: mat(0x2ee6c8, true) },
+    iron: { steel: 0x1c3434, edge: 0x326963, trim: mat(0xf5874e, true), louver: mat(0xf5874e, true) },
+    river: { steel: 0x994936, edge: 0x256059, trim: mat(0xe2cc9e, true), louver: mat(0x256059, true) },
+    wharf: { steel: 0x695039, edge: 0x271d16, trim: mat(0xa8c984, true), louver: mat(0xc9a24b, true) },
+  }[style];
+  return { group: g, net, ...buildShotClock(g, { w: 1.14, y: 4.58, bracketX: 0.38, ...clockTheme }) };
 }
 function buildVioletMotel(warm = false) {
   const g = group(hoopRoot);
@@ -5825,102 +5651,32 @@ function buildVioletMotel(warm = false) {
   }
   box(g, coral, 0, 3.05, -0.321, 0.18, 0.07, 0.19);
   mesh(g, new T.TorusGeometry(0.289, 0.026, 8, 40), mat(coral, true), 0, 3.05, 0).rotation.x = pi / 2;
-  // Shot clock: motel-sign housing above/behind the board (front z=-.44), struts to board top.
-  for (let x of [-0.34, 0.34]) rod(g, nightTeal, [x, 4.2, -0.5], [x, 4.42, -0.52], 0.035);
-  box(g, nightTeal, 0, 4.66, -0.52, 1.08, 0.54, 0.16);
-  box(g, padTeal, 0, 4.66, -0.438, 1.0, 0.46, 0.03);
-  for (let x of [-1, 1]) box(g, mat(neonCoral, true), x * 0.515, 4.66, -0.42, 0.03, 0.5, 0.02);
-  for (let s of [-1, 1]) box(g, mat(neonCoral, true), 0, 4.66 + s * 0.245, -0.42, 1.06, 0.03, 0.02);
-  // Shot-clock bulbs: saved offset 0, scale 1, radius .033 baked in.
-  for (let i = 0; i < 7; i++)
-    mesh(
-      g,
-      new T.SphereGeometry(0.033, 8, 6),
-      mat(i % 2 ? neonTeal : 0xfff9cf, true),
-      -0.45 + i * 0.15,
-      4.955,
-      -0.4765,
-    );
-  let scCanvas = document.createElement('canvas');
-  scCanvas.width = 512;
-  scCanvas.height = 224;
-  let scTex = new T.CanvasTexture(scCanvas);
-  scTex.colorSpace = T.SRGBColorSpace;
-  scTex.anisotropy = 4;
-  let scShown = '';
-  function shotClockDraw(txt, urgent) {
-    let c = scCanvas.getContext('2d');
-    c.fillStyle = warm ? '#241536' : '#0a1f2b';
-    c.fillRect(0, 0, 512, 224);
-    c.strokeStyle = warm ? '#2affd5' : '#2ee6c8';
-    c.lineWidth = 5;
-    c.strokeRect(10, 10, 492, 204);
-    c.textAlign = 'center';
-    c.fillStyle = warm ? '#ffd391' : '#ffebbd';
-    c.font = 'italic 900 34px Arial';
-    c.fillText('VIOLET MOTEL', 256, 48);
-    c.font = '900 128px Arial';
-    c.shadowColor = urgent ? '#ff4312' : warm ? '#ff4fd8' : '#ff7a4d';
-    c.shadowBlur = 26;
-    c.fillStyle = urgent ? '#ff6647' : warm ? '#ffe498' : '#f2a65e';
-    c.fillText(txt, 256, 182);
-    c.shadowBlur = 0;
-    c.fillText(txt, 256, 182);
-    scTex.needsUpdate = true;
-  }
-  // Wired to the real shot clock: `clock` (matchRules.clock, 12/14/18/24s) counts
-  // down in simulation, ends possession at 0, and is host-synced to the guest
-  // (sendFrame/guest frame handler), so both sides render the same digits.
-  const tick = () => {
-    let txt = freestyle || !matchRules.clock ? '--' : String(max(0, Math.ceil(clock))).padStart(2, '0');
-    let key = txt + (matchRules.clock && clock <= 3 && !freestyle ? '!' : '');
-    if (key !== scShown) {
-      scShown = key;
-      shotClockDraw(txt, !!matchRules.clock && clock <= 3 && !freestyle);
-    }
-  };
-  shotClockDraw('12', false);
-  plane(
-    g,
-    new T.MeshBasicMaterial({
-      map: scTex,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-    }),
-    0,
-    4.66,
-    -0.414,
-    0.94,
-    0.41,
-  );
-  const net = group(g, 0, 3.04, 0);
+  // Shared Sunset-format shot clock; brackets land behind the fan top
+  // (z=-.49) at x=+-.34 and bridge to the carcass.
+  const clockParts = buildShotClock(g, {
+    w: 0.94,
+    y: 4.6,
+    bracketX: 0.34,
+    steel: 0x14252f,
+    edge: 0x1f4753,
+    trim: mat(0xff7a4d, true),
+    louver: mat(0x2ee6c8, true),
+  });
+  const net = group(g, 0, 3.04, 0),
+    netMat = mat(0xffedd0, true); // Sunset Court white net (ivory), all maps
+  // Sunset Court mesh-net geometry (96 rods, r .009, 5-sided, radius
+  // profile + .111 drop/tier), white in every map.
   for (let i = 0; i < 12; i++)
-    for (let s of [-1, 1])
-      for (let k = 0; k < 3; k++) {
-        let end = (j) => {
-          let a = (i * pi) / 6 + (s * j * pi) / 12,
-            r = 0.282 - j * 0.04;
-          return [r * sin(a), -j * 0.14, r * cos(a)];
+    for (const s of [-1, 1])
+      for (let j = 0; j < 4; j++) {
+        const point = (k) => {
+          const angle = (i * pi) / 6 + (s * k * pi) / 12,
+            r = [0.282, 0.247, 0.19, 0.146, 0.153][k];
+          return [r * sin(angle), -0.111 * k, r * cos(angle)];
         };
-        rod(
-          net,
-          mat((warm ? [0xfff8e4, 0xff9ecb, 0xc9a7eb] : [0xfff8e4, 0x2ee6c8, 0xff7a4d])[k], true),
-          end(k),
-          end(k + 1),
-          0.011,
-          0.011,
-          4,
-        );
+        rod(net, netMat, point(j), point(j + 1), 0.009, 0.009, 5);
       }
-  return {
-    group: g,
-    net,
-    tick,
-    reset: () => {
-      scShown = '';
-    },
-  };
+  return { group: g, net, ...clockParts };
 }
 function deltaHoop(n) {
   const g = group(hoopRoot),
@@ -6347,42 +6103,8 @@ function buildSunsetCourtHoop(metal){
     function point(k){const angle=i*pi/6+s*k*pi/12,r=[.282,.247,.19,.146,.153][k];return [r*sin(angle),-.111*k,r*cos(angle)]}
     rod(net,ivory,point(j),point(j+1),.009,.009,5);
   }
-  // Louvered steel housing, weather hood and twin brackets.
-  const w=metal?1.14:.94, y=metal?4.58:4.60;
-  for(let s of [-1,1]){
-    rod(g,steel,[s*(metal?.51:.23),4.14,-.49],[s*.23,y-.12,-.49],.038);
-    box(g,edge,s*(w/2-.032),y,-.47,.065,.54,.22);
-    for(let i=0;i<5;i++)box(g,metal?accent:steel,s*(w/2-.04),y+.13-i*.065,-.348,.055,.028,.015);
-  }
-  box(g,steel,0,y,-.478,w-.08,.56,.22);
-  box(g,steel,0,y+.29,-.443,w+.04,.046,.32);
-  box(g,metal?accent:ivory,0,y+.27,-.278,w,.022,.014);
-  const screen=ink(448,256,()=>{}),tex=screen.map,c=tex.image.getContext('2d');
-  screen.transparent=false;screen.depthWrite=true;
-  plane(g,screen,0,y,-.359,w-.17,.49);
-  let shown='';
-  function draw(txt,hot){
-    const key=txt+hot;if(key===shown)return;shown=key;
-    c.fillStyle='#11171b';c.fillRect(0,0,448,256);
-    const digits=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg'];
-    for(let i=0;i<2;i++){
-      const on=digits[txt[i]]||'g';
-      const segments=[[0,-99,0],[62,-50,1],[62,50,1],[0,99,0],[-62,50,1],[-62,-50,1],[0,0,0]];
-      segments.forEach(([x,z,v],j)=>{
-        c.save();c.translate(224+(i-.5)*181+x,128+z);if(v)c.rotate(pi/2);
-        const lit=on.includes('abcdefg'[j]),len=v?46:59;
-        c.fillStyle=lit?(hot?'#ff4c22':'#ffb637'):'#33271d';c.shadowColor=hot?'#ff4013':'#ff8c10';c.shadowBlur=lit?17:0;
-        c.beginPath();for(const [a,b] of [[-len,0],[-len+13,-13],[len-13,-13],[len,0],[len-13,13],[-len+13,13]])c.lineTo(a,b);
-        c.closePath();c.fill();c.restore();
-      });
-    }
-    tex.needsUpdate=true;
-  }
-  draw('12',false);
-  return {group:g,net,tick(){
-    const enabled=!freestyle && !!matchRules.clock;
-    draw(enabled?String(max(0,Math.ceil(clock))).padStart(2,'0'):'--',enabled&&clock<=3);
-  },reset(){shown=''}};
+  // Louvered steel housing, weather hood and twin brackets (shared clock).
+  return {group:g,net,...buildShotClock(g,{w:metal?1.14:.94,y:metal?4.58:4.60,bracketX:metal?.51:.23,steel,edge,trim:metal?accent:ivory,louver:metal?accent:steel})};
 }
 
 const hoopVariants = {
@@ -8273,7 +7995,9 @@ for (const c of ball.children) freezeStatic(c);
     ],
   };
   function musicTarget() {
-    return 0; // silent music in animation lab
+    const prefs = typeof config === 'undefined' ? {} : config;
+    const vol = Math.max(0, Math.min(1, prefs.music ?? 0.7));
+    return vol * (musicContext === 'game' ? 0.71 : 1);
   }
   function musicGainTo(value, time) {
     if (!musicGain || musicGain.goal === value) return;
@@ -9076,6 +8800,7 @@ let off = me,
   wait = 0,
   flashTime = 0,
   paused = false,
+  guestOverMenu = false,
   chain = 0,
   chainTime = 0,
   prev = '',
@@ -9240,7 +8965,7 @@ function showContest(value, blocked = false) {
     'BLOCKED',
   ][level];
   contestHud.children[1].textContent = pct + '%';
-  contestHud.style.setProperty('--heat', ['#65f3d5', '#e3ed95', '#ffbe65', '#ff805c', '#ff637b'][level]);
+  contestHud.style.setProperty('--heat', ['#5bf3ed', '#5bf3ed', '#ffa07a', '#ff773e', '#ff773e'][level]);
   contestHud.lastElementChild.firstElementChild.style.transform = 'scaleX(' + pct / 100 + ')';
   contestHud.hidden = false;
   placeContest();
@@ -9479,9 +9204,93 @@ function captureCarry(p) {
   const u = m.u,
     w = {};
   for (let sd of [-1, 1])
-    w[sd] = m.s === m.t ? (sd === m.t ? 1 : 0) : cl((sd * m.s * cos(pi * u) + 0.48) / 0.96);
+    w[sd] = m.s === m.t ? (sd === m.t ? 1 : 0) : moveDefFor(m) ? moveDefHandWeight(CROSSOVER_DEF, u, sd, m.s) : cl((sd * m.s * cos(pi * u) + 0.48) / 0.96);
   p.carryPose = { step: sin(pi * u) ** 2, s: m.s, dir: m.dir, k: m.k, w, t: 0 };
 }
+
+// ============================================================
+// @RR/MOVEDEF | Phase 2 proof: crossover as data (delta channels
+// over the gait base pose, generator ball/hand tracks, parametric
+// world-axis displacement). Schema: SCHEMA.md / SPEC-crossover-
+// movedef.md. Flag off = exact legacy code path (A/B proof).
+// Other moves, self-lobs, meter/green, NET protocol untouched.
+// ============================================================
+let moveDefOn = true;
+const CROSSOVER_DEF = {
+  id: 1, slug: 'dribble_crossover_001', family: 'dribble',
+  move: 'crossover', variant: 'base', tags: ['chain', 'separation'],
+  dur: 0.34, blend: { type: 'dead', dur: 0.15, halfLife: 0.065 },
+  entry: { hub: 'dribble_stance', hand: 's', speedRange: [0, 99] },
+  exit: { hub: 'dribble_stance', hand: 't', dribblePhase: 0.5 },
+  phases: { anticipation: [0, 0.14], active: [0.14, 0.86], recovery: [0.86, 1] },
+  cancel: { open: 0.6, close: 1.0, into: ['dribble', 'post', 'gather', 'finish'] },
+  displacement: { curve: 'smoothstep', lateral: 1.14, forward: -0.2166,
+    turboScale: 1.26, envIn: 0.14, envOut: 0.86, inputDamp: [0.35, 0.64], axis: 'world' },
+  deltaKeys: { u: [0, 0.14, 0.25, 0.5, 0.6, 0.75, 0.82, 0.86, 1],
+    channels: ['rootY', 'rootX', 'torsoX', 'torsoY', 'torsoZ'],
+    generator: 'crossover-delta-v1' },
+  ballTrack: { generator: 'crossover-ball-v1', split: 0.5,
+    entryLerpU: 0.31, exitLerpU: 0.82, exitLerpSpan: 0.18 },
+  handWeight: { formula: 'cl((sd*s*cos(pi*u)+0.48)/0.96)' },
+  gaitDelta: { curve: 'sin', footX: 0.085, footZ: 0.11 },
+  baseWeights: { homeBeat: '1-step',
+    overlapLag: { head: 0.011, offHand: 0.022, hips: 0, unit: 'seconds', applied: true } },
+  ikHints: { elbow: [0.77, -0.69, 0.66] },
+  events: [{ u: 0, name: 'start' }, { u: 0.5, name: 'bounce' },
+    { u: 0.6, name: 'cancel-open' }, { u: 1, name: 'exit' }],
+  contacts: [{ foot: 'R', u0: 0.033, u1: 0.654, owner: 'gait', mirror: 's' }], mirror: true,
+  rights: { name_generic: true }, status: 'in-game',
+};
+const CROSSOVER_BOUNCE_U = CROSSOVER_DEF.events.find((e) => e.name === 'bounce').u;
+function moveDefFor(m) {
+  return moveDefOn && m && !m.post && m.k === 'KeyQ' ? CROSSOVER_DEF : null;
+}
+// Zero-alloc evaluator: one reused record, consumed within the
+// pose() call that fills it (pose is sequential, non-reentrant).
+// Delta totals (rootX/rootY/torsoX/Y/Z) are the schema channels;
+// split fields preserve legacy addition order and carry/effStep
+// composition exactly (lean->torso.z -lean*0.64 stays in base).
+const _md = {};
+function evalMoveDef(def, u, s, t) {
+  const step = sin(pi * u) ** 2,
+    plant = sin(pi * u * 2) * step;
+  _md.step = step;
+  _md.plant = plant;
+  _md.rootY = -0.261 * step;
+  _md.lowBase = 0.178 * step;
+  _md.lowExtra = 0.083 * step;
+  _md.leanPlant = s * 0.098 * sin(pi * 2 * u) * step;
+  _md.rootX = t * step * 0.115 + _md.leanPlant;
+  _md.torsoX = -0.246 * step;
+  _md.torsoXBase = -(step * 0.15);
+  _md.torsoXPlant = 0.096 * step;
+  _md.torsoYBase = step * s * -0.48;
+  _md.torsoYPlant = s * plant * -0.225;
+  _md.torsoY = _md.torsoYBase + _md.torsoYPlant;
+  _md.torsoZ = plant * s * 0.22;
+  _md.homeBeatScale = 1 - step;
+  _md.gaitCut = sin(pi * u);
+  const split = def.ballTrack.split,
+    swing = u < split ? (0.5 * u) / split : 0.5 + (0.5 * (u - split)) / (1 - split),
+    beat = 2 * abs(swing - 0.5),
+    bounce = (beat * (2 - beat)) ** 1.18,
+    cut = cos(pi * mix(swing, smooth(swing), 0.48)),
+    wrap = sin(pi * swing);
+  _md.hand = swing < 0.5 ? s : t;
+  _md.ballX = s * (cut * (0.55 + 0.116 * wrap));
+  _md.ballY = 0.156 + bounce * 0.785;
+  _md.ballZ = -0.23 - 0.476 * wrap;
+  return _md;
+}
+function moveDefHandWeight(def, u, sd, s) {
+  return cl((sd * s * cos(pi * u) + 0.48) / 0.96);
+}
+globalThis.__rrMoveDef = {
+  def: CROSSOVER_DEF,
+  get on() { return moveDefOn; },
+  set on(v) { moveDefOn = !!v; },
+  eval: (u, s) => evalMoveDef(CROSSOVER_DEF, u, s, -s),
+};
 
 // ============================================================
 // @RR/MOVES | Dribble moves and controller mappings
@@ -9519,7 +9328,7 @@ function dribbleMove(k) {
   // Combo transition: input late in a move cancels straight into the next one
   // instead of waiting out the recovery, keeping the chain (and momentum) alive.
   let transition = false;
-  if (off.move && !off.move.post && off.move.u >= (off.move.roll ? 0.91 : 0.6)) {
+  if (off.move && !off.move.post && off.move.u >= (off.move.roll ? 0.91 : moveDefFor(off.move) ? CROSSOVER_DEF.cancel.open : 0.6)) {
     captureCarry(off);
     off.side = off.move.t;
     off.move = null;
@@ -9533,7 +9342,10 @@ function dribbleMove(k) {
   let [title, dur, power] = moves[k],
     s = off.side,
     t = ['KeyR', 'InOut', 'Hesi', 'KeyG'].includes(k) ? s : -s;
-  if ((off === me && pad.turbo) || (off === cpu && onlineRole && remoteInput.turbo)) power *= 1.26;
+  const mdStart = k === 'KeyQ' && moveDefOn ? CROSSOVER_DEF : null;
+  if (mdStart) { dur = mdStart.dur; power = mdStart.displacement.lateral; }
+  if ((off === me && pad.turbo) || (off === cpu && onlineRole && remoteInput.turbo))
+    power *= mdStart ? mdStart.displacement.turboScale : 1.26;
   chain = chainTime > 0 && prev !== k ? min(4, chain + 1) : 1;
   chainTime = transition ? 1.34 : 1.16;
   prev = k;
@@ -9556,7 +9368,12 @@ function dribbleMove(k) {
     power,
     dir: k === 'KeyR' ? Math.sign(off.vx || s) : k === 'KeyG' ? euroDir : t,
   };
-  queueTransition(off, 'chain');
+  if (mdStart && globalThis.__rrPlantMode) {
+    const fi = globalThis.__rrPlantMode === 2 ? (s > 0 ? 0 : 1) : (s > 0 ? 1 : 0);
+    const sp = off.legs[fi].shoe.position, c = cos(off.yaw), sn = sin(off.yaw);
+    queueTransition(off, 'chain', fi, off.x + sp.x * c + sp.z * sn, sp.y + 0.116,
+      off.z - sp.x * sn + sp.z * c, off.legs[fi].shoe.rotation.y + off.yaw);
+  } else queueTransition(off, 'chain');
   sound('move');
   fxBurst('move', off.x, 0, off.z);
   if (k === 'KeyZ' || k === 'KeyX') {
@@ -10145,7 +9962,7 @@ function pollPadInner(dt) {
     return;
   }
   if (press(8)) togglePrint();
-  if (press(9) && phase !== 'over') {
+  if (press(9) && (phase !== 'over' || onlineRole === 'guest')) {
     menu(!paused);
   } else if (paused) {
     if (press(12) || press(13) || (abs(lz) > 0.65 && !pad.moved)) {
@@ -10155,7 +9972,7 @@ function pollPadInner(dt) {
     pad.moved = abs(lz) > 0.5;
     menuFocus();
     if (press(0)) $(pauseItems()[pad.menu]).click();
-    else if (press(1) && phase !== 'over') menu(false);
+    else if (press(1) && (phase !== 'over' || onlineRole === 'guest')) menu(false);
   } else {
     if (onlineRole !== 'guest' && phase === 'ready' && (l > 0.24 || r > 0.62 || press(2) || press(1))) {
       phase = 'live';
@@ -10444,21 +10261,26 @@ function swipePose(p) {
 // loose balls. b is the ball center, v its velocity; both are mutated.
 function ballCollide(b, v) {
   let hit = null;
-  // Backboard front face (glass at z=-.42, rim center at origin, rim y=3.05)
-  if (
-    v.z < 0 &&
-    b.z - CFG.ballRadius < -0.395 &&
-    b.z > -0.62 &&
-    abs(b.x) < 1.12 &&
-    b.y > 2.72 &&
-    b.y < 4.38
-  ) {
-    b.z = -0.395 + CFG.ballRadius;
-    v.z = -v.z * 0.48;
-    v.x *= 0.86;
-    v.y *= 0.88;
-    hit = 'glass';
-    sound('rim');
+  // Backboard both faces (glass center z=-.42, faces -.395/-.445, rim
+  // center at origin, rim y=3.05). Side is decided by the ball center, so a
+  // ball behind the board bounces off the back face instead of passing
+  // through, and never teleports to the front.
+  if (abs(b.x) < 1.12 && b.y > 2.72 && b.y < 4.38) {
+    if (b.z >= -0.42 && b.z - CFG.ballRadius < -0.395 && v.z < 0) {
+      b.z = -0.395 + CFG.ballRadius;
+      v.z = -v.z * 0.48;
+      v.x *= 0.86;
+      v.y *= 0.88;
+      hit = 'glass';
+      sound('rim');
+    } else if (b.z < -0.42 && b.z + CFG.ballRadius > -0.445 && v.z > 0) {
+      b.z = -0.445 - CFG.ballRadius;
+      v.z = -v.z * 0.48;
+      v.x *= 0.86;
+      v.y *= 0.88;
+      hit = 'glass';
+      sound('rim');
+    }
   }
   // Rim torus: ring radius .289, tube .026, ball radius .152
   let d = hypot(b.x, b.z),
@@ -10473,10 +10295,12 @@ function ballCollide(b, v) {
     ny /= nd;
     nz /= nd;
     let vn = v.x * nx + v.y * ny + v.z * nz;
+    // Always depenetrate (tangential embedded contact included); only an
+    // inward velocity reflects.
+    b.x = ringX + nx * 0.178;
+    b.y = CFG.rimY + ny * 0.178;
+    b.z = ringZ + nz * 0.178;
     if (vn < 0) {
-      b.x = ringX + nx * 0.178;
-      b.y = CFG.rimY + ny * 0.178;
-      b.z = ringZ + nz * 0.178;
       v.x -= (1 + 0.36) * vn * nx;
       v.y -= (1 + 0.36) * vn * ny;
       v.z -= (1 + 0.36) * vn * nz;
@@ -10486,11 +10310,18 @@ function ballCollide(b, v) {
       if (-vn > 0.7) sound('rim');
     }
   }
-  // Pole and base behind the glass
-  if (abs(b.x) < 0.26 && b.z < -1.72 && b.z > -2.2 && b.y < 3.72) {
-    let side = b.x >= 0 ? 1 : -1;
-    b.x = side * 0.26;
-    if (v.x * side < 0) v.x = -v.x * 0.45;
+  // Pole and base behind the glass: AABB depenetration through the nearest
+  // face, reflecting that component — head-on balls bounce back toward the
+  // court instead of teleporting sideways through the pole volume.
+  if (abs(b.x) < 0.26 && b.z < -1.72 && b.z > -2.2 && b.y < 3.72 && b.y > 0) {
+    const faces = [
+      [0.26 - b.x, () => { b.x = 0.26; if (v.x < 0) v.x = -v.x * 0.45; }],
+      [b.x + 0.26, () => { b.x = -0.26; if (v.x > 0) v.x = -v.x * 0.45; }],
+      [-1.72 - b.z, () => { b.z = -1.72; if (v.z < 0) v.z = -v.z * 0.45; }],
+      [b.z + 2.2, () => { b.z = -2.2; if (v.z > 0) v.z = -v.z * 0.45; }],
+      [3.72 - b.y, () => { b.y = 3.72; if (v.y < 0) v.y = -v.y * 0.45; }],
+    ];
+    faces.sort((a, c) => a[0] - c[0])[0][1]();
     hit = hit || 'pole';
   }
   return hit;
@@ -10612,7 +10443,7 @@ function swipeContact(dt) {
   if (p.prevPalm && closest.length() <= 0.232) {
     p.swipeRolled = true;
     if (Math.random() >= (p.stealChance ?? 1)) {
-      if (p === me) flash('NO GRIP', 0.42, '#ffb08a');
+      if (p === me) flash('NO GRIP', 0.42, '#ffa07a');
       p.prevPalm = palm;
       return;
     }
@@ -11256,7 +11087,7 @@ function startLob(p) {
     return;
   }
   if (!laneOpen(p)) {
-    flash('LANE COVERED', 0.7, '#ff9975');
+    flash('LANE COVERED', 0.7, '#ffa07a');
     return;
   }
   postReset();
@@ -11409,7 +11240,7 @@ function missGlass(f) {
   ball.position.copy(f.ballPos);
   looseStart(v, 'lob');
   showContest(f.pressureAtRelease ?? pressure);
-  flash('LOOSE BALL', 0.55, '#ffb08a');
+  flash('LOOSE BALL', 0.55, '#ffa07a');
 }
 
 function releaseFinish(p) {
@@ -12121,7 +11952,9 @@ function finLift(f) {
   // zero only at apex) with the SAME height/apex/takeoff/touchdown instants
   // as the old quintic bump, so release timing and the meter are untouched.
   // A/B: set DUNK_PARABOLA=false to restore quintic levitation spacing.
-  if (dunk && DUNK_PARABOLA) {
+  if (DUNK_PARABOLA && !f.standLob && !f.lob) {
+    // Layup/scoop/hook share the dunk gravity parabola (same H/apex/
+    // takeoff/touchdown as their quintic bump; spacing only).
     const q = (t - apex) / half;
     return H * max(0, 1 - q * q);
   }
@@ -12653,7 +12486,7 @@ function finishContact() {
   const contest = f.locked ? f.pressureAtRelease : quality(),
     grade = gradeRelease(f.mark, f.center, f.zone, contest);
   showContest(contest);
-  if (off === me || onlineRole) flash(grade.label, 0.69, grade.perfect ? '#60ffaf' : '#fff');
+  if (off === me || onlineRole) flash(grade.label, 0.69, grade.perfect ? '#47ff96' : '#fff3d6');
   $('combo').textContent = '';
   if (f.kind === 'dunk') {
     if (f.lob) f.miss = !grade.perfect;
@@ -12837,7 +12670,7 @@ function shotStart(sideDir = 0, fastPull = false) {
   // WITHOUT turbo = static jumper. Inside the restricted arc the
   // hook/dunk finish paths keep owning the shot. Outside post:
   // static/pull-up/fast/stepback unchanged.
-  const postFadeCombo = posted && turboHeld && range(off) > CFG.restricted;
+  const postFadeCombo = posted && turboHeld && !fastPull && range(off) > CFG.restricted;
   const stickStarted = sideDir === BACK_STEP || !!fastPull;
   const fast = !!fastPull && turboHeld && !postFadeCombo;
   const planted = !postFadeCombo && (fast || fastPull || (sideDir === BACK_STEP && !turboHeld));
@@ -12881,11 +12714,8 @@ function shotStart(sideDir = 0, fastPull = false) {
       ? (down('ShiftLeft') || down('ShiftRight') || pad.turbo) && (down('KeyW') || pad.z < -0.6)
       : onlineRole && remoteInput.turbo && remoteInput.z < -0.6);
   // Require actual outward movement and intentional retreat, including in the post.
-  const inputX = off === me ? +down('KeyD') - down('KeyA') + pad.x : remoteInput.x || 0;
-  const inputZ = off === me ? +down('KeyS') - down('KeyW') + pad.z : remoteInput.z || 0;
   const shotRadius = max(0.4, range(off));
   const retreatSpeed = (off.vx * off.x + off.vz * off.z) / shotRadius;
-  const retreatInput = (inputX * off.x + inputZ * off.z) / shotRadius;
   const retreat =
     postFadeCombo ||
     (posted &&
@@ -13179,7 +13009,7 @@ function release() {
   };
   off.entry = null;
   queueTransition(off, 'release');
-  flash(off === cpu && !onlineRole ? '' : grade.label, 0.7, perfect ? '#60ffaf' : '#fff');
+  flash(off === cpu && !onlineRole ? '' : grade.label, 0.7, perfect ? '#47ff96' : '#fff3d6');
 }
 const _airPrevious = V(),
   _airRaw = V();
@@ -13546,7 +13376,7 @@ function simulation(dt) {
     p.contestW = mix(
       p.contestW || 0,
       p.hands && raisedStick(p) && !p.reaching && !p.jump ? 1 : 0,
-      1 - Math.exp(-16 * dt),
+      1 - Math.exp(-11 * dt),
     );
     let pickT =
       phase === 'loose'
@@ -13624,6 +13454,13 @@ function simulation(dt) {
         mdz = (delta * p.z) / r;
         dx = dx * 0.14 + mdx;
         dz = dz * 0.14 + mdz;
+      } else if (moveDefFor(m)) {
+        const disp = CROSSOVER_DEF.displacement;
+        let env = smooth(m.u / disp.envIn) * (1 - smooth((m.u - disp.envOut) / disp.envIn));
+        mdx = m.t * delta;
+        mdz = -delta * (-disp.forward / disp.lateral);
+        dx = dx * mix(1, disp.inputDamp[0], env) + mdx;
+        dz = dz * mix(1, disp.inputDamp[1], env) + mdz;
       } else {
         let env = smooth(m.u / 0.14) * (1 - smooth((m.u - 0.86) / 0.14));
         mdx = m.t * delta;
@@ -13637,10 +13474,11 @@ function simulation(dt) {
         p.vx = mix(p.vx, cl(mdx / dt, -5.4, 5.4), blend);
         p.vz = mix(p.vz, cl(mdz / dt, -5.4, 5.4), blend);
       }
-      const impact =
-        m.k === 'Hesi' ? 0.62 : m.k === 'InOut' ? 0.56 : m.k === 'KeyE' ? 0.47 : m.k === 'KeyG' ? 0.42 : 0.5;
+      const impact = moveDefFor(m)
+        ? CROSSOVER_BOUNCE_U
+        : m.k === 'Hesi' ? 0.62 : m.k === 'InOut' ? 0.56 : m.k === 'KeyE' ? 0.47 : m.k === 'KeyG' ? 0.42 : 0.5;
       if (last < impact && m.u >= impact) sound('bounce');
-      if (queued && p === off && !m.post && m.u >= (m.roll ? 0.91 : 0.6) && m.u < 1) {
+      if (queued && p === off && !m.post && m.u >= (m.roll ? 0.91 : moveDefFor(m) ? CROSSOVER_DEF.cancel.open : 0.6) && m.u < 1) {
         let k = queued;
         queued = '';
         captureCarry(p);
@@ -13650,7 +13488,7 @@ function simulation(dt) {
       } else if (m.u >= 1) {
         p.side = m.t;
         p.move = null;
-        p.drib = 0.5;
+        p.drib = moveDefFor(m) ? CROSSOVER_DEF.exit.dribblePhase : 0.5;
         if (queued) {
           let k = queued;
           queued = '';
@@ -13806,14 +13644,14 @@ function simulation(dt) {
   // in seconds for inertial mode (hands settle faster than torso).
   var CLASSES = {
     chain: { mode: 'dead', dur: 0.15, halfLife: 0.065 },
-    gather: { mode: 'inertial', dur: 0.14, halfLife: 0.06, groupDur: { hands: 0.1, torso: 0.16 } },
-    release: { mode: 'inertial', dur: 0.1, halfLife: 0.05, groupDur: { hands: 0.08 } },
+    gather: { mode: 'inertial', dur: 0.14, halfLife: 0.06, groupDur: { hands: 0.12, torso: 0.18 } },
+    release: { mode: 'inertial', dur: 0.1, halfLife: 0.05, groupDur: { hands: 0.095 } },
     toss: { mode: 'dead', dur: 0.122, halfLife: 0.045 },
     sideCut: { mode: 'inertial', dur: 0.124, groupDur: { feet: 0.085, hands: 0.092, torso: 0.138 } },
     recover: { mode: 'dead', dur: 0.142, halfLife: 0.045 },
-    finish: { mode: 'inertial', dur: 0.145, halfLife: 0.06, groupDur: { hands: 0.1, torso: 0.16 } },
-    landing: { mode: 'dead', dur: 0.185, halfLife: 0.08 },
-    defense: { mode: 'dead', dur: 0.125, halfLife: 0.06 },
+    finish: { mode: 'inertial', dur: 0.145, halfLife: 0.06, groupDur: { hands: 0.12, torso: 0.18 } },
+    landing: { mode: 'dead', dur: 0.16, halfLife: 0.05 },
+    defense: { mode: 'dead', dur: 0.15, halfLife: 0.06 },
     breakIn: { mode:'inertial', dur:.112, groupDur:{feet:.085,hands:.102,head:.135} },
     breakOut: { mode:'dead', dur:.134, halfLife:.035 },
     reaction: { mode: 'inertial', dur: 0.075, halfLife: 0.04 },
@@ -14180,6 +14018,8 @@ function trEnsure(p) {
     p.trSnap = new Float64Array(POSE_CHANNELS.length);
     p.trSnapVel = new Float64Array(POSE_CHANNELS.length);
 
+    p.trLagBuf = Array.from({ length: 8 }, () => ({ t: -1, ch: new Float64Array(POSE_CHANNELS.length) }));
+    p.trLagHead = 0;
     p.trPlantMask = new Uint8Array(POSE_CHANNELS.length);
     p.trPlantVal = new Float64Array(POSE_CHANNELS.length);
     p.trPending = null;
@@ -14387,11 +14227,28 @@ function applyTransition(p, dt, t) {
     trPlantUpdate(p);
     tr.plantVal.set(p.trPlantVal);
   }
+  // Overlap lag (MoveDef baseWeights.overlapLag, seconds): head trails
+  // the root by 0.011s, off hand by 0.022s during crossover only.
+  // Hips lead (-1f in the frame spec) dropped: no lookahead source.
+  const lagDef = moveDefFor(p.move);
+  let lagging = false;
+  if (lagDef) {
+    const lag = lagDef.baseWeights.overlapLag;
+    const slot = p.trLagBuf[p.trLagHead];
+    if (t > slot.t) { slot.t = t; slot.ch.set(p.trDest); p.trLagHead = (p.trLagHead + 1) % 8; }
+    const offSide = p.move.t; // off hand = non-ball (receiving) hand
+    const handBase = 8 + (offSide > 0 ? 3 : 0);
+    for (const [chs, secs] of [[[6, 7, 24], lag.head], [[handBase, handBase + 1, handBase + 2], lag.offHand]]) {
+      let best = null;
+      for (const e of p.trLagBuf) if (e.t >= 0 && e.t <= t - secs + 1e-9 && (!best || e.t > best.t)) best = e;
+      if (best) { for (const c of chs) p.trDest[c] = best.ch[c]; lagging = true; }
+    }
+  }
   // Reuse the incoming pose buffer for the last frame's actual IK output.
   p.trSnap.set(tr.shown);
   const wasActive = tr.active;
   RimTransition.evaluate(tr, p.trDest, dtEff, p.trOut);
-  if (wasActive || p.trPlantHeld) {
+  if (wasActive || p.trPlantHeld || lagging) {
     trWriteBack(p, p.trOut);
     trExtract(p, tr.shown);
     if (dtEff > 0)
@@ -14412,7 +14269,7 @@ function trEdges(p, attacking) {
   else if (p.trAir && !air) queueTransitionShown(p, 'landing');
   else if (
     !attacking &&
-    ((p.hands && !p.trHands) || (p.reaching > 0 && !p.trReach) || (p.jump > 0 && !p.trJump))
+    ((p.hands && !p.trHands) || (!p.hands && p.trHands && (p.gait?.hands || 0) > 0.6) || (p.reaching > 0 && !p.trReach) || (p.jump > 0 && !p.trJump))
   )
     queueTransitionShown(p, 'defense');
   p.trAir = air;
@@ -14480,7 +14337,7 @@ function strideStep(p, dt) {
     speed = hypot(g.vx, g.vz);
   g.run = cl(speed / 4.3);
   g.spin = mix(g.spin, cl(side / 4, -1, 1), ease);
-  g.hands = mix(g.hands, Number(!!p.hands), ease);
+  g.hands = mix(g.hands, Number(!!p.hands), 1 - Math.exp(-14 * dt)); // A1: hands own ease (drop was raw 18/s)
   // Contextual defense. Ease these weights in simulation time, never on pose resampling.
   const guarding =
     !att &&
@@ -14518,9 +14375,10 @@ function strideStep(p, dt) {
   for (let l of p.legs) {
     let d = l.s,
       sideStep = abs(g.spin),
+      mdGait = moveDefFor(p.move),
       cut = p.move && !p.move.post ? sin(pi * p.move.u) : 0;
-    let x = d * ((att ? 0.232 : 0.37) - 0.084 * g.run * (1 - sideStep) + cut * 0.085);
-    let z = d * (att ? 0.126 : 0.068) * (1 - 0.72 * g.run) + d * 0.11 * cut;
+    let x = d * ((att ? 0.232 : 0.37) - 0.084 * g.run * (1 - sideStep) + cut * (mdGait ? mdGait.gaitDelta.footX : 0.085));
+    let z = d * (att ? 0.126 : 0.068) * (1 - 0.72 * g.run) + d * (mdGait ? mdGait.gaitDelta.footZ : 0.11) * cut;
     // Predict wider shuffle steps and stagger the baseline foot without moving planted soles.
     if (!att) {
       x += d * (0.053 * g.slide + 0.031 * g.wall);
@@ -14808,6 +14666,9 @@ function pose(p, dt, t) {
     air = p.jump > 0 ? sin((pi * p.jump) / 0.69) : 0,
     lift = air * 0.5 + (gather ? 0.49 * smooth(((p.entryT || 0) - 0.2) / max(0.15, aim - 0.2)) : 0),
     low = m ? 0.178 * step : 0;
+  const mdDef = moveDefFor(m),
+    md = mdDef ? evalMoveDef(mdDef, u, m.s, m.t) : null;
+  if (md) low = md.lowBase;
   // Carry-over: a cancelled move's pose decays into the next state over
   // ~.16s instead of being discarded at near-peak crouch in one frame.
   let carryP = p.carryPose,
@@ -14887,7 +14748,7 @@ function pose(p, dt, t) {
     reachSide = p.swipe || 1,
     pick = p.pickW || 0;
   if (p.board) lift = 0.9 * air;
-  if (m && !m.post) low += 0.083 * step;
+  if (m && !m.post) low += md ? md.lowExtra : 0.083 * step;
 
   const gait = p.gait;
   let run = gait?.run || 0,
@@ -14902,7 +14763,7 @@ function pose(p, dt, t) {
   const homeBeat =
     attacking && (!p.fin || p.fin.t < 0.3) && !p.jump && !posting && phase !== 'loose'
       ? sin(2 * pi * p.drib) *
-        (m ? 1 - step : gather ? 1 - smooth(blendAge / 0.17) : 1) *
+        (md ? md.homeBeatScale : m ? 1 - step : gather ? 1 - smooth(blendAge / 0.17) : 1) *
         (p.fin ? 1 - smooth(p.fin.t / 0.3) : 1)
       : 0;
   let h =
@@ -14945,8 +14806,9 @@ function pose(p, dt, t) {
 
     swipe * reachSide * 0.104 +
     cl((p.vx * cos(p.yaw) - p.vz * sin(p.yaw)) * 0.025, -0.13, 0.13) +
-    effDir * effStep * 0.115 +
-    (m && !m.post ? m.s * 0.098 * sin(pi * 2 * u) * step : 0);
+    (md && effStep === step && effDir === m.t
+      ? md.rootX
+      : effDir * effStep * 0.115 + (md ? md.leanPlant : m && !m.post ? m.s * 0.098 * sin(pi * 2 * u) * step : 0));
   p.root.position.set(p.x, 0, p.z);
   p.root.rotation.y = p.yaw;
   p.torso.position.set(lean, h + 0.02 * fadeAmt, -swipe * 0.12 + 0.17 * fadeAmt);
@@ -14956,11 +14818,13 @@ function pose(p, dt, t) {
       0.54 * swipe -
       0.53 * pick +
       0.16 * upshot -
-      (attacking ? 0 : 0.12) -
-      effStep * 0.15,
+      (attacking ? 0 : 0.12) +
+      (md && effStep === step ? md.torsoXBase : -effStep * 0.15),
     swipe * 0.48 * reachSide +
       (effStep > 0
-        ? effStep * effS * ((m ? m.k : carryP?.k) === 'KeyE' ? 0.75 : -0.48)
+        ? md && effStep === step && effS === m.s
+          ? md.torsoYBase
+          : effStep * effS * ((m ? m.k : carryP?.k) === 'KeyE' ? 0.75 : -0.48)
         : 0.055 * sin(p.cycle) * speed),
     -lean * 0.64,
   );
@@ -15012,9 +14876,9 @@ function pose(p, dt, t) {
   p.torso.rotation.z += -0.092 * turn + 0.24 * push;
   if (m && !m.post) {
     const plant = sin(pi * u * 2) * step;
-    p.torso.rotation.z += plant * m.s * 0.22;
-    p.torso.rotation.x -= 0.096 * step;
-    p.torso.rotation.y += m.s * plant * (m.k === 'KeyE' ? 0.29 : -0.225);
+    p.torso.rotation.z += md ? md.torsoZ : plant * m.s * 0.22;
+    p.torso.rotation.x -= md ? md.torsoXPlant : 0.096 * step;
+    p.torso.rotation.y += md ? md.torsoYPlant : m.s * plant * (m.k === 'KeyE' ? 0.29 : -0.225);
   }
   if (m?.roll) {
     p.torso.rotation.y -= m.roll * 0.34 * sin(2 * pi * u) * step;
@@ -15323,7 +15187,15 @@ function pose(p, dt, t) {
       -0.263 - speed * 0.233 - 0.077 * sin(pi * 2 * p.drib),
     );
 
-    if (m) {
+    if (md) {
+      hand = md.hand;
+      path.set(md.ballX, md.ballY, md.ballZ);
+      if (u > mdDef.ballTrack.exitLerpU)
+        path.lerp(
+          _tmpV.set(m.t * (0.545 + speed * 0.05), 0.155 + (0.8 - 0.18 * speed), -0.263 - speed * 0.233),
+          smooth((u - mdDef.ballTrack.exitLerpU) / mdDef.ballTrack.exitLerpSpan),
+        );
+    } else if (m) {
       let k = m.k,
         hes = k === 'Hesi',
         inside = k === 'InOut',
@@ -15389,7 +15261,7 @@ function pose(p, dt, t) {
       path.y = 0.155 + (path.y - 0.155) * (1 - 0.13 * f);
       path.z = mix(path.z, -0.47, f);
     }
-    if (m && u < 0.31) path.lerp(m.start, 1 - smooth(u / (m.post ? 0.24 : 0.31)));
+    if (m && u < (md ? mdDef.ballTrack.entryLerpU : 0.31)) path.lerp(m.start, 1 - smooth(u / (m.post ? 0.24 : md ? mdDef.ballTrack.entryLerpU : 0.31)));
     if (gather && p.fade && p.gatherBall) path.copy(p.gatherBall);
     else if (gather && p.gatherBall) path.lerp(p.gatherBall, 1 - smooth(eT / 0.19));
     if (gather && entry?.sidestep && entry.load < SIDE_LOAD) {
@@ -15494,8 +15366,9 @@ function pose(p, dt, t) {
           h + 0.32 + 0.075 * homeBeat + protect * 0.06,
           -0.38 - 0.18 * protect + 0.95 * swing,
         );
-        hint.set(s * 0.77, -0.69, 0.66);
-        let weight = m ? cl((s * m.s * cos(pi * u) + 0.48) / 0.96) : s === hand ? 1 : 0;
+        if (md) hint.set(s * mdDef.ikHints.elbow[0], mdDef.ikHints.elbow[1], mdDef.ikHints.elbow[2]);
+        else hint.set(s * 0.77, -0.69, 0.66);
+        let weight = md ? moveDefHandWeight(mdDef, u, s, m.s) : m ? cl((s * m.s * cos(pi * u) + 0.48) / 0.96) : s === hand ? 1 : 0;
         if (m && m.s === m.t) weight = s === hand ? 1 : 0;
         if (carryP) weight = mix(carryP.w[s] ?? weight, weight, 1 - carryFade);
         if (gather && entry?.sidestep) {
@@ -15648,10 +15521,15 @@ function menu(open, silent = false) {
   $('meter').hidden = true;
   $('stam0').style.display = open ? 'none' : '';
   $('stam1').style.display = open ? 'none' : '';
-  if (!silent && onlineRole === 'guest') {
+  if (!silent && onlineRole === 'guest' && phase === 'over') {
+    // Game over: guest owns a local menu (settings / main menu leave).
+    // Rematch stays host-only; nothing is transmitted or forced.
+    guestOverMenu = true;
+  } else if (!silent && onlineRole === 'guest') {
     transmit({ type: 'pause', open });
     return;
   }
+  if (silent && phase !== 'over') guestOverMenu = false;
   if (rrPaused) {
     padScan = null;
     rrPage = 'settings';
@@ -15674,11 +15552,12 @@ function menu(open, silent = false) {
           ? 'RIVAL WINS'
           : 'CPU WINS'
       : 'TIME OUT';
-  $('result').textContent = freestyle
+  $('result').textContent = (freestyle
     ? 'Shootaround   \u2022   No clock, no score'
     : over
       ? 'Final score  •  You ' + me.score + '   /   ' + (onlineRole ? 'Rival ' : 'CPU ') + cpu.score
-      : (COURT_DISPLAY[activeMap] || activeMap) + '   •   One on one';
+      : (COURT_DISPLAY[activeMap] || activeMap) + '   •   One on one') +
+    '   •   BUILD ' + BUILD;
   $('resume').hidden = over;
   $('reset').hidden = onlineRole === 'guest';
   menuFocus();
@@ -15697,7 +15576,7 @@ onkeydown = (e) => {
   if (['Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', 'KeyE', 'KeyQ', 'KeyR', 'KeyF', 'KeyG'].includes(k))
     inputStyle(false);
   if (k === 'Escape' || k === 'KeyP') {
-    if (phase !== 'over' && !e.repeat) menu(!paused);
+    if ((phase !== 'over' || onlineRole === 'guest') && !e.repeat) menu(!paused);
     return;
   }
   if (
@@ -15833,7 +15712,7 @@ function drawScene() {
   stamHud();
   footShade();
   if (activeMap === 'Delta') riverView();
-  else if(activeMap!=='Sunset Court') sunsetReflectionView();
+  else sunsetReflectionView();
   if (!printing) {
     gl.render(scene, cam);
     return;
@@ -15911,7 +15790,7 @@ function render(now) {
     } else {
       for (let t = dt; t > 0; t -= 1 / 90) simulation(min(t, 1 / 90));
       if (phase !== 'live' && phase !== 'gather') pose(off, phase === 'ready' ? dt : 0, tick);
-      pose(def, dt, tick);
+      pose(def, def.jump ? 0 : dt, tick);
       swipeContact(dt);
       if (onlineRole && now >= nextSend) {
         sendFrame();
@@ -16766,7 +16645,11 @@ function rrBuild(i = 0) {
       '<button data-row data-start class="rrAction rrStart">' +
       { cpu: 'Play CPU', free: 'Start freestyle', online: 'Create room' }[rrMode] +
       rrIcon('right') +
-      '</button><button data-row class="rrAction" data-back>' +
+      '</button>' +
+      (rrMode === 'online'
+        ? '<button data-row data-join class="rrAction">Join room' + rrIcon('right') + '</button>'
+        : '') +
+      '<button data-row class="rrAction" data-back>' +
       rrIcon('back') +
       'Main menu</button>';
   let html =
@@ -16932,7 +16815,11 @@ function rrAct() {
       closeHome();
       if (rrMode === 'cpu') startSolo();
       else if (rrMode === 'free') startFreestyle();
-      else openOnline();
+      else openOnline('create');
+    } else if (r.hasAttribute('data-join')) {
+      rrApply();
+      closeHome();
+      openOnline('join');
     } else if (r.hasAttribute('data-back')) rrBack();
     else rrAdjust(1);
     return;
@@ -17050,6 +16937,7 @@ function menuPad(b, prevB, lx, lz) {
 // CHUNK: 11 NET (lobby, PeerJS room codes, manual invite)
 // Signaling/lobby only. Host sim remains authoritative; guest sends input intents.
 // ============================================================
+const BUILD = '0.29'; // display only; NET_VERSION is the compat gate. Bump at ship.
 let lobbyOpen = false;
 // Room-code online via PeerJS signaling; manual invite fallback below.
 const { openOnline, closeLobby, transmit, netFail } = (() => {
@@ -17057,34 +16945,35 @@ const { openOnline, closeLobby, transmit, netFail } = (() => {
   root.id = 'rrLobby';
   root.hidden = true;
   root.innerHTML = `<style>
- #rrLobby:not([hidden]){position:fixed;inset:0;z-index:999;display:flex;overflow:auto;padding:15px;background:radial-gradient(#fff1 1px,transparent 1.3px) 0 0/6px 6px,#091126bb;color:#fff3d6;pointer-events:auto}
- #rrLobby section{margin:auto;width:min(100%,490px);box-sizing:border-box;padding:clamp(16px,4vw,32px);background:#10192f;border-top:6px solid #ff773e;box-shadow:8px 8px #081024;text-align:left}
+ #rrLobby:not([hidden]){position:fixed;inset:0;z-index:999;display:flex;overflow:auto;overscroll-behavior:contain;padding:15px;background:radial-gradient(#fff1 1px,transparent 1.3px) 0 0/6px 6px,#091126bb;color:#fff3d6;pointer-events:auto}
+ #rrLobby section{margin:auto;width:min(100%,490px);box-sizing:border-box;padding:clamp(16px,4vw,32px);background:#23304ae6;border:1px solid #fff3d62e;border-top:6px solid #ff773e;box-shadow:0 5px 0 #0d1425;text-align:left;transform:skewX(-8deg)}
+ #rrLobby section>*{transform:skewX(8deg)}
  #rrLobby [hidden]{display:none!important}
  #rrLobby h2{font:italic 900 clamp(32px,6vw,54px)/1 Impact,Arial,sans-serif;margin:8px 0 16px;letter-spacing:-1px;color:#fff3d6}
  #rrLobby b{font:bold 12px Arial;letter-spacing:2px;color:#5bf3ed}
  #rrLobby p{font:15px/1.5 Arial;margin:15px 0}
  #rrLobby small{font:13px/1.4 Arial;color:#aebbd2;display:block}
- #rrLobby button,#rrLobby textarea{box-sizing:border-box;width:100%;display:block;border:0;border-radius:2px;padding:10px;background:#23304a;color:#fff3d6;font:bold 14px Arial;touch-action:manipulation}
+ #rrLobby button,#rrLobby textarea{box-sizing:border-box;width:100%;display:block;border:0;border-radius:2px;padding:10px;background:#23304a;color:#fff3d6;font:400 16px Impact,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;touch-action:manipulation}
  #rrLobby button{height:44px}
  #rrLobby .pair{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}
- #rrLobby input{box-sizing:border-box;width:100%;display:block;border:0;border-radius:2px;padding:10px;background:#070e20;color:#fff3d6;font:bold 22px monospace;letter-spacing:4px;text-align:center;text-transform:uppercase;height:48px;user-select:text;pointer-events:auto}
- #rrLobby output{display:block;font:bold 42px monospace;letter-spacing:6px;text-align:center;color:#5bf3ed;margin:10px 0;user-select:all}
- #rrLobby button[aria-selected=true]{background:#5bf3ed;color:#10192f}
+ #rrLobby input{box-sizing:border-box;width:100%;display:block;border:0;border-radius:2px;padding:10px;background:#10192f;color:#fff3d6;font:400 24px Impact,Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:4px;text-align:center;text-transform:uppercase;height:48px;user-select:text;pointer-events:auto}
+ #rrLobby output{display:block;font:400 44px Impact,Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:6px;text-align:center;color:#5bf3ed;margin:10px 0;user-select:all}
+ #rrLobby button[aria-pressed=true]{background:#5bf3ed;color:#10192f}
  #rrLobby button:hover,#rrLobby button:focus-visible{outline:3px solid #5bf3ed;outline-offset:2px}
- #rrLobby button.hot{background:#ff773e;color:#10192f}
- #rrLobby textarea{background:#070e20;user-select:text;pointer-events:auto;resize:none;word-break:break-all}
+ #rrLobby button.hot{background:#fff3d6;color:#10192f;box-shadow:0 5px 0 #ff773e}
+ #rrLobby textarea{background:#10192f;font:13px monospace;text-transform:none;letter-spacing:0;user-select:text;pointer-events:auto;resize:none;word-break:break-all}
  #rrLobby #lanOut,#rrLobby #lanIn{font:13px/1.35 monospace;letter-spacing:0;text-align:left;text-transform:none;margin-top:10px}
  #rrLobby #lobbyStatus{color:#5bf3ed;font-weight:bold}
  #rrLobby #lobbyBack{margin-top:18px}
  </style><section role="dialog" aria-modal="true" aria-label="Online match">
- <b>RIM RUSH &nbsp; / &nbsp; 1 VS 1</b><h2>PLAY A FRIEND</h2>
- <div class="pair"><button id="quickMode" aria-selected="true">ROOM CODE</button><button id="lanMode" aria-selected="false">MANUAL INVITE</button></div>
+ <b>RIM RUSH &nbsp; / &nbsp; 1 VS 1 &nbsp; / &nbsp; BUILD ${BUILD}</b><h2 id="lobbyTitle">PLAY A FRIEND</h2>
+ <div class="pair"><button id="quickMode" aria-pressed="true">ROOM CODE</button><button id="lanMode" aria-pressed="false">MANUAL INVITE</button></div>
  <div id="quickPanel">
- <p>Host creates a room and sends the six-character code — or the invite link — to a friend. Friend enters it and the game starts.</p>
+ <p id="quickIntro">Host creates a room and sends the six-character code — or the invite link — to a friend. Friend enters it and the game starts.</p>
  <button id="quickHost" class="hot">CREATE ROOM</button>
  <output id="roomCode" aria-label="Room code"></output>
  <button id="roomCopy" hidden>COPY INVITE LINK</button>
- <div class="pair"><input id="quickCode" aria-label="Room code" placeholder="ABC123" maxlength="6" autocomplete="off" spellcheck="false" autocapitalize="characters"><button id="quickJoin">JOIN ROOM</button></div>
+ <div class="pair" id="quickJoinPair"><input id="quickCode" aria-label="Room code" placeholder="ABC123" maxlength="6" autocomplete="off" spellcheck="false" autocapitalize="characters"><button id="quickJoin">JOIN ROOM</button></div>
  </div>
  <div id="lanPanel" hidden>
  <p><b>1</b>&nbsp; Host taps CREATE INVITE and sends the copied code to a friend.<br>
@@ -17111,10 +17000,14 @@ const { openOnline, closeLobby, transmit, netFail } = (() => {
     timer,
     busy = false,
     stage = 'idle',
-    roomName = '';
+    roomName = '',
+    lobbyIntent = 'create';
   function reset() {
     epoch++;
     clearTimeout(timer);
+    transmitQueue = [];
+    clearTimeout(transmitTimer);
+    transmitTimer = 0;
     live = false;
     busy = false;
     stage = 'idle';
@@ -17136,28 +17029,50 @@ const { openOnline, closeLobby, transmit, netFail } = (() => {
     el('lanCopy').textContent = 'COPY TEXT';
     el('lanApply').textContent = 'ACCEPT INVITE';
     el('lanApply').disabled = false;
+    applyIntent();
   }
   function closeLobby() {
     reset();
     root.hidden = true;
     lobbyOpen = false;
   }
+  function applyIntent() {
+    const join = lobbyIntent === 'join';
+    el('lanHost').hidden = join;
+    if (join) { el('lanOut').hidden = true; el('lanCopy').hidden = true; }
+    else { el('lanOut').hidden = false; el('lanCopy').hidden = false; }
+    el('lanApply').textContent = join ? 'ACCEPT INVITE' : 'APPLY REPLY';
+  }
   function mode(manual) {
     reset();
+    applyIntent();
     el('quickPanel').hidden = manual;
     el('lanPanel').hidden = !manual;
-    el('quickMode').setAttribute('aria-selected', !manual);
-    el('lanMode').setAttribute('aria-selected', manual);
+    el('quickMode').setAttribute('aria-pressed', !manual);
+    el('lanMode').setAttribute('aria-pressed', manual);
     status('');
   }
-  function openOnline() {
+  function openOnline(intent) {
+    if (intent) lobbyIntent = intent;
     closeHome();
     mode(false);
     el('lanIn').value = '';
     const m = (location.hash + location.search).match(/room=([A-Za-z0-9]{6})/);
     if (m) el('quickCode').value = m[1].toUpperCase();
+    const join = lobbyIntent === 'join';
+    root.dataset.intent = lobbyIntent;
+    el('lobbyTitle').textContent = join ? 'JOIN ROOM' : 'CREATE ROOM';
+    el('quickIntro').textContent = join
+      ? 'Enter the six-character code your friend sent you and the game starts.'
+      : 'Create a room and send the six-character code — or the invite link — to a friend. Friend enters it and the game starts.';
+    el('quickHost').hidden = join;
+    el('roomCode').hidden = join;
+    if (join) el('roomCopy').hidden = true;
+    el('quickJoinPair').hidden = !join;
+    applyIntent();
     root.hidden = false;
     lobbyOpen = true;
+    el(join ? 'quickCode' : 'quickHost').focus();
   }
   function fail(id, msg) {
     if (id !== epoch) return;
@@ -17210,13 +17125,47 @@ const { openOnline, closeLobby, transmit, netFail } = (() => {
     on('open', start);
     if (peerWire ? channel.open : channel.readyState === 'open') start();
   }
+  // Congestion policy: frames and stateless input refreshes are droppable
+  // (the next one supersedes them); one-shot edges (hello, pause, release,
+  // verbs) are NEVER dropped — they queue and flush in order once the
+  // channel drains. Returns true when sent or safely queued.
+  let transmitQueue = [],
+    transmitTimer = 0;
+  function flushTransmit() {
+    transmitTimer = 0;
+    while (
+      transmitQueue.length &&
+      live &&
+      wire &&
+      (wire.dataChannel || wire).bufferedAmount <= 262144
+    ) {
+      try {
+        wire.send(transmitQueue[0]);
+      } catch {
+        fail(epoch, 'Could not reach your opponent.');
+        return;
+      }
+      transmitQueue.shift();
+    }
+    if (transmitQueue.length && live && wire)
+      transmitTimer = setTimeout(flushTransmit, 50);
+  }
   function transmit(obj) {
-    if (!live || !wire) return;
-    if ((wire.dataChannel || wire).bufferedAmount > 262144) return;
+    if (!live || !wire) return false;
+    const droppable = obj.type === 'frame' || (obj.type === 'input' && !obj.action);
+    if (transmitQueue.length) flushTransmit();
+    if (transmitQueue.length || (wire.dataChannel || wire).bufferedAmount > 262144) {
+      if (droppable) return false;
+      transmitQueue.push(JSON.stringify(obj));
+      if (!transmitTimer) transmitTimer = setTimeout(flushTransmit, 50);
+      return true;
+    }
     try {
       wire.send(JSON.stringify(obj));
+      return true;
     } catch {
       fail(epoch, 'Could not reach your opponent.');
+      return false;
     }
   }
 
@@ -17540,7 +17489,7 @@ const { openOnline, closeLobby, transmit, netFail } = (() => {
   };
   el('lanHost').onclick = () => lan(true);
   el('lanApply').onclick = () => lan(false);
-  el('lanIn').addEventListener('paste', () => setTimeout(() => lan(false), 0));
+  el('lanIn').addEventListener('paste', () => { clearTimeout(typeTimer); typeTimer = setTimeout(() => { if (el('lanIn').value.trim()) lan(false, true); }, 0); });
   let typeTimer;
   el('lanIn').addEventListener('input', () => {
     clearTimeout(typeTimer);
@@ -17551,7 +17500,8 @@ const { openOnline, closeLobby, transmit, netFail } = (() => {
   el('lanIn').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      lan(false);
+      clearTimeout(typeTimer);
+      if (el('lanIn').value.trim()) lan(false);
     }
   });
   el('lanOut').onclick = () => el('lanOut').select();
@@ -17675,6 +17625,7 @@ function startFreestyle(advance = true) {
   syncAudio();
 }
 function leaveMatch() {
+  guestOverMenu = false;
   onlineRole = '';
   closeLobby();
   frameData = null;
@@ -17712,6 +17663,7 @@ function netConnected(role) {
   transmit({
     type: 'hello',
     version: NET_VERSION,
+    build: BUILD,
     look,
     rules: {
       target: config.target,
@@ -17770,7 +17722,9 @@ function sendFrame() {
   const transforms = packTransforms(objects);
   let f = off.fin;
   rememberZone();
-  transmit({
+  const fx = netFx.slice(0),
+    sounds = netSounds.slice(0);
+  const sent = transmit({
     type: 'frame',
     stickPull:
       phase === 'gather' && off.entry?.stickPull
@@ -17832,9 +17786,13 @@ function sendFrame() {
     color: $('flash').style.color,
     bar: ruleBadge.lastChild.style.transform,
     rule: ruleBadge.hidden ? '' : ruleBadge.firstChild.textContent,
-    fx: netFx.splice(0),
-    sounds: netSounds.splice(0),
+    fx,
+    sounds,
   });
+  if (sent) {
+    netFx.splice(0, fx.length);
+    netSounds.splice(0, sounds.length);
+  }
 }
 function guestDraw(dt) {
   if (!frameData) return;
@@ -17894,7 +17852,9 @@ function receiveNet(m) {
   if (m.type === 'hello' && !remoteLook) {
     if (m.version !== NET_VERSION) {
       netFail(
-        'Version mismatch: your friend is on a different build of Rim Rush. Both open the same build and try a new room.',
+        `Version mismatch — you're on build ${BUILD}, your friend is on ${
+          m.build ? 'build ' + String(m.build).slice(0, 16) : 'an older build'
+        }. Both refresh the page (Ctrl+R) so you're on the same build, then start a new room.`,
       );
       return;
     }
@@ -17994,7 +17954,8 @@ function receiveNet(m) {
     ![0, 1].includes(m.off) ||
     !Array.isArray(m.stats) ||
     !Array.isArray(m.stats[0]) ||
-    !Array.isArray(m.stats[1])
+    !Array.isArray(m.stats[1]) ||
+    !(m.fin == null || (typeof m.fin === 'object' && Number.isFinite(m.fin.t) && typeof m.fin.kind === 'string'))
   )
     return;
   lastNetAt = performance.now();
@@ -18062,7 +18023,7 @@ function receiveNet(m) {
   if (Number.isInteger(m.contestCode) && m.contestCode >= 0 && m.contestCode <= 101)
     showContest(m.contestCode / 100, m.contestCode === 101);
   else clearContest();
-  $('combo').textContent = String(m.combo).slice(0, 64);
+  $('combo').textContent = String(m.combo ?? '').slice(0, 64);
   flash(localText(m.flash), 0.3, m.color);
   ruleBadge.hidden = !m.rule;
   ruleBadge.lastChild.style.transform = m.bar;
@@ -18095,7 +18056,7 @@ function receiveNet(m) {
         fxBurst(...v);
     }
   if (Array.isArray(m.sounds)) for (let s of m.sounds.slice(0, 12)) if (typeof s === 'string') sound(s);
-  if (paused !== m.paused || (phase === 'over' && redraw)) {
+  if ((paused !== m.paused || (phase === 'over' && redraw)) && !(guestOverMenu && phase === 'over')) {
     if (rrPaused) {
       padScan = null;
       rrPage = 'settings';
