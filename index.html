@@ -9202,7 +9202,7 @@ function check(p, first = false) {
       stun: 0,
       follow: 0,
       fall: 0,
-      grace: 0,
+      grace: 0, cutFamily: null, cutRun: 0, lastCut: null,
       fallSide: 1,
       hands: false,
       side: 1,
@@ -9249,37 +9249,79 @@ function check(p, first = false) {
   $('combo').textContent = '';
   flash('', 0);
 }
-function tryBreak(k, dir) {
-  if (freestyle) return;
-  let gap = dist(def, off);
-  if (
-    chain < 2 ||
-    gap > 2.16 ||
-    gap < 0.72 ||
-    def.jump ||
-    def.fall ||
-    def.grace > 0 ||
-    def.reaching ||
-    def.stun > 0
-  )
-    return;
-  let wrong = cl((k === 'KeyR' ? def.vz : -def.vx * dir) / 3.5),
-    balanced = braced(def);
-  let chance =
-    cl(0.07 + 0.074 * (chain - 2) + wrong * 0.23 + (chain >= 3 && k === 'KeyR' ? 0.07 : 0), 0, 0.48) *
-    (balanced ? 0.48 : 1) *
-    (def === me || onlineRole ? 0.72 : 1);
-  if (Math.random() >= chance) return;
-  def.fall = 0.89;
-  def.stun = 0.83;
-  def.grace = 3.2;
-  def.fallSide = Math.sign(-dir * cos(def.yaw)) || 1;
-  def.vx = mix(def.vx, -dir * 3.3, 0.72);
-  def.vz = mix(def.vz, k === 'KeyR' ? 2.8 : -1.6, 0.72);
+// Read the defender before the cut, then verify both players' actual travel.
+function readCut(m) {
+  if (freestyle || def.jump || def.fall || def.grace || def.stun ||
+      def.dive || def.fin || def.board || dist(def, off) > 2.08 || dist(def, off) < 0.72) return;
+  m.read = { x: off.x, z: off.z, dx: def.x, dz: def.z,
+    vx: def.vx, vz: def.vz, set: braced(def), gap: dist(off, def) };
+}
+function resolveCut(m) {
+  if (freestyle || !m || m.post || m.checked) return;
+  const euro = m.k === 'KeyG';
+  if (euro && !m.sold && m.u >= 0.42) {
+    m.sold = true;
+    if (!m.repeat) readCut(m);
+  }
+  if (m.u < (euro ? 0.65 : 0.33)) return;
+  m.checked = true;
+  const r = m.read;
+  if (!r || def.jump || def.grace || def.stun || def.fall || def.reaching || def.dive ||
+      def.fin || def.board || dist(off,def) > 2.85) return;
+  const x = off.x - r.x, z = off.z - r.z, travel = hypot(x,z);
+  if (travel < 0.16 || travel / (m.dur * (m.u - (euro ? 0.42 : 0))) < 1.65) return;
+  const nx = x/travel, nz = z/travel, stepback = m.k === 'KeyR';
+  const wrong = -(r.vx*nx + r.vz*nz);
+  const drift = -((def.x-r.dx)*nx + (def.z-r.dz)*nz);
+  const stillWrong = -(def.vx*nx + def.vz*nz);
+  // A timely brake, a matching slide or a cut into the defender beats the fake.
+  if (wrong < 1.65 || drift < 0.115 || stillWrong < 0.35 ||
+      dist(off,def) < r.gap + 0.035 ||
+      (r.dx-r.x)*nx + (r.dz-r.z)*nz > 0.38) return;
+  const commitment = 0.56*wrong + 0.44*stillWrong;
+  const pressureCost = max(0,r.gap-1.32)*1.45;
+  const loss = commitment + min(0.58,drift*1.4) + 0.35*(1-cl(def.stam))
+    - pressureCost - (r.set || braced(def) ? 1.25 : 0);
+  if (loss < 2.1) return;
+  const hard = loss >= 4.15 && drift > 0.29 && !braced(def) && !r.set;
+  const forward=-(r.vx*sin(def.yaw)+r.vz*cos(def.yaw));
+  const choices=hard ? (forward>1.55 ? ['palms','knee','palms'] :
+    forward < -1.35 ? ['seat','seat','floor'] : ['floor','side','seat','palms']) :
+    stepback ? ['backpedal','hop'] : loss>3.1 ? ['cross','knee','windmill','turn'] : ['plant','hop','windmill'];
+  // Vary the animation only after the balance test succeeds.
+  let i=Math.floor(Math.random()*choices.length);
+  if(choices[i]===def.breakKind) i=(i+1)%choices.length;
+  const kind=choices[i];
+  playBreak(kind, Math.sign(r.vx*cos(def.yaw)-r.vz*sin(def.yaw)) || m.dir || 1);
+}
+const breakClips={
+  plant:['Quick plant',.36/1.18], cross:['Crossed feet',.55/1.18],
+  backpedal:['Backpedal',.55/1.18], floor:['Full fall',.89/1.18],
+  palms:['Two-hand forward catch',1.24], seat:['Seated fall and stand',1.55],
+  whiff:['Missed steal spinout',1.78], side:['One-hand side spill',1.13],
+  knee:['Drop to one knee',.96], hop:['Double recovery hop',.62],
+  windmill:['Windmill save',.79], turn:['Wrong-way pivot',.86]
+};
+function playBreak(kind, side) {
+  const hard = ['floor','seat','palms','side','whiff'].includes(kind);
+  if(kind==='whiff'){
+    def.reaching=0; def.prevPalm=null; def.swipeRolled=true;
+  }
+  def.breakKind = kind;
+  def.fallSpan = breakClips[kind][1]*1.18;
+  def.fall = def.fallSpan;
+  def.stun = ({floor:.83, plant:.21, cross:.39, backpedal:.39})[kind] ?? breakClips[kind][1]*.94;
+
+
+  def.grace = hard ? 3.2 : 2.1;
+  def.fallSide = side;
   def.hands = false;
-  shake = 0.086;
-  fxBurst('move', def.x, 0.2, def.z);
-  flash('ANKLE BREAKER!', 0.81, popColor(off));
+  // Let existing velocity decay under stun instead of launching the defender.
+  if (hard) {
+    shake = 0.065;
+    fxBurst('move',def.x,0.2,def.z);
+    flash('ANKLE BREAKER!',0.81,popColor(off));
+  }
 }
 function captureCarry(p) {
   const m = p.move;
@@ -9373,14 +9415,18 @@ function dribbleMove(k) {
     m.angle = off.yaw;
     m.t = -m.s;
   }
-  tryBreak(k, off.move.dir);
+  const cut = off.move;
+  // Direction changes do not reset a run of the same dribble.
+  const family = cut.roll ? 'spin' : k;
+  off.cutRun = off.cutFamily === family && tick - off.lastCut < 1.15 ? off.cutRun + 1 : 1;
+  off.cutFamily = family;
+  off.lastCut = tick;
+  cut.repeat = off.cutRun >= 3;
+  if (!cut.repeat && k !== 'KeyG') readCut(cut);
   if (off === me || onlineRole) {
     $('combo').textContent = comboSeq.join(' → ') + (chain > 1 ? '  ×' + chain : '');
     if (!onlineRole && dist(me, cpu) < 2.45 && cpu.jump <= 0) {
-      ai.react = 0.085 + chain * 0.045;
-      if (chain > 1 && k !== 'KeyR' && !cpu.fall) {
-        cpu.vx = mix(cpu.vx, -(k === 'KeyG' ? -off.move.dir : t) * 1.45, 0.35);
-      }
+      if (!cut.repeat) ai.react = 0.105;
     }
   }
 }
@@ -10232,6 +10278,7 @@ function steal(p) {
   p.stamWait = 1.1;
   let target = p.root.worldToLocal(ball.position.clone());
   p.swipe = Math.sign(target.x) || 1;
+  p.reachOrigin = ball.position.clone();
   p.aimPoint = target.clone();
   p.prevPalm = null;
   p.cd = 1.06;
@@ -10436,6 +10483,20 @@ function swipeContact(dt) {
     looseStart(v, 'swipe');
     flash('POKED LOOSE', 0.52);
     return;
+  }
+  // Resolve the actual swipe first. Only a committed whiff across an escaping cut can spin out.
+  const m=off.move, r=m?.read;
+  if (!freestyle && r && !m.repeat && !m.post && !p.grace && !p.stun && !p.jump && !p.fall &&
+      p.reachOrigin && p.reaching < .32 && p.reaching > .135 && m.u > .24 &&
+      r.gap < 1.82 && dist(off,p)<2.35 && rel.length()>.43) {
+    const c=cos(p.yaw), sn=sin(p.yaw);
+    const escape=((ball.position.x-p.reachOrigin.x)*c-(ball.position.z-p.reachOrigin.z)*sn)*p.swipe;
+    const cut=((off.x-r.x)*c-(off.z-r.z)*sn)*p.swipe;
+    if (escape < -.38 && cut < -.16 && (!braced(p) || cut < -.42)) {
+      m.checked=true;
+      playBreak('whiff',p.swipe);
+      return;
+    }
   }
   p.prevPalm = palm;
 }
@@ -11118,6 +11179,10 @@ function rebound(p) {
   p.board = true;
 }
 // Only the first press after the toss counts. Button releases have no effect.
+const LOB_RATE = 1.20;
+function lobZone(f, contest) {
+  return CFG.greenScale * f.openZone * (1 - 0.82 * cl(contest));
+}
 function hitLob(p, m) {
   const f = p.fin;
   if (p !== off || phase !== 'finish' || !f?.lob || f.locked || f.blocked || f.t >= 0.48) return;
@@ -11137,14 +11202,39 @@ function hitLob(p, m) {
   f.zone = width;
   f.pressureAtRelease = contest;
   f.qte = abs(time - f.center) <= width ? 'hit' : 'miss';
+  if (f.qte === 'miss') f.timing = time < f.center ? 'early' : 'late';
   if (f.qte === 'hit') sound('green');
+}
+function cancelLob(f) {
+  // Complete the toss even if the second tap came during the windup.
+  const air = (f.glassT - f.throwT) / LOB_RATE;
+  const v = f.glass.clone().sub(f.launch).divideScalar(air);
+  v.y += CFG.gravity * (air / 2 - (f.t - f.throwT) / LOB_RATE);
+  ball.position.copy(f.ballPos);
+  f.miss = true;
+  queueTransition(off, 'recover');
+  off.fin = null;
+  off.vx = cl(f.dx, -4, 4);
+  off.vz = cl(f.dz, -4, 4);
+  looseStart(v, 'lob');
+  flash('EARLY', 0.55, '#ffb08a');
+}
+function lateLob(f) {
+  f.contactDone = f.miss = true;
+  f.missT = f.t;
+  ball.position.copy(f.ballPos);
+  const v = V(f.hand * 1.45, -9, -1);
+  ballCollide(ball.position, v);
+  shake = 0.08;
+  looseStart(v, 'lob');
+  flash('LATE', 0.55, '#ffb08a');
 }
 function missGlass(f) {
   // Release along the reflected path before the hands can pull it to the rim.
   const v = f.ballPos
     .clone()
     .sub(f.ballPrev)
-    .multiplyScalar(1.14 / max(0.001, f.t - f.prevTime));
+    .multiplyScalar(LOB_RATE / max(0.001, f.t - f.prevTime));
   v.z = max(1.45, v.z);
   v.y = min(v.y, -0.6);
   f.miss = true;
@@ -11785,9 +11875,9 @@ function startFinish(posted, lob = false, standing = false, standLob = false) {
   f.center = lob ? 0.205 : 0.64 * (f.release + f.lobDelay) - f.lobDelay;
   beginPressure();
   f.openZone =
-    (lob ? 0.098 : dunk ? 0.074 : posted ? 0.082 : 0.095) *
+    (lob ? 0.070 : dunk ? 0.074 : posted ? 0.082 : 0.095) *
     (dunk || lob ? 1 : 1 - 0.06 * cl((d - 1.6) / 1.5));
-  f.zone = CFG.greenScale * max(dunk || lob ? 0.055 : 0.046, f.openZone * (1 - pressure * 0.62));
+  f.zone = lob ? lobZone(f, pressure) : CFG.greenScale * max(dunk || lob ? 0.055 : 0.046, f.openZone * (1 - pressure * 0.62));
   frozenZone = f.zone;
   f.mark =
     p === cpu && (typeof onlineRole === 'undefined' || onlineRole !== 'host')
@@ -11911,7 +12001,7 @@ function lobProgress(f, t) {
 }
 function lobBody(f, t, out) {
   const q = lobProgress(f, t),
-    age = (t + f.lobDelay) / 1.14;
+    age = (t + f.lobDelay) / LOB_RATE;
   const carry = age * Math.exp(-age * 5.5) * (1 - smooth((t - 0.04) / 0.36));
   return out.set(mix(f.x, f.toX, q) + f.vx0 * carry, 0, mix(f.z, f.toZ, q) + f.vz0 * carry);
 }
@@ -11942,8 +12032,8 @@ function lobSample(f) {
   if (t < f.throwT) {
     const q = cl((t + f.lobDelay) / (f.throwT + f.lobDelay));
     out.copy(f.start).lerp(f.launch, smooth(q));
-    const dt = (f.throwT + f.lobDelay) / 1.14,
-      air = (f.glassT - f.throwT) / 1.14;
+    const dt = (f.throwT + f.lobDelay) / LOB_RATE,
+      air = (f.glassT - f.throwT) / LOB_RATE;
     const end = q * q * (q - 1) * dt;
     out.x += (end * (f.glass.x - f.launch.x)) / air;
     out.z += (end * (f.glass.z - f.launch.z)) / air;
@@ -11953,12 +12043,18 @@ function lobSample(f) {
       a = up ? f.throwT : f.glassT,
       b = up ? f.glassT : f.catchT;
     const q = cl((t - a) / (b - a)),
-      duration = (b - a) / 1.14;
+      duration = (b - a) / LOB_RATE;
     out.copy(up ? f.launch : f.glass).lerp(up ? f.glass : f.receive, q);
     out.y += 0.5 * CFG.gravity * duration * duration * q * (1 - q);
     if (!up) out.y += 0.16 * q * q * (1 - q);
   } else {
     const q = cl((t - f.catchT) / (0.72 - f.catchT));
+    if (f.timing === 'late') {
+      // Carry the catch above the back iron, then drive down into its inside edge.
+      out.copy(f.receive).lerp(_finHold.set(0, 3.46, -0.207), smooth(q / 0.82));
+      out.y -= (3.46 - CFG.rimY - 0.155) * smooth((q - 0.72) / 0.28);
+      return out;
+    }
     out.copy(f.receive).lerp(_finHold.set(0, 3.34, 0), smooth(q / 0.8));
     out.y -= 0.046 * sin(pi * cl(q / 0.32)) ** 2 + 0.3 * smooth((q - 0.68) / 0.32);
   }
@@ -12066,7 +12162,11 @@ function finArm(p, s, b, hint, h) {
   const w = dunk && !f.lob ? max(finWeight(f), smooth((f.t + f.lobDelay) / 0.18)) : finWeight(f);
   let local = finPath(p, f, h).sub(p.root.position).applyAxisAngle(up, -p.yaw);
   if (f.lob && f.miss) {
-    b.lerp(_tmpV.set(s * 0.55, h + 0.34, -0.39), w);
+    const lower = smooth((f.t - f.missT) / 0.31);
+    local.copy(f.ballPos).sub(p.root.position).applyAxisAngle(up, -p.yaw);
+    if (s !== hand && !f.standLob) local.set(s * 0.72, h + 0.31, 0.17);
+    local.lerp(_tmpV.set(s * 0.55, h + 0.34, -0.39), lower);
+    b.lerp(local, w);
     return;
   }
   if (f.lob && f.t < f.catchT) {
@@ -12187,7 +12287,7 @@ function finStep(dt) {
     return;
   }
   if (f.lob) f.prevTime = f.t;
-  f.t += dt * 1.14;
+  f.t += dt * (f.lob ? LOB_RATE : 1.14);
   let t = f.t;
   if (t > 1.26 || (phase !== 'finish' && t >= (f.kind === 'dunk' ? 1.1 : f.kind === 'hook' ? 0.92 : 0.9))) {
     queueTransition(off, 'recover');
@@ -12195,7 +12295,7 @@ function finStep(dt) {
     return;
   }
   if (f.blocked && phase !== 'finish') return;
-  if (f.lob && t >= (f.glassT ?? 0.14) && t - dt * 1.14 < (f.glassT ?? 0.14) && phase === 'finish')
+  if (f.lob && t >= (f.glassT ?? 0.14) && t - dt * LOB_RATE < (f.glassT ?? 0.14) && phase === 'finish')
     sound('bounce');
   let step = finStride(f);
   if (f.lob) {
@@ -12366,7 +12466,9 @@ function finishContact() {
   pose(off, 0, tick);
   pose(def, 0, tick);
   if (checkBlock()) return;
-  if (f.lob && f.t >= 0.48 && f.qte !== 'hit') {
+  if (f.lob && f.timing === 'early' && f.t >= f.throwT) return cancelLob(f);
+  if (f.lob && f.timing === 'late' && f.t >= f.release) return lateLob(f);
+  if (f.lob && f.t >= 0.48 && !f.qte) {
     missGlass(f);
     return;
   }
@@ -12791,7 +12893,7 @@ function refreshPressure(dt) {
   if (f?.locked) return;
   pressure = mix(pressure, coverage(), 1 - Math.exp(-dt * 25));
   if (f?.lob) {
-    f.zone = CFG.greenScale * f.openZone * (1 - 0.64 * pressure);
+    f.zone = lobZone(f, pressure);
     return;
   }
   // Fadeaways are dynamically contested: unlike a normal shot (window frozen
@@ -13106,6 +13208,18 @@ function simulation(dt) {
   }
   if (phase === 'ready') return;
   if (def.jab) def.jab.dt = dt;
+  // A defender can secure the rebound before the lob thrower lands.
+  if (def.fin?.lob && def.fin.miss) {
+    const f = def.fin;
+    f.t += dt * LOB_RATE;
+    const pos = lobBody(f, f.t, f.motion);
+    def.x = pos.x;
+    def.z = pos.z;
+    if (f.t >= 1.1) {
+      queueTransition(def, 'recover');
+      def.fin = null;
+    }
+  }
   if (off.fin) finStep(dt);
   if (phase === 'dead' && freestyle) {
     off.follow = 0;
@@ -13366,6 +13480,9 @@ function simulation(dt) {
     if (p.dive) continue;
     if (m?.roll && m.u < 0.93) continue;
     if (phase === 'loose' || p.fin) continue;
+    // Ease turning out during floor contact, then reacquire the ball handler.
+    const fallAge = p.fall ? 1-p.fall/p.fallSpan : 0;
+    const turnWeight = p.fall ? 1-smooth(fallAge/.24)*(1-smooth((fallAge-.65)/.26)) : 1;
     let target = p === off ? Math.atan2(p.x, p.z) : Math.atan2(p.x - off.x, p.z - off.z);
     target = p === def && p.jump && p.jab ? p.jab.yaw : postYaw(p, target);
     if (phase === 'gather' && p === off && p.entry)
@@ -13382,9 +13499,10 @@ function simulation(dt) {
       continue;
     }
     let yd = Math.atan2(sin(target - p.yaw), cos(target - p.yaw));
-    p.yawV = cl((p.yawV || 0) + (180 * yd - 24 * (p.yawV || 0)) * dt, -9, 9);
+    p.yawV = cl((p.yawV || 0) + (180 * yd * turnWeight - 24 * (p.yawV || 0)) * dt, -9, 9);
     p.yaw += p.yawV * dt;
   }
+  if (phase === 'live') resolveCut(off.move);
   let gap = dist(off, def);
   if (freestyle) {
   } else if (off.fin && gap < 0.67) {
@@ -13496,7 +13614,7 @@ function simulation(dt) {
     FOOT_R_Z: 19,
     FOOT_YAW_L: 20,
     FOOT_YAW_R: 21,
-    COUNT: 22,
+    TURN_SIN: 22, TURN_COS: 23, HEAD_ROLL: 24, COUNT: 25,
   };
 
   // Blend-time defaults from SKILL.md table (midpoints of the ranges;
@@ -13512,13 +13630,15 @@ function simulation(dt) {
     finish: { mode: 'inertial', dur: 0.145, halfLife: 0.06, groupDur: { hands: 0.1, torso: 0.16 } },
     landing: { mode: 'dead', dur: 0.185, halfLife: 0.08 },
     defense: { mode: 'dead', dur: 0.125, halfLife: 0.06 },
+    breakIn: { mode:'inertial', dur:.112, groupDur:{feet:.085,hands:.102,head:.135} },
+    breakOut: { mode:'dead', dur:.134, halfLife:.035 },
     reaction: { mode: 'inertial', dur: 0.075, halfLife: 0.04 },
     celebrationIn: { mode: 'crossfade', dur: 0.2, halfLife: 0.08 },
     celebrationOut: { mode: 'crossfade', dur: 0.375, halfLife: 0.1 },
   };
 
   // Channel group per index, for groupDur. 0 root,1 torso,2 head,3 hands,4 feet
-  var GROUP_OF = new Int8Array([0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4]);
+  var GROUP_OF = new Int8Array([0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 0, 0, 2]);
   var GROUP_ID = { root: 0, torso: 1, head: 2, hands: 3, feet: 4 };
 
   function createTransition(nChannels, opts) {
@@ -13635,7 +13755,7 @@ function simulation(dt) {
         st.offsetVel[i] = ov;
         var d = st.dur;
         if (opts.channelDur) d = opts.channelDur[i];
-        else if (groupDur && i < 22) {
+        else if (groupDur && i < CH.COUNT) {
           var g = GROUP_OF[i];
           if (g === GROUP_ID.hands && groupDur.hands != null) d = groupDur.hands;
           else if (g === GROUP_ID.torso && groupDur.torso != null) d = groupDur.torso;
@@ -13794,7 +13914,7 @@ function simulation(dt) {
 const RimTransition = window.RimTransition;
 // ============================================================
 // POSE CHANNELS (Phase 0 formalization — behavior-preserving).
-// Every animation writes into one shared channel space: 22 stored scalars,
+// Every animation writes into one shared channel space: 25 stored scalars,
 // root-local, meters/radians. Layer ownership per channel group:
 //   locomotion (sim root, gait feet) -> move (hands, crouch, displacement)
 //   -> upper-body action (shot/finish/contest arms) -> additive life
@@ -13824,7 +13944,8 @@ const POSE_CHANNELS = Object.freeze([
   'foot1.z', // shoe position s=+1
   'footYaw0',
   'footYaw1',
-]); // shoe rotation.y
+  'turn.sin','turn.cos','head.roll',
+]);
 // Last-two-shown channel sets + velocities per player: the Phase 1
 // transition handler's only input from the past. Captured from final mesh
 // transforms at the end of pose() when dt>0 (dt=0 samples — block check,
@@ -13833,45 +13954,25 @@ function capturePoseChannels(p, dt) {
   let sh = p.poseShown;
   if (!sh)
     sh = p.poseShown = {
-      cur: new Float32Array(22),
-      prev: new Float32Array(22),
-      vel: new Float32Array(22),
+      cur: new Float32Array(POSE_CHANNELS.length),
+      prev: new Float32Array(POSE_CHANNELS.length),
+      vel: new Float32Array(POSE_CHANNELS.length),
       valid: false,
     };
   const swap = sh.prev;
   sh.prev = sh.cur;
   sh.cur = swap;
-  const c = sh.cur,
-    tp = p.torso.position,
-    tr = p.torso.rotation,
-    hr = p.head.rotation;
-  c[0] = tp.x;
-  c[1] = tp.y;
-  c[2] = tp.z;
-  c[3] = tr.x;
-  c[4] = tr.y;
-  c[5] = tr.z;
-  c[6] = hr.x;
-  c[7] = hr.y;
-  for (let i = 0; i < 2; i++) {
-    const hp = p.arms[i].hand.position,
-      fp = p.legs[i].shoe.position;
-    c[8 + i * 3] = hp.x;
-    c[9 + i * 3] = hp.y;
-    c[10 + i * 3] = hp.z;
-    c[14 + i * 3] = fp.x;
-    c[15 + i * 3] = fp.y;
-    c[16 + i * 3] = fp.z;
-    c[20 + i] = p.legs[i].shoe.rotation.y;
-  }
-  if (sh.valid && dt > 0) for (let i = 0; i < 22; i++) sh.vel[i] = (c[i] - sh.prev[i]) / dt;
+  trExtract(p, sh.cur);
+  const c = sh.cur;
+
+  if (sh.valid && dt > 0) for (let i = 0; i < POSE_CHANNELS.length; i++) sh.vel[i] = (c[i] - sh.prev[i]) / dt;
   sh.valid = true;
 }
 
 // ============================================================
 // TRANSITION INTEGRATION (Phase 1). pose() computes destination meshes
 // exactly as before (approved timings untouched); the handler then
-// blends shown->destination in 22-channel space and writes back before
+// blends shown->destination in 25-channel space and writes back before
 // final limb fit, so IK limb lengths stay fixed. Switch points queue a
 // transition capturing shown pose+velocity AT SWITCH TIME (meshes still
 // show the old state; poseShown.vel is the shown velocity — this also
@@ -13889,14 +13990,14 @@ const _trTmp = new T.Vector3(),
   _trK = new T.Vector3();
 function trEnsure(p) {
   if (!p.tr) {
-    p.tr = RimTransition.createTransition(22, { maxGhostSpeed: 12 });
-    p.trDest = new Float64Array(22);
-    p.trOut = new Float64Array(22);
-    p.trSnap = new Float64Array(22);
-    p.trSnapVel = new Float64Array(22);
+    p.tr = RimTransition.createTransition(POSE_CHANNELS.length, { maxGhostSpeed: 12 });
+    p.trDest = new Float64Array(POSE_CHANNELS.length);
+    p.trOut = new Float64Array(POSE_CHANNELS.length);
+    p.trSnap = new Float64Array(POSE_CHANNELS.length);
+    p.trSnapVel = new Float64Array(POSE_CHANNELS.length);
 
-    p.trPlantMask = new Uint8Array(22);
-    p.trPlantVal = new Float64Array(22);
+    p.trPlantMask = new Uint8Array(POSE_CHANNELS.length);
+    p.trPlantVal = new Float64Array(POSE_CHANNELS.length);
     p.trPending = null;
     p.trPlantFoot = -1;
     p.trPlantHeld = false;
@@ -13922,6 +14023,9 @@ function trExtract(p, out) {
   out[5] = tr.z;
   out[6] = hr.x;
   out[7] = hr.y;
+  // A unit vector keeps a completed spin continuous across the angle wrap.
+  const turn = p.visualTurn || 0;
+  out[22] = sin(turn); out[23] = cos(turn); out[24] = hr.z;
   for (let i = 0; i < 2; i++) {
     const hp = p.arms[i].hand.position,
       fp = p.legs[i].shoe.position;
@@ -13939,7 +14043,7 @@ function queueTransition(p, cls, foot, wx, wy, wz, wyaw) {
   trEnsure(p);
   trExtract(p, p.trSnap);
   const vel = p.tr.hasShown ? p.tr.shownVel : p.poseShown?.vel;
-  for (let i = 0; i < 22; i++) p.trSnapVel[i] = vel ? vel[i] : 0;
+  for (let i = 0; i < POSE_CHANNELS.length; i++) p.trSnapVel[i] = vel ? vel[i] : 0;
   p.trPendingMode = null;
   p.trPending = cls;
   p.trPlantFoot = foot == null ? -1 : foot;
@@ -13991,6 +14095,7 @@ function queueFinishTransition(p, f) {
   );
 }
 function resetTransition(p) {
+  p.visualTurn = 0;
   if (p.tr) {
     RimTransition.reset(p.tr);
     p.trPendingMode = null;
@@ -14016,6 +14121,9 @@ function trWriteBack(p, out) {
   p.torso.rotation.set(out[3], out[4], out[5]);
   p.head.rotation.x = out[6];
   p.head.rotation.y = out[7];
+  p.visualTurn = Math.atan2(out[22],out[23]);
+  p.root.rotation.y = p.yaw + p.visualTurn;
+  p.head.rotation.z = out[24];
   for (let i = 0; i < 2; i++) {
     const l = p.legs[i],
       a = _trLegA[i];
@@ -14103,7 +14211,7 @@ function applyTransition(p, dt, t) {
     trWriteBack(p, p.trOut);
     trExtract(p, tr.shown);
     if (dtEff > 0)
-      for (let i = 0; i < 22; i++) tr.shownVel[i] = cl((tr.shown[i] - p.trSnap[i]) / dtEff, -12, 12);
+      for (let i = 0; i < POSE_CHANNELS.length; i++) tr.shownVel[i] = cl((tr.shown[i] - p.trSnap[i]) / dtEff, -12, 12);
   }
 }
 // State-edge switches with no single call site: landing, defense
@@ -14113,7 +14221,10 @@ function trEdges(p, attacking) {
   const air = p.jump > 0 || !!(p.fin && finLift(p.fin) > 0.03);
   const fall = p.fall > 0,
     stun = p.stun > 0;
-  if ((fall && !p.trFall) || (stun && !p.trStun)) queueTransitionShown(p, 'reaction');
+  if (fall && !p.trFall) queueTransitionShown(p,'breakIn');
+  else if (!fall && p.trFall) queueTransitionShown(p,'breakOut');
+  else if (!fall && stun && !p.trStun) queueTransitionShown(p,'reaction');
+  else if (fall) { /* Keep the active reaction in control through recovery. */ }
   else if (p.trAir && !air) queueTransitionShown(p, 'landing');
   else if (
     !attacking &&
@@ -14351,6 +14462,116 @@ function postSource(p) {
   return source;
 }
 // @RR/POSE | Body, legs, ball and arm IK
+// Mirrored body-space contacts. The pose solver handles elbows and knees.
+// Reaction targets are sampled from the simulation timer; no separate playback clock.
+function easeBreak(t){t=cl(t);return t*t*t*(10+t*(-15+6*t))}
+function breakPose(p,u){
+  const id=p.breakKind, side=p.fallSide;
+  const spin=id==='whiff', sit=spin||id==='seat', front=id==='palms', sidefall=id==='side',
+    kneel=id==='knee', hop=id==='hop', turn=id==='turn', wind=id==='windmill';
+  const phase=spin?cl((u-.22)/.78):u;
+  const down=easeBreak((phase-.018)/.315), rise=easeBreak((phase-.53)/.46);
+  const duration=breakClips[id][1];
+  const weight=easeBreak(u*duration/min(.135,duration*.29))*
+    easeBreak((1-u)*duration/min(.235,duration*.32));
+  const low=down*(1-rise), tuck=smooth((phase-.45)/.26);
+  const reach=spin?1-smooth((u-.09)/.21):0;
+  const push=sin(pi*cl((phase-.45)/.5))**2;
+  const bounce=sin(2*pi*u)**2*weight;
+  const pose=p.breakPose??={};
+  pose.w=weight;
+  pose.x=side*(sidefall?.24*low:kneel?.13*low:wind?.15*sin(2*pi*u):.06*reach);
+  pose.y=sit?.79-.61*low-.08*reach:front?.78-.435*low:sidefall?.79-.49*low:
+    kneel?.78-.37*low:hop?.75+.135*bounce:turn?.78-.18*low:.78-.14*low;
+  pose.z=sit?.17*low-.14*push-.14*reach:front?-.19*low:0;
+  pose.pitch=sit?-.24+.81*low-1.24*push-.59*reach:front?-.3-1.08*low+.32*push:
+    kneel?-.29-.6*low:sidefall?-.29-.25*low:wind?-.23+.41*sin(2*pi*u):-.32;
+  pose.roll=-side*(sidefall?.84*low:wind?.49*sin(2*pi*u):turn?.28*low:.14*reach);
+  pose.twist=side*(spin?.58*reach:kneel?.38*low:turn?.41*low:0);
+  pose.yaw=0;
+  pose.sit=sit; pose.front=front; pose.sidefall=sidefall; pose.kneel=kneel; pose.hop=hop;
+  pose.wind=wind; pose.low=low; pose.tuck=tuck; pose.reach=reach; pose.push=push;
+  pose.u=u; pose.phase=phase; pose.id=id;
+  const load=easeBreak(u/.38)*(1-easeBreak((u-.43)/.53));
+  const step=sin(2*pi*u)*sin(pi*u);
+  pose.step=step; pose.load=load;
+  if(id==='plant'||id==='cross'||id==='backpedal'||id==='floor'){
+    const back=id==='backpedal', floor=id==='floor', cross=id==='cross';
+    pose.x=side*((back?.045:floor?.19:.125)*load+.044*step);
+    pose.y=.81-(floor?.46:cross?.18:back?.20:.095)*load+.035*step*step;
+    pose.z=(back||floor?.185:-.085)*load;
+    pose.pitch=-.29+(back?.61:floor?.69:-.25)*load-.19*push;
+    pose.roll=-side*(floor?.53:back?.14:.31)*load;
+    pose.twist=side*(cross?.61*step:floor?.27*load:.18*step);
+  }
+  // Let the shoulders lead the pivot, then settle before weight returns to both feet.
+  if(turn) pose.yaw=side*1.48*easeBreak(u/.43)*(1-easeBreak((u-.46)/.48));
+  if(spin) pose.yaw=-side*2*pi*easeBreak((u-.035)/.44);
+  if(front||sit||sidefall||kneel) {
+    const absorb=sin(pi*cl((phase-.28)/.17))**2;
+    pose.y-=absorb*(sit?.022:.036);
+    pose.pitch+=(front?-.085:.068)*absorb;
+  }
+  return pose;
+}
+function breakFoot(q,lead,s,b){
+  const {low,tuck,u,phase}=q;
+  let x=.32,y=.116,z=lead?-.15:.17;
+  const stride=max(0,lead?q.step:-q.step);
+  if(q.id==='plant'||q.id==='cross'||q.id==='backpedal'){
+    const back=q.id==='backpedal', cross=q.id==='cross';
+    x=back?.295:cross?(lead?.36:.29-.35*q.load):(lead?.52:.23);
+    z=back?.06+(lead?1:-1)*.32*cos(2*pi*u):lead?.16:-.29;
+    y+=(back?.19:.135)*stride*stride;
+  } else if(q.id==='floor'){
+    x+=.14*q.load;z-=(lead?.13:.55)*q.load;y+=.115*stride*stride;
+  } else if(q.sit){
+    z=mix(z,lead?-.68:-.55,low)+low*tuck*(lead?.42:.52);
+    y+=.13*sin(pi*cl((phase-(lead?.43:.51))/.22))**2+.16*q.reach*(lead?0:1);
+  } else if(q.front){
+    z=mix(z,.58,low)-low*tuck*(lead?.94:.22);x=.23;
+    y+=.15*sin(pi*cl((phase-.46)/.23))**2*(lead?1:0);
+  } else if(q.sidefall){x=lead?.17:.55;z=lead?.39*low:-.44*low}
+  else if(q.kneel){z=lead?-.4:.55*low;x=.21}
+  else {
+    const beat=sin(2*pi*u)*(lead?1:-1);
+    y+=(q.hop?.22:.15)*max(0,beat)**2;
+    x+=.14*beat;z+=.23*beat;
+    if(q.id==='turn'){x=.25+.12*beat;z=lead?-.23:.24;y+=lead?.095*q.low:0}
+  }
+  b.lerp(_tmpV.set(s*x,y,z),q.w);
+}
+function breakHand(q,lead,s,b,h,hint){
+  const {low,u,reach,phase}=q;
+  let x=.7,y=h+.32,z=-.28;
+  if(q.id==='plant'){x=.67;y=h+.31+(lead?.21:-.19)*q.load;z=-.25-.15*q.step}
+  else if(q.id==='cross'){x=.78;y=h+.34+(lead?-.32:.32)*q.load;z=(lead?.38:-.38)*q.load}
+  else if(q.id==='backpedal'){x=.55;y=h+.49+.28*(lead?1:-1)*q.step;z=-.55}
+  else if(q.id==='floor'){x=lead?.78:.82;y=lead?mix(h+.25,.095,q.load):h+.52+.37*q.load;z=lead?.36:-.19}
+  else if(q.sit){
+    const brace=easeBreak((phase-.085)/.235)*(1-easeBreak((phase-(lead?.52:.44))/.21));
+    x=.44; y=mix(h+.39,.093,brace); z=mix(-.46,.55,brace);
+    if(lead){x=mix(x,.32,reach);y=mix(y,.85,reach);z=mix(z,-1.09,reach)}
+    else z+=.68*reach;
+  } else if(q.front){
+    const brace=easeBreak((phase-(lead?.075:.095))/.21)*(1-easeBreak((phase-(lead?.56:.59))/.19));
+    x=.345;y=mix(h+.19,.091,brace);z=mix(-.61,-.97,brace);
+    hint.lerp(_tmpV.set(s,.12,.52),brace);
+  } else if(q.sidefall){
+    x=lead?.91:.64;y=lead?mix(h+.23,.09,low):h+.89;z=lead?-.16:-.36;
+  } else if(q.kneel){
+    x=lead?.27:.79;y=lead?h+.02:h+.55;z=lead?-.56:.1;
+  } else if(q.wind){
+    const theta=2*pi*easeBreak((u+.15)/1.3)+(lead?0:pi);
+    x=.59;y=h+.48+.57*cos(theta);z=.54*sin(theta)-.12;
+  } else if(q.hop){
+    y=h+.39+.32*sin(2*pi*u)*(lead?1:-1);z=-.38;
+  } else {z=lead?.48:-.53;y=h+(lead?.29:.65)}
+  // Lead hand reaches through the miss while the trailing arm counterbalances.
+  const armWeight = min(q.w,easeBreak(u*breakClips[q.id][1] /
+    (q.id==='whiff' ? .205 : q.wind ? .19 : .115)));
+  b.lerp(_tmpV.set(s*x,y,z),armWeight);
+}
 function pose(p, dt, t) {
   trEdges(p, p === off);
   // Handler covers this switch: per-pair frozen-pose residual and
@@ -14463,10 +14684,9 @@ function pose(p, dt, t) {
     lift = curve;
     if (st > p.shotVis.dur) low = max(low, 0.07 * sin(pi * cl((st - p.shotVis.dur) / 0.18)) ** 2);
   }
-  let fallT = 1 - p.fall / 0.89,
-    slip = smooth(fallT / 0.36) * (1 - smooth((fallT - 0.43) / 0.57)),
-    flail = sin(pi * fallT) * slip,
-    foot = p.fallSide;
+  const clip = p.fall > 0 ? breakPose(p,cl(1-p.fall/p.fallSpan)) : null;
+  const foot = p.fallSide;
+
   if (p.fin) {
     lift = finLift(p.fin);
     let touch = p.fin.kind === 'dunk' ? 1.06 : p.fin.kind === 'hook' ? 0.92 : 0.9;
@@ -14511,12 +14731,12 @@ function pose(p, dt, t) {
     low +
     lift +
     (attacking ? 0 : 0.124 * air) -
-    0.45 * slip -
+
     0.135 * sin(upshot * pi) -
     swipe * 0.164 -
     pick * 0.19 -
     (gather && p.fade ? 0.035 * sin(pi * cl(eT / 0.14)) : 0);
-  const guardWeight = attacking ? 0 : (1 - air) * (1 - swipe) * (1 - slip);
+  const guardWeight = attacking ? 0 : (1 - air) * (1 - swipe) * (1 - (clip?.w || 0));
   const wall = (gait?.wall || 0) * guardWeight,
     shade = (gait?.shade || 0) * guardWeight,
     slide = (gait?.slide || 0) * guardWeight;
@@ -14538,17 +14758,17 @@ function pose(p, dt, t) {
   let lean =
     -0.23 * push +
     0.025 * p.side * homeBeat +
-    0.18 * foot * slip +
+
     swipe * reachSide * 0.104 +
     cl((p.vx * cos(p.yaw) - p.vz * sin(p.yaw)) * 0.025, -0.13, 0.13) +
     effDir * effStep * 0.115 +
     (m && !m.post ? m.s * 0.098 * sin(pi * 2 * u) * step : 0);
   p.root.position.set(p.x, 0, p.z);
   p.root.rotation.y = p.yaw;
-  p.torso.position.set(lean, h + 0.02 * fadeAmt, -swipe * 0.12 + 0.185 * slip + 0.17 * fadeAmt);
+  p.torso.position.set(lean, h + 0.02 * fadeAmt, -swipe * 0.12 + 0.17 * fadeAmt);
   p.torso.rotation.set(
     -0.19 +
-      0.65 * slip -
+
       0.54 * swipe -
       0.53 * pick +
       0.16 * upshot -
@@ -14558,7 +14778,7 @@ function pose(p, dt, t) {
       (effStep > 0
         ? effStep * effS * ((m ? m.k : carryP?.k) === 'KeyE' ? 0.75 : -0.48)
         : 0.055 * sin(p.cycle) * speed),
-    -lean * 0.64 - 0.37 * foot * slip,
+    -lean * 0.64,
   );
   if (p.fin) {
     let f = p.fin,
@@ -14726,6 +14946,17 @@ function pose(p, dt, t) {
     p.torso.rotation.z *= 1 - sprawl;
     p.head.rotation.x = mix(p.head.rotation.x, 0.65, sprawl);
   }
+  p.visualTurn = 0;
+  if(clip){
+    const q=clip, w=q.w;
+    p.visualTurn=q.yaw; p.root.rotation.y=p.yaw+p.visualTurn;
+    p.torso.position.lerp(_tmpV.set(q.x,q.y,q.z),w);
+    lean=p.torso.position.x; h=p.torso.position.y;
+    const rot=p.torso.rotation;
+    rot.x=mix(rot.x,q.pitch,w);rot.y=mix(rot.y,q.twist,w);rot.z=mix(rot.z,q.roll,w);
+    p.head.rotation.x=mix(p.head.rotation.x,-q.pitch*.55,w);
+    p.head.rotation.z=mix(p.head.rotation.z,-q.roll*.48,w);
+  }
   p.ring.position.set(p.x, 0.04, p.z);
   p.shadow.position.set(p.x + 0.04, 0.024, p.z + 0.04);
   p.shadow.scale.setScalar(1 - lift * 0.44);
@@ -14736,10 +14967,10 @@ function pose(p, dt, t) {
       dz = cl((p.vx * sin(p.yaw) + p.vz * cos(p.yaw)) / 4, -1, 1);
     let a = _legA.set(s * 0.137 + lean, h, fadeAmt * 0.18),
       b = _legB.set(
-        s * ((attacking ? 0.25 : 0.395) + effStep * 0.12) + v * dx * 0.27 + s * 0.153 * slip,
+        s * ((attacking ? 0.25 : 0.395) + effStep * 0.12) + v * dx * 0.27,
         0.116 + speed * max(0, -s * cos(p.cycle)) * 0.215 + lift * (s === 1 ? 1.2 : 1),
         s * 0.119 -
-          (s === foot ? 0.08 : 0.51) * slip -
+
           (s === reachSide ? 0.33 : -0.1) * swipe +
           v * dz * 0.33 +
           effStep * s * 0.16 +
@@ -14760,7 +14991,7 @@ function pose(p, dt, t) {
       b.z = mix(b.z, -entry.side * s * 0.192 + sin(beat) * 0.17, f);
       bend(a, b, _hint.set(s * 0.58, 0, -1), 0.457, k);
     }
-    if (!p.fin && !slip) {
+    if (!p.fin && !clip) {
       let hang = smooth((lift - 0.02) / 0.5);
       b.z = mix(b.z, attacking ? -0.125 + s * 0.115 : 0.198 + s * 0.097, hang);
       b.y += hang * (attacking ? 0.028 : 0.065);
@@ -14864,6 +15095,14 @@ function pose(p, dt, t) {
       bend(a, b, _hint.set(s * 0.39 + sideStep * 0.24 * sin(pi * pushQ), 0, -1), 0.466, k);
     }
 
+    if(clip){
+      a.z=p.torso.position.z;
+      breakFoot(clip,s===foot,s,b);
+      const downKnee=clip.kneel && s!==foot;
+      bend(a,b,_hint.set(.24*s,downKnee?-1:clip.sit?.95:0,-1),.457,k);
+      k.y=max(.093,k.y);
+      l.roll*=1-clip.w;
+    }
     _trLegA[p.legs.indexOf(l)].copy(a);
     _trLegB[p.legs.indexOf(l)].copy(b);
     _trLegK[p.legs.indexOf(l)].copy(k);
@@ -14888,7 +15127,7 @@ function pose(p, dt, t) {
   }
   let hand = p.side,
     path = _path,
-    basket = attacking && (phase === 'live' || phase === 'ready' || gather || (p.fin && p.fin.t < 0.5)); // entry blend: dribble arm pose crossfades into finArm, enveloped out by .5 (F-10), no generic-pose snap
+    basket = attacking && (phase === 'live' || phase === 'ready' || gather || (phase === 'finish' && p.fin && p.fin.t < 0.5)); // entry blend: dribble arm pose crossfades into finArm, enveloped out by .5 (F-10), no generic-pose snap
   if (basket) {
     let old = p.drib;
     if (!m && !gather) p.drib = (old + dt * (1.92 + 0.66 * speed)) % 1;
@@ -15176,12 +15415,7 @@ function pose(p, dt, t) {
     }
     finArm(p, s, b, hint, h);
     defenderReach(p, s, b, h);
-    if (slip > 0) {
-      b.lerp(
-        s === foot ? _tmpV.set(s * 0.76, 0.09, 0.37) : _tmpV.set(s * 0.85, h + 0.56 + flail * 0.45, -0.18),
-        slip,
-      );
-    }
+
     if (pick > 0 && phase === 'loose') {
       let local = p.root.worldToLocal(_tmpV.copy(ball.position));
       if (local.x * s >= 0) b.lerp(local, pick);
@@ -15199,6 +15433,7 @@ function pose(p, dt, t) {
       }
       b.lerp(goal, sprawl);
     }
+    if(clip) breakHand(clip,s===foot,s,b,h,hint);
     let diff = _diff.copy(b).sub(a);
     if (diff.length() > 0.756) b.copy(a).add(diff.setLength(0.756));
     _trArmHint[p.arms.indexOf(arm)].copy(hint);
@@ -15208,6 +15443,7 @@ function pose(p, dt, t) {
     let flick = attacking && p.shotVis && shotSide === s ? sin(pi * shotQ) ** 2 : 0;
     arm.hand.rotation.x = attacking ? -0.45 - 0.39 * homeBeat - 1.08 * flick : -0.3 + 0.5 * air;
     arm.hand.rotation.z = s * (0.36 + 0.41 * step);
+    if(clip && b.y<.24) arm.hand.rotation.x=mix(arm.hand.rotation.x,-1.48,cl((.24-b.y)/.12));
     arm.hand.scale.set(0.076, 0.097 + 0.022 * flick, 0.083);
     arm.elbow.position.copy(e);
     fit(arm.upper, a, e);
