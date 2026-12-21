@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Parity Lab | Rim Rush • Starlight Court</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rim Rush</title>
 
 <!--
 RIM RUSH  |  LOCAL TEST  |  SOURCE DIRECTORY
@@ -5112,66 +5112,114 @@ for (let s of [-1, 1]) {
   for (let i = 0; i < 4; i++) box(bench, 0xac5738, i * 0.12, 0.47, 0, 0.107, 0.09, 3.5);
   for (let z of [-1.45, 1.45]) box(bench, 0x1d2740, 0.18, 0.21, z, 0.44, 0.44, 0.12);
 }
-let scCourtTex = ink(2048, 2048, (c, w, h) => {
-  c.translate(1024, 450);
-  c.scale(100, 100);
-  function rect(x, z, w, h, col) {
-    c.fillStyle = col;
-    c.fillRect(x, z, w, h);
+// @RR/SUNSET | Cast concrete and two-colour court paint. One texel per cm.
+function scEmblem(c,x,y,r,color){
+  c.save();c.translate(x,y);c.scale(r,r);c.fillStyle=color;
+  c.beginPath();c.arc(0,.17,.89,Math.PI,2*Math.PI);c.fill();
+  for(let i=0;i<3;i++)c.fillRect(-1+i*.16,.26+i*.165,2-i*.32,.089);
+  c.restore();
+}
+let scCourtTex = ink(2048,2048,(c,w,h)=>{
+  // Fixed pore pattern. Keep world and gameplay randomness independent.
+  let state=771;
+  const random=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+  c.fillStyle='#b9b2a7';c.fillRect(0,0,w,h);
+  for(const res of [12,42,132,452]){
+    const tile=document.createElement('canvas');tile.width=tile.height=res;
+    const ctx=tile.getContext('2d'), data=ctx.createImageData(res,res);
+    for(let i=0;i<data.data.length;i+=4){
+      const l=random()*255;
+      data.data[i]=data.data[i+1]=data.data[i+2]=l;data.data[i+3]=255;
+    }
+    ctx.putImageData(data,0,0); c.globalAlpha=res===12?.088:.043;c.drawImage(tile,0,0,w,h);
   }
-  function arc(r, x = 0, z = 0, a = 0, b = 2 * pi) {
-    c.beginPath();
-    c.arc(x, z, r, a, b);
-    c.stroke();
+  c.globalAlpha=1;c.translate(1024,450);
+  const ivory='#fff7de',clay='#b86549',deep='#824735',graphite='#494846';
+  function rect(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+  function arc(x,y,r,start,end,col,width,fill=false){
+    c.beginPath();c.arc(x,y,r,start,end);
+    if(fill){c.fillStyle=col;c.fill()}else{c.lineWidth=width;c.strokeStyle=col;c.stroke()}
   }
-  rect(-11, -5, 22, 21, '#326273');
-  rect(-7.5, -1.6, 15, 12.1, '#d98457');
-  c.fillStyle = '#f5b16d';
-  c.beginPath();
-  c.arc(0, 0, 6.75, 0, pi);
-  c.fill();
-  rect(-6.75, -1.6, 13.5, 1.61, '#f5b16d');
-  rect(-2.45, -1.6, 4.9, 5.8, '#23667b');
-  rect(-2.38, -1.53, 4.76, 5.65, '#348396');
-  c.lineWidth = 0.064;
-  c.strokeStyle = '#fff2d7';
-  c.strokeRect(-7.5, -1.6, 15, 12.1);
-  c.strokeRect(-2.45, -1.6, 4.9, 5.8);
-  arc(6.75, 0, 0, 0, pi);
-  arc(1.85, 0, 4.2, 0, pi);
-  c.setLineDash([0.29, 0.19]);
-  arc(1.85, 0, 4.2, pi, pi * 2);
-  c.setLineDash([]);
-  arc(1.28, 0, 0, 0, pi);
-  arc(1.65, 0, 10.5, pi, 2 * pi);
-  for (let s of [-1, 1]) {
-    rect(6.75 * s - 0.032, -1.6, 0.064, 1.61, '#fff2d7');
-    for (let i = 0; i < 4; i++) rect(2.45 * s, i * 0.87 + 0.36, 0.2 * s, 0.065, '#fff2d7');
+  function word(t,x,y,size,color){
+    c.textAlign='center';c.fillStyle=color;c.font='900 '+size+'px Arial';c.fillText(t,x,y);
   }
-  for (let i = 0; i < 100; i++)
-    rect(-10 + i * 0.21, -3.5, 0.208, 18, 'rgba(50,10,30,' + rand() * 0.055 + ')');
-  for (let i = 0; i < 80000; i++) rect(rand() * 19 - 9.5, rand() * 15 - 3.5, 0.016, 0.014, '#3b243016');
-  c.fillStyle = '#ffebc4';
-  c.textAlign = 'center';
-  c.font = 'italic 900 0.59px Arial';
-  c.scale(0.01, 0.01);
-  c.font = 'italic 900 62px Arial';
-  c.fillText('S U N S E T   C O U R T', 0, -203);
-  for (let s of [-1, 1]) {
-    c.save();
-    c.translate(s * 694, 518);
-    c.rotate((-s * pi) / 2);
-    c.font = 'italic 900 50px Arial';
-    c.fillText('RIM RUSH   ///   01', 0, 0);
+  // Outer apron, saw cuts, tinted key and a thin inset border.
+  rect(-1024,-450,2048,290,'#5a443534');rect(-1024,1050,2048,550,'#5a443534');
+  for(const s of [-1,1]){
+    rect(s*750,-160,s*300,1210,'#5a443534');
+    rect(s*758,-160,s*15,1228,clay);
+    rect(s*779,-160,s*3,1228,deep);
+  }
+  rect(-773,1058,1546,15,clay);rect(-782,1079,1564,3,deep);
+  rect(-773,-252,1546,92,clay);
+  for(let x=-875;x<1000;x+=250)for(let y=-460;y<1560;y+=300){
+    rect(x,y,250,300,'rgba(65,51,43,'+random()*.038+')');
+    rect(x,y,1.6,300,'#413e3955');rect(x+1.6,y,1,300,'#fff3da77');
+    rect(x,y,250,1.6,'#413e3955');rect(x,y+1.6,250,1,'#fff3da77');
+  }
+  rect(-245,-160,490,580,'#b76143db');
+  rect(-232,-148,464,556,'#efab7b35');
+  arc(0,420,185,0,pi,'#ad553cc9',0,true);
+  arc(0,420,185,pi,pi*2,'#94493177',0,true);
+  // Five sun bands inside the key, below the regulation restricted arc.
+  c.save();c.beginPath();c.arc(0,0,112,0,pi);c.clip();
+  for(let i=0;i<5;i++)rect(-112,7+i*22,224,17-i*2,'#f8bb855e');
+  c.restore();
+  c.strokeStyle=ivory;c.lineWidth=7;c.strokeRect(-750,-160,1500,1210);
+  c.strokeRect(-245,-160,490,580);
+  arc(0,0,686,0,pi,clay,6);arc(0,0,675,0,pi,ivory,8);
+  arc(0,420,185,0,pi,ivory,7);c.setLineDash([27,19]);arc(0,420,185,pi,pi*2,ivory,6);c.setLineDash([]);
+  arc(0,0,128,0,pi,ivory,7);
+  arc(0,1050,165,pi,2*pi,clay,0,true);arc(0,1050,165,pi,2*pi,ivory,7);
+  arc(0,1050,150,pi,2*pi,ivory,2);
+  scEmblem(c,0,981,67,ivory);
+  for(const s of [-1,1]){
+    rect(675*s-4,-160,8,161,ivory);rect(686*s-3,-160,6,161,clay);
+    rect(128*s-3.5,-37,7,38,ivory);
+    for(let i=0;i<4;i++)rect(245*s,38+i*87,s*(i?21:28),i?7:15,ivory);
+    word(s<0?'S U N S E T':'C O U R T',s*381,-188,47,ivory);
+    c.save();c.translate(812*s,628);c.rotate(-s*pi/2);
+    word('S U N S E T    C O U R T',0,10,33,graphite);
+    for(let j of [-1,1])rect(j*242,0,j*93,3,graphite);
     c.restore();
   }
+  scEmblem(c,0,498,70,ivory);
+  word('S U N S E T',0,575,21,ivory);
+  // Contact and long evening shadows on the concrete apron.
+  function shade(x,y,rx,ry,opacity){
+    c.save();c.translate(x,y);c.scale(rx,ry);
+    const shadow=c.createRadialGradient(0,0,.12,0,0,1);
+    shadow.addColorStop(0,'rgba(42,32,38,'+opacity+')');shadow.addColorStop(1,'rgba(42,32,38,0)');
+    c.fillStyle=shadow;c.fillRect(-1,-1,2,2);c.restore();
+  }
+  shade(0,-196,66,39,.62);
+  for(let s of [-1,1]){
+    shade(s*792+18,100,64,233,.46);
+    for(let y of [-45,245])shade(s*792+18,y,44,22,.52);
+  }
+  c.save();c.filter='blur(5px)';c.globalAlpha=.17;c.fillStyle='#37283c';
+  c.beginPath();c.moveTo(-20,-195);c.lineTo(11,-208);c.lineTo(-295,-34);c.lineTo(-324,-21);c.fill();
+  c.save();c.transform(1,0,-.9,.58,-329,92);c.fillRect(-100,-65,200,130);c.restore();
+  for(let s of [-1,1])c.fillRect(s*792-32,-30,56,350);
+  c.restore();
+  // Fine aggregate and warm grazing light across the slabs and paint.
+  c.resetTransform();
+  const light=c.createLinearGradient(0,150,w,1250);
+  light.addColorStop(0,'#ffcc8955');light.addColorStop(.46,'#ffe7b717');light.addColorStop(1,'#44364520');
+  c.fillStyle=light;c.fillRect(0,0,w,h);
+  const pixels=c.getImageData(0,0,w,h),d=pixels.data;
+  for(let i=0;i<d.length;i+=4){
+    const n=(random()+random()-1)*19-(random()<.016?34:0);
+    d[i]+=n;d[i+1]+=n;d[i+2]+=n;
+  }
+  c.putImageData(pixels,0,0);
 });
 scCourtTex.transparent = false;
 scCourtTex.depthWrite = true;
 plane(sunsetCourtWorld, scCourtTex, 0, 0, 5.74, 20.48, 20.48).rotation.x = -pi / 2;
 const scGloss = plane(sunsetCourtWorld, sunsetGlossFX, 0, 0.0035, 5.74, 20.48, 20.48);
 scGloss.rotation.x = -pi / 2;
-scGloss.renderOrder = -3;
+scGloss.visible = false;
 batch(sunsetCourtWorld, sunsetCourtWorld);
 // Moving Sunset Court train: built after batch so it stays animatable
 const sunsetTrain = group(sunsetCourtWorld);
@@ -5251,7 +5299,7 @@ function setMap(name) {
 // bake the active hoop into the world mesh; each variant is batch-merged into
 // its own group and toggled with .visible. Both are built once at load, so a
 // swap is instant with no menu hitch; only the visible variant draws.
-const HOOP_NAMES = ['Sunset Strip', 'Violet Motel', 'Iron Pier', 'River Park', 'Wharf 9'],
+const HOOP_NAMES = ['Horizon Glass', 'Mesa Steel', 'Sunset Strip', 'Violet Motel', 'Iron Pier', 'River Park', 'Wharf 9'],
   DEFAULT_HOOP = 'Violet Motel';
 const hoopRoot = group(scene);
 let net,
@@ -6235,11 +6283,113 @@ function deltaHoop(n) {
   mesh(g, new T.TorusGeometry(0.289, 0.026, 8, 40), mat(rim, true), 0, 3.05, 0).rotation.x = pi / 2;
   return deltaHardware(g, ['iron', 'river', 'wharf'][n]);
 }
+// @RR/HOOPS | Sunset Court hardware. Same glass, rim, post and net anchors.
+function buildSunsetCourtHoop(metal){
+  const g=group(hoopRoot),steel=0x28323a,edge=0x51606a,pad=0x343539;
+  const orange=mat(0xed622c,true), accent=mat(0xbf6443,true), ivory=mat(0xffedd0,true);
+  box(g,steel,0,1.84,-1.96,.23,3.68,.23);
+  box(g,pad,0,.93,-1.96,.46,1.86,.43);
+  for(let s of [-1,1]){
+    box(g,accent,s*.2,.94,-1.739,.022,1.75,.014);
+    rod(g,edge,[s*.075,2.47,-1.91],[s*.78,3.1,-.49],.045);
+    rod(g,steel,[s*.08,3.39,-1.89],[s*.83,3.94,-.49],.047);
+  }
+  for(let i=0;i<3;i++)box(g,i===1?ivory:accent,0,1.69-i*.063,-1.738,.38,.033,.015);
+  box(g,steel,0,3.53,-1.19,.19,.16,1.45);
+  box(g,steel,0,3.56,-.52,1.96,.083,.08);
+  const shell=new T.Shape();
+  const outline=metal?[[-1.07,-.36],[-.76,-.665],[.76,-.665],[1.07,-.36],[1.07,.46],[.85,.665],[-.85,.665],[-1.07,.46]]:
+    [[-1.07,-.665],[1.07,-.665],[1.07,.665],[-1.07,.665]];
+  outline.forEach(([x,y],i)=>i?shell.lineTo(x,y):shell.moveTo(x,y));shell.closePath();
+  if(metal){
+    mesh(g,new T.ExtrudeGeometry(shell,{depth:.08,bevelEnabled:false}),steel,0,3.57,-.48);
+  }else{
+    for(const s of [-1,1]){
+      box(g,steel,s*1.035,3.57,-.445,.07,1.33,.095);
+      box(g,steel,0,3.57+s*.63,-.445,2.14,.07,.095);
+    }
+  }
+  const face=ink(1070,665,(c,w,h)=>{
+    c.translate(535,332.5);c.beginPath();
+    for(const [x,y] of outline)c.lineTo(x*500,-y*500);c.closePath();c.clip();
+    const wash=c.createLinearGradient(-525,-325,525,325);
+    wash.addColorStop(0,metal?'#fff4dc':'#254351c9');wash.addColorStop(1,metal?'#d6c6ab':'#192a35c7');
+    c.fillStyle=wash;c.fillRect(-536,-334,1072,668);
+    if(!metal){
+      c.save();c.transform(1,0,-.56,1,0,0);c.fillStyle='#fff1d71c';
+      for(const [x,w] of [[-407,75],[-316,22],[220,165]])c.fillRect(x,-350,w,700);c.restore();
+    }
+    c.strokeStyle=metal?'#32373a':'#f7e8ca';c.lineWidth=metal?52:17;
+    if(!metal){c.beginPath();c.rect(-481,-279,962,558)}c.stroke();
+    c.fillStyle=metal?'#a94c32':'#fc8149';
+    for(const s of [-1,1]){
+      if(metal)for(let i=0;i<3;i++)c.fillRect(190*s,50+i*36,s*340,26-i*5);
+      else for(let i=0;i<3;i++)c.fillRect(309*s,169+i*29,s*(140-i*21),17);
+      for(const y of [-224,209]){
+        c.fillStyle='#26323a';c.beginPath();c.arc(s*421,y,10,0,2*pi);c.fill();
+        c.fillStyle='#abb0ad';c.beginPath();c.arc(s*421,y-2,6,0,2*pi);c.fill();
+        c.fillStyle=metal?'#a94c32':'#fc8149';
+      }
+    }
+    scEmblem(c,0,-190,69,metal?'#af5136':'#ffbd77');
+    c.strokeStyle=metal?'#ad5136':'#fff6df';c.lineWidth=27;c.strokeRect(-155,15,310,225);
+    c.fillStyle=metal?'#343439':'#fff0cc';c.font='bold 29px Arial';c.textAlign='center';
+    c.fillText('S U N S E T',0,-96);
+  });
+  plane(g,face,0,3.57,-.394,2.14,1.33).renderOrder=1;
+  box(g,steel,0,2.924,-.419,metal?1.43:2.08,.085,.115);
+  box(g,accent,0,2.921,-.355,metal?1.39:2.04,.035,.012);
+  box(g,steel,0,3.05,-.323,.195,.09,.143);
+  for(const s of [-1,1])rod(g,orange,[s*.073,2.991,-.37],[s*.18,3.045,-.224],.014);
+  mesh(g,new T.TorusGeometry(.289,.026,10,48),orange,0,3.05,0).rotation.x=pi/2;
+  const net=group(g,0,3.04,0);
+  for(let i=0;i<12;i++)for(const s of [-1,1])for(let j=0;j<4;j++){
+    function point(k){const angle=i*pi/6+s*k*pi/12,r=[.282,.247,.19,.146,.153][k];return [r*sin(angle),-.111*k,r*cos(angle)]}
+    rod(net,ivory,point(j),point(j+1),.009,.009,5);
+  }
+  // Louvered steel housing, weather hood and twin brackets.
+  const w=metal?1.14:.94, y=metal?4.58:4.60;
+  for(let s of [-1,1]){
+    rod(g,steel,[s*(metal?.51:.23),4.14,-.49],[s*.23,y-.12,-.49],.038);
+    box(g,edge,s*(w/2-.032),y,-.47,.065,.54,.22);
+    for(let i=0;i<5;i++)box(g,metal?accent:steel,s*(w/2-.04),y+.13-i*.065,-.348,.055,.028,.015);
+  }
+  box(g,steel,0,y,-.478,w-.08,.56,.22);
+  box(g,steel,0,y+.29,-.443,w+.04,.046,.32);
+  box(g,metal?accent:ivory,0,y+.27,-.278,w,.022,.014);
+  const screen=ink(448,256,()=>{}),tex=screen.map,c=tex.image.getContext('2d');
+  screen.transparent=false;screen.depthWrite=true;
+  plane(g,screen,0,y,-.359,w-.17,.49);
+  let shown='';
+  function draw(txt,hot){
+    const key=txt+hot;if(key===shown)return;shown=key;
+    c.fillStyle='#11171b';c.fillRect(0,0,448,256);
+    const digits=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg'];
+    for(let i=0;i<2;i++){
+      const on=digits[txt[i]]||'g';
+      const segments=[[0,-99,0],[62,-50,1],[62,50,1],[0,99,0],[-62,50,1],[-62,-50,1],[0,0,0]];
+      segments.forEach(([x,z,v],j)=>{
+        c.save();c.translate(224+(i-.5)*181+x,128+z);if(v)c.rotate(pi/2);
+        const lit=on.includes('abcdefg'[j]),len=v?46:59;
+        c.fillStyle=lit?(hot?'#ff4c22':'#ffb637'):'#33271d';c.shadowColor=hot?'#ff4013':'#ff8c10';c.shadowBlur=lit?17:0;
+        c.beginPath();for(const [a,b] of [[-len,0],[-len+13,-13],[len-13,-13],[len,0],[len-13,13],[-len+13,13]])c.lineTo(a,b);
+        c.closePath();c.fill();c.restore();
+      });
+    }
+    tex.needsUpdate=true;
+  }
+  draw('12',false);
+  return {group:g,net,tick(){
+    const enabled=!freestyle && !!matchRules.clock;
+    draw(enabled?String(max(0,Math.ceil(clock))).padStart(2,'0'):'--',enabled&&clock<=3);
+  },reset(){shown=''}};
+}
+
 const hoopVariants = {
   'Sunset Strip': buildSunsetStrip(),
   'Violet Motel': buildVioletMotel(),
-  'Sunset Court|Sunset Strip': buildSunsetStrip(true),
-  'Sunset Court|Violet Motel': buildVioletMotel(true),
+  'Horizon Glass': buildSunsetCourtHoop(false),
+  'Mesa Steel': buildSunsetCourtHoop(true),
   'Iron Pier': deltaHoop(0),
   'River Park': deltaHoop(1),
   'Wharf 9': deltaHoop(2),
@@ -15683,7 +15833,7 @@ function drawScene() {
   stamHud();
   footShade();
   if (activeMap === 'Delta') riverView();
-  else sunsetReflectionView();
+  else if(activeMap!=='Sunset Court') sunsetReflectionView();
   if (!printing) {
     gl.render(scene, cam);
     return;
@@ -16147,7 +16297,7 @@ function syncBallStyle() {
 const rrHoops = {
   'Starlight Court': ['Violet Motel', 'Sunset Strip'],
   Delta: ['Iron Pier', 'River Park', 'Wharf 9'],
-  'Sunset Court': ['Violet Motel', 'Sunset Strip'],
+  'Sunset Court': ['Horizon Glass', 'Mesa Steel'],
 };
 function rrNormalizeCourt() {
   config.map = mapAlias(config.map);
