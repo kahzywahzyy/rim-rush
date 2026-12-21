@@ -11071,7 +11071,12 @@ let lobTapAt = -Infinity;
 function lobPress() {
   if (off !== me || paused) return;
   if (phase === 'finish' && off.fin?.lob) {
-    if (onlineRole === 'guest') guestInput('LobHit');
+    if (onlineRole === 'guest') {
+      const id = frameData?.id;
+      if (guestLobSent === id || guestLobClosed === id || off.fin.qte) return;
+      guestLobSent = id;
+      guestInput('LobHit');
+    }
     else hitLob(me);
     return;
   }
@@ -11185,18 +11190,21 @@ function lobZone(f, contest) {
 }
 function hitLob(p, m) {
   const f = p.fin;
-  if (p !== off || phase !== 'finish' || !f?.lob || f.locked || f.blocked || f.t >= 0.48) return;
+  if (p !== off || phase !== 'finish' || !f?.lob || f.locked || f.blocked || (f.t >= 0.48 && !(m && f.awaitLob))) return;
   let time = f.t,
     width = f.zone,
     contest = pressure;
   if (m) {
     if (m.id !== attemptId || !Number.isFinite(m.mark)) return;
     const sample = historyZone.find((x) => abs(x.time - m.mark) < 0.0001);
-    if (!sample || abs(sample.time - f.t) > 0.18) return;
+    // Only an actual host-issued mark from this attempt can be graded.
+    if (!sample || sample.time >= 0.48 || sample.time > f.t ||
+        (f.t - sample.time) / LOB_RATE + (f.waitLob || 0) > 0.30) return;
     time = sample.time;
     width = sample.zone;
     contest = sample.pressure;
   }
+  f.awaitLob = false;
   f.mark = time;
   f.locked = true;
   f.zone = width;
@@ -11207,9 +11215,17 @@ function hitLob(p, m) {
 }
 function cancelLob(f) {
   // Complete the toss even if the second tap came during the windup.
+  // A delayed early press can arrive after the ball has already bounced.
+  const reflected = f.t >= f.glassT;
   const air = (f.glassT - f.throwT) / LOB_RATE;
   const v = f.glass.clone().sub(f.launch).divideScalar(air);
   v.y += CFG.gravity * (air / 2 - (f.t - f.throwT) / LOB_RATE);
+  if (reflected) {
+    const duration = (f.catchT - f.glassT) / LOB_RATE;
+    const q = cl((f.t - f.glassT) / (f.catchT - f.glassT));
+    v.copy(f.receive).sub(f.glass).divideScalar(duration);
+    v.y += CFG.gravity * duration * (0.5 - q) + 0.16 * q * (2 - 3*q) / duration;
+  }
   ball.position.copy(f.ballPos);
   f.miss = true;
   queueTransition(off, 'recover');
@@ -11572,6 +11588,8 @@ function drawLobRing(f) {
     w = lobRing.offsetWidth || 96;
   lobRing.style.left = cl(anchor[0], 8, max(8, innerWidth - w - 8)) + 'px';
   lobRing.style.top = cl(anchor[1], w / 2 + 8, max(w / 2 + 8, innerHeight - w / 2 - 8)) + 'px';
+  if (onlineRole === 'guest' && !f.qte && f.t < 0.48)
+    displayedLob = { id: frameData.id, time: f.t };
   const c = ringPen,
     angle = (t) => -pi / 2 + 2 * pi * cl((t + f.lobDelay) / (0.48 + f.lobDelay));
   const hue = f.qte === 'miss' ? '#ff735d' : f.qte === 'hit' ? '#66ffad' : '#fff3d6';
@@ -12469,6 +12487,14 @@ function finishContact() {
   if (f.lob && f.timing === 'early' && f.t >= f.throwT) return cancelLob(f);
   if (f.lob && f.timing === 'late' && f.t >= f.release) return lateLob(f);
   if (f.lob && f.t >= 0.48 && !f.qte) {
+    // The ordered channel delivers any outstanding tap before the guest's
+    // cutoff acknowledgement. Bound the wait if the peer goes away.
+    if (onlineRole === 'host' && off === cpu && !f.closedLob) {
+      f.awaitLob = true;
+      f.waitLob = 0;
+      nextSend = 0;
+      return;
+    }
     missGlass(f);
     return;
   }
@@ -12913,7 +12939,7 @@ function rememberZone() {
   if (off !== cpu || (phase !== 'finish' && phase !== 'gather')) return;
   const f = off.fin;
   historyZone.push({ stepAge: off.entry?.load, time: f?.t ?? hold, pressure, zone: f?.zone ?? zone() });
-  if (historyZone.length > 12) historyZone.shift();
+  if (historyZone.length > (f?.lob ? 48 : 12)) historyZone.shift();
 }
 function rememberRelease(m) {
   if (!Number.isFinite(m.mark) || m.id !== attemptId) return;
@@ -13202,6 +13228,14 @@ function shotDrag(p, dt) {
 }
 // @RR/SIM | Fixed substeps and movement integration
 function simulation(dt) {
+  if (phase === 'finish' && off.fin?.awaitLob) {
+    const f = off.fin;
+    f.waitLob += dt;
+    if (!f.closedLob && f.waitLob < 0.20) return;
+    f.awaitLob = false;
+    missGlass(f);
+    return;
+  }
   for (let p of players) {
     p.px = p.x;
     p.pz = p.z;
@@ -15731,7 +15765,7 @@ function render(now) {
       swipeContact(dt);
       if (onlineRole && now >= nextSend) {
         sendFrame();
-        nextSend = now + 32;
+        nextSend = now + (preciseMotion() ? 15 : 32);
       }
     }
     clearLine.visible = clearNeeded && phase !== 'dead';
@@ -17398,7 +17432,13 @@ const { openOnline, closeLobby, transmit, netFail } = (() => {
 // CHUNK: 11 NET (sync) + 12 BOOT (modes)
 // Frame sync, guest rendering/input, match mode entry points.
 // ============================================================
-const NET_VERSION = 7;
+// Protocol 8 includes ankle joints, reaction state and the displayed lob sample.
+const NET_VERSION = 8;
+let displayedLob = null, guestLobSent = -1, guestLobClosed = -1;
+function resetOnlineLob() {
+  displayedLob = null;
+  guestLobSent = guestLobClosed = -1;
+}
 let onlineRole = '',
   matchRules = { ...config },
   remoteInput = {},
@@ -17488,6 +17528,7 @@ function leaveMatch() {
   onlineRole = '';
   closeLobby();
   frameData = null;
+  resetOnlineLob();
   remoteInput = {};
   netFx = [];
   netSounds = [];
@@ -17500,6 +17541,7 @@ function leaveMatch() {
   syncAudio();
 }
 function netConnected(role) {
+  resetOnlineLob();
   setMusicContext('game', true);
   freestyle = false;
   $('score').style.display = '';
@@ -17539,7 +17581,7 @@ const objects = [
     p.head,
     p.ring,
     p.shadow,
-    ...p.legs.flatMap((l) => [l.shoe, l.thigh, l.shorts, l.hem, l.shin, l.sock, l.knee]),
+    ...p.legs.flatMap((l) => [l.shoe, l.thigh, l.shorts, l.hem, l.shin, l.sock, l.knee, l.shoe.children[1]]),
     ...p.arms.flatMap((a) => [a.upper, a.lower, a.elbow, a.hand, a.wrist, a.cap]),
   ]),
 ];
@@ -17567,6 +17609,12 @@ function packTransforms(objects) {
   }
   return result;
 }
+// Use the host's final, post-IK rig for both roles. Do not roll a second
+// reaction or apply a second easing curve to its planted hands and feet.
+function preciseMotion() {
+  return !!(off.fin?.lob || def.fin?.lob || players.some(p => p.fall > 0) ||
+    (phase === 'loose' && loose?.source === 'lob'));
+}
 function sendFrame() {
   if (onlineRole !== 'host') return;
   const transforms = packTransforms(objects);
@@ -17588,6 +17636,8 @@ function sendFrame() {
         : null,
     id: attemptId,
     transforms,
+    precise: preciseMotion(),
+    reactions: players.map(p => p.fall > 0 ? [p.breakKind, p.fallSide, p.fall, p.fallSpan] : null),
     phase,
     paused,
     off: off.id,
@@ -17621,6 +17671,8 @@ function sendFrame() {
       trick: f.trick,
       rare: f.rare,
       qte: f.qte,
+      timing: f.timing,
+      miss: !!f.miss,
       catchT: f.catchT,
     },
     stats: players.map((p) => [p.score, p.move?.t ?? p.side, p.vx, p.vz, Math.round(p.stam * 100) / 100]),
@@ -17638,7 +17690,7 @@ function guestDraw(dt) {
   if (!frameData) return;
   let arr = frameData.transforms,
     i = 0,
-    a = 1 - Math.exp(-dt * 55);
+    a = frameData.precise ? 1 : 1 - Math.exp(-dt * 55);
   for (let o of objects) {
     o.position.lerp(netVec.set(arr[i++] / 1000, arr[i++] / 1000, arr[i++] / 1000), a);
     o.quaternion.slerp(
@@ -17650,14 +17702,7 @@ function guestDraw(dt) {
   for (let p of players) {
     p.x = p.root.position.x;
     p.z = p.root.position.z;
-    for (let l of p.legs) {
-      let joint = l.shoe.children[1];
-      if (joint) {
-        let i = l.shoe.userData.shape;
-        joint.position.set(0, [0.23, 0.163, 0.192, 0.13][i], [0.021, 0.029, 0.025, 0.028][i]);
-        joint.scale.set(0.059, 0.064, 0.062);
-      }
-    }
+
   }
 }
 function guestInput(action = '') {
@@ -17675,7 +17720,8 @@ function guestInput(action = '') {
     handsUp: pad.up < 0,
     stepAge: frameData?.step?.load,
     id: frameData?.id,
-    mark: off.fin?.t ?? hold,
+    mark: action === 'LobHit' && displayedLob && displayedLob.id === frameData?.id
+      ? displayedLob.time : off.fin?.t ?? hold,
   });
 }
 addEventListener('focus', () => (netWake = true));
@@ -17743,6 +17789,10 @@ function receiveNet(m) {
       }
       if (k === 'FastPullUp') {
         if (phase === 'live') shotStart(0, true);
+        return;
+      }
+      if (k === 'LobClose') {
+        if (m.id === attemptId && off.fin?.awaitLob) off.fin.closedLob = true;
         return;
       }
       if (k === 'LobHit') {
@@ -17813,6 +17863,11 @@ function receiveNet(m) {
     pad.flick = null;
   }
   off.fin = m.fin;
+  if (phase === 'finish' && off === me && m.fin?.lob && !m.fin.qte &&
+      m.fin.t >= 0.48 && guestLobClosed !== m.id) {
+    guestLobClosed = m.id;
+    guestInput('LobClose');
+  }
   def.fin = null;
   off.entry = m.step || null;
   def.entry = null;
@@ -17820,6 +17875,12 @@ function receiveNet(m) {
   for (let p of players) {
     [p.score, p.side, p.vx, p.vz, p.stam] = m.stats[p.id];
     p.stam ??= 3;
+    const reaction = m.reactions?.[p.id];
+    if (Array.isArray(reaction) && Object.hasOwn(breakClips, reaction[0]) &&
+        (reaction[1] === 1 || reaction[1] === -1) && Number.isFinite(reaction[2]) &&
+        Number.isFinite(reaction[3]) && reaction[2] > 0 && reaction[2] <= reaction[3] && reaction[3] < 3) {
+      [p.breakKind, p.fallSide, p.fall, p.fallSpan] = reaction;
+    } else p.fall = 0;
   }
   clock = m.clock;
   if (netTypes.includes(m.netStyle) && m.netStyle !== netType) {
