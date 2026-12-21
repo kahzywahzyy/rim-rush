@@ -4,7 +4,7 @@ Every shipped build is saved here, labeled, and never overwritten.
 
 ## Current build
 
-**1.20** — see [`1.20/`](1.20/) and [`../VERSION`](../VERSION).
+**1.21** — see [`1.21/`](1.21/) and [`../VERSION`](../VERSION).
 
 The live game is always the root [`index.html`](../index.html) on `main`,
 served at https://kahzywahzyy.github.io/rim-rush/
@@ -58,3 +58,4 @@ and note the rollback in its `BUILD.md`.
 | [1.18](1.18/) | 2026-12-20 | base `63065ff` | Delta map and level selection, unique shot clocks, glossy Sunset reflections, comic shader restored, dev tools removed. See [1.18/BUILD.md](1.18/BUILD.md). |
 | [1.19](1.19/) | 2026-12-20 | base `82a2c3a` | Sunset Park court renamed Starlight Court (court paint + map selection), Orbit City Comets center-court logo, teams unchanged, old map saves migrate. See [1.19/BUILD.md](1.19/BUILD.md). |
 | [1.20](1.20/) | 2026-12-20 | base `3e33e3e` | Starlight Court park overhaul: animated night sky, skyline, court and hoop recolors. Delta map and level selection (live since 1.18) preserved; Miami Sunset overhaul excluded. See [1.20/BUILD.md](1.20/BUILD.md). |
+| [1.21](1.21/) | 2026-12-20 | base `d5d32e3` | Big update: Vintage Star Court skybox, clean UI + Calm UI, animation transition engine, 6 dunk variants, music A–E, squeak/whistle removed, Sunset Court third court, optimization, Bug Squad pass. See [1.21/BUILD.md](1.21/BUILD.md). |

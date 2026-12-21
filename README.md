@@ -39,14 +39,42 @@ Specs and design notes are in `docs/`; the original Codex upload is preserved as
 ## Builds
 
 Shipped builds are saved and labeled in [`builds/`](builds/). The current
-build is **1.20** (see [`VERSION`](VERSION)); every shipped build after that
+build is **1.21** (see [`VERSION`](VERSION)); every shipped build after that
 increments: 1.6, 1.7, 1.8, ... Rules and the build index are in
 [`builds/README.md`](builds/README.md).
 
 ## Credits
 
 - Basketball model reference: “Low Poly Cartoon Basketball Ball Free” by chroma3d, [Sketchfab](https://sketchfab.com/3d-models/low-poly-cartoon-basketball-ball-free-555627427c054e3fa163a57f540e1b34), CC BY 4.0.
-- Dribble sound: Blankened, [Freesound](https://freesound.org/people/Blankened/sounds/505628/), CC0.
 
+Music
+
+"Funked Up" by Joth — CC0 (public domain dedication), via OpenGameArt.
+Credit to Joth — opengameart.org/users/joth — @Joth_Music
+Source: https://opengameart.org/content/funked-up
+Edited for looping and loudness-normalized.
+
+Funk Game Loop Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Edited for looping and loudness-normalized.
+
+C-Funk Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Edited for looping and loudness-normalized.
+
+Dirt Rhodes Kevin MacLeod (incompetech.com)
+Licensed under Creative Commons: By Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+Edited for looping and loudness-normalized.
+
+"Funk Trunk" by Ketsa, Free Music Archive, licensed under CC BY 4.0 http://creativecommons.org/licenses/by/4.0/
+Edited for looping and loudness-normalized.
+
+Sound
+
+"BasketballBounce.wav" by Blankened — CC0, via Freesound.
+https://freesound.org/people/Blankened/sounds/505628/
 
 [Team locations and future court ideas](docs/team-locations.md)
