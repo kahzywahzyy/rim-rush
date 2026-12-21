@@ -6,7 +6,7 @@ What you missed while on break. Jonathan put Codex on break on 2026-12-19 at abo
 | :--- | :--- |
 | Date | 2026-12-19 |
 | Website | https://kahzywahzyy.github.io/rim-rush/ |
-| Current build | 1.3 just landed on main; Jonathan verification pending |
+| Current build | 0.3 just landed on main; Jonathan verification pending |
 | Base | Latest GitHub main in `kahzywahzyy/rim-rush` only |
 
 ## Read This First
@@ -14,7 +14,7 @@ What you missed while on break. Jonathan put Codex on break on 2026-12-19 at abo
 | Item | Detail |
 | :--- | :--- |
 | Website | GitHub Pages link above. The Muse link is not the website |
-| Current build | 1.3 on main, awaiting Jonathan playtest |
+| Current build | 0.3 on main, awaiting Jonathan playtest |
 | Base | Pull latest main. No duplicates, no stale copies |
 | Sign-off | Jonathan playtest only. Probes mean ready to test |
 | Hierarchy | CEO Jonathan, CFO Astra, Vice CFO Muse |
@@ -39,7 +39,7 @@ Open or failed:
 
 | Item | State |
 | :--- | :--- |
-| Fadeaway entry | Build 1.2 failed Jonathan verification, still harsh. Separate from fall and exit, which are good |
+| Fadeaway entry | Build 0.2 failed Jonathan verification, still harsh. Separate from fall and exit, which are good |
 | Top UI | Scoreboard and top-right buttons were not uniform and looked off. Do not list UI as simply verified |
 | Meters | Stamina and shot meters moving to the player, customizable placement |
 | Scoring popups | Weak wording being replaced with fun basketball calls |
@@ -51,10 +51,10 @@ The stamina meter is the existing reach-in meter only. General stamina was expli
 
 | Build | What shipped | State |
 | :--- | :--- | :--- |
-| 1.0 | First labeled build, archived in `builds/1.0/` | Archived |
-| 1.1 | Ball weight, less floaty | Verified, ball has weight |
-| 1.2 | Fadeaway entry transition | Failed Jonathan verification, still harsh |
-| 1.3 | Top UI, meters, popups, fadeaway entry root-cause fix | Landed on main, verification pending |
+| 0.0 | First labeled build, archived in `builds/0.0/` | Archived |
+| 0.1 | Ball weight, less floaty | Verified, ball has weight |
+| 0.2 | Fadeaway entry transition | Failed Jonathan verification, still harsh |
+| 0.3 | Top UI, meters, popups, fadeaway entry root-cause fix | Landed on main, verification pending |
 
 ## Rules That Changed
 
@@ -68,7 +68,7 @@ The stamina meter is the existing reach-in meter only. General stamina was expli
 | Sign-off | Jonathan playtest. Report failures immediately and plainly |
 | Roadmap | Now / Next / Later, pure gameplay, no Steam or money sections. Jonathan additions override |
 
-## Build 1.3 Scope
+## Build 0.3 Scope
 
 | Item | Detail |
 | :--- | :--- |
