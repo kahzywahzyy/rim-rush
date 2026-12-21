@@ -4,7 +4,7 @@ Every shipped build is saved here, labeled, and never overwritten.
 
 ## Current build
 
-**0.26** — see [`0.26/`](0.26/) and [`../VERSION`](../VERSION).
+**0.27** — see [`0.27/`](0.27/) and [`../VERSION`](../VERSION).
 
 The live game is always the root [`index.html`](../index.html) on `main`,
 served at https://kahzywahzyy.github.io/rim-rush/
@@ -64,3 +64,4 @@ and note the rollback in its `BUILD.md`.
 | [0.24](0.24/) | 2026-12-20 | base `0798777` | Turbo-only fast pull-up jumper (RT+RS-up, 300ms window removed), court ambience layers (no reverb). See [0.24/BUILD.md](0.24/BUILD.md). |
 | [0.25](0.25/) | 2026-12-20 | base `547b38e` | Post fade only (LB+turbo+shot; post no-turbo static), combo stepback/pull-up fix on canonical, ambience removed entirely (CEO-scrapped), music untouched. See [0.25/BUILD.md](0.25/BUILD.md). |
 | [0.26](0.26/) | 2026-12-20 | base `4a27bac` | Lob timer backboard circle uniform UI, timing unchanged; bug-fix regression pass. See [0.26/BUILD.md](0.26/BUILD.md). |
+| [0.27](0.27/) | 2026-12-21 | 61510dd | Momentum-based ankle breakers, missed steals, self-lob timing and live rebounds. See [0.27/BUILD.md](0.27/BUILD.md). |
