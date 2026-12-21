@@ -11468,7 +11468,7 @@ const lobRing = document.createElement('canvas');
 lobRing.width = lobRing.height = 256;
 lobRing.hidden = true;
 lobRing.style.cssText =
-  'position:fixed;top:31%;left:50%;transform:translate(-50%,-50%);width:clamp(94px,18vmin,148px);pointer-events:none;z-index:6';
+  'position:fixed;left:50%;top:50%;transform:translate(0,-50%);width:clamp(136px,23vmin,188px);height:auto;pointer-events:none;z-index:6;background:transparent';
 lobRing.setAttribute('aria-label', 'Self-lob timing');
 document.body.appendChild(lobRing);
 const ringPen = lobRing.getContext('2d');
@@ -11476,36 +11476,56 @@ function drawLobRing(f) {
   const active = !!(f?.lob && off === me && !paused && !homeOpen && !lobbyOpen);
   if (lobRing.hidden === active) lobRing.hidden = !active;
   if (!active) return;
+  // Hover beside the backboard (rim 0,3.05,0; board front z=-.42, half-width 1.07):
+  // project a point just off the board's right edge, clamp on-screen.
+  const anchor = projPx(1.14, 3.35, -0.42),
+    w = lobRing.offsetWidth || 96;
+  lobRing.style.left = cl(anchor[0], 8, max(8, innerWidth - w - 8)) + 'px';
+  lobRing.style.top = cl(anchor[1], w / 2 + 8, max(w / 2 + 8, innerHeight - w / 2 - 8)) + 'px';
   const c = ringPen,
     angle = (t) => -pi / 2 + 2 * pi * cl((t + f.lobDelay) / (0.48 + f.lobDelay));
   const hue = f.qte === 'miss' ? '#ff735d' : f.qte === 'hit' ? '#66ffad' : '#fff3d6';
   c.clearRect(0, 0, 256, 256);
-  function disc(x, y, r, color) {
-    c.beginPath();
-    c.arc(x, y, r, 0, 2 * pi);
-    c.fillStyle = color;
-    c.fill();
-  }
-  function arc(start, end, color) {
+  // Same outline/green format as the regular shot meter (paintShot layered
+  // strokes + butt ticks), drawn as a full circle.
+  c.lineCap = 'butt';
+  function arc(start, end, color, w) {
+    if (end <= start) return;
     c.beginPath();
     c.arc(128, 128, 96, start, end);
     c.strokeStyle = color;
-    c.lineWidth = 21;
+    c.lineWidth = w;
     c.stroke();
   }
-  disc(128, 128, 118, '#10192fea');
-  arc(0, 2 * pi, '#41516b');
-  arc(angle(f.center - f.zone), angle(f.center + f.zone), '#50ff9f');
-  const t = angle(f.qte ? f.mark : f.t),
-    x = 128 + 96 * cos(t),
-    y = 128 + 96 * sin(t);
-  disc(x, y, 16, '#10192f');
-  disc(x, y, 11, hue);
+  function tick(a, len, w, color) {
+    c.beginPath();
+    c.moveTo(128 + (96 - len / 2) * cos(a), 128 + (96 - len / 2) * sin(a));
+    c.lineTo(128 + (96 + len / 2) * cos(a), 128 + (96 + len / 2) * sin(a));
+    c.strokeStyle = color;
+    c.lineWidth = w;
+    c.stroke();
+  }
+  const mark = f.qte ? f.mark : f.t,
+    inside = abs(mark - f.center) <= f.zone;
+  arc(0, 2 * pi, '#ffffff', 38);
+  arc(0, 2 * pi, '#18253b', 30);
+  arc(angle(-f.lobDelay), angle(mark), shotColors[config.inkColor] || shotColors.Gold, 22);
+  if (inside && mark > f.center - f.zone) arc(angle(f.center - f.zone), angle(mark), '#baffd6', 22);
+  arc(angle(f.center - f.zone), angle(f.center + f.zone), '#47ff96', 24);
+  tick(angle(f.center), 34, 5, '#fff3d6');
+  tick(angle(mark), 48, 9, '#000000');
+  tick(angle(mark), 42, 6, inside ? '#47ff96' : '#fff3d6');
   c.fillStyle = hue;
+  c.strokeStyle = '#000000';
+  c.lineJoin = 'round';
   c.textAlign = 'center';
-  c.font = '900 62px Arial';
+  c.font = '900 62px Impact,Arial';
+  c.lineWidth = 8;
+  c.strokeText(pad.active ? (pad.ps ? '△' : 'Y') : 'L', 128, 140);
   c.fillText(pad.active ? (pad.ps ? '△' : 'Y') : 'L', 128, 140);
-  c.font = 'bold 22px Arial';
+  c.font = 'bold 22px Impact,Arial';
+  c.lineWidth = 5;
+  c.strokeText(f.qte === 'miss' ? 'MISS' : f.qte === 'hit' ? 'GREEN' : 'DUNK', 128, 173);
   c.fillText(f.qte === 'miss' ? 'MISS' : f.qte === 'hit' ? 'GREEN' : 'DUNK', 128, 173);
 }
 function drawMeter() {
