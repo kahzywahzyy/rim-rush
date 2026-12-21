@@ -5239,7 +5239,6 @@ function setMap(name) {
   sunsetGlossFX.uniforms.courtMap.value = sc ? scCourtTex.map : sunsetCourt.map;
   sunsetReflectionReady = false;
   if (activeHoop) setHoop(activeHoop, true);
-  window.setCourtAudio?.(name); // ambience crossfade (local only)
 }
 // Selectable hoop system (Lane B prototype, local only): both hoop designs are
 // swappable builder functions returning {group,net,tick,reset}. Coordinator can
@@ -8207,56 +8206,6 @@ for (const c of ball.children) freezeStatic(c);
     levels();
   }
 
-  // Ambience (CEO approved presented only): court beds+layers under music,
-  // external audio/amb-*.mp3.b64, fetch on court switch, 1.5s crossfade.
-  // No reverb/convolver/wet added; SFX path untouched. Local only, never relayed.
-  const AMBIENCE = {
-    Delta: ['amb-delta-bed', 'amb-delta-wind'],
-    'Sunset Court': ['amb-sunset-bed', 'amb-sunset-train', 'amb-sunset-ac'],
-    'Starlight Court': ['amb-starlight-bed', 'amb-starlight-traffic'],
-  };
-  let ambBus, ambCourt = '', ambToken = 0;
-  const ambCache = {}, ambLive = [];
-  function ambienceTarget() {
-    const prefs = typeof config === 'undefined' ? {} : config;
-    return Math.max(0, Math.min(1, prefs.ambience ?? 0.6));
-  }
-  function applyAmbience() {
-    if (!ctx || !ambBus) return;
-    const target = ambienceTarget();
-    ambBus.gain.setTargetAtTime(target, ctx.currentTime, 0.05);
-    if (target <= 0) return; // slider 0 downloads nothing
-    const court = ambCourt || 'Starlight Court';
-    if (ambLive.some((x) => x.court === court && !x.fading)) return;
-    const token = ++ambToken;
-    for (const name of AMBIENCE[court] || []) {
-      const load = ambCache[name] || (ambCache[name] = fetch('audio/' + name + '.mp3.b64')
-        .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
-        .then((s) => { const b = atob(s.trim()), u = new Uint8Array(b.length);
-          for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; })
-        .then((data) => ctx.decodeAudioData(data))
-        .catch(() => { delete ambCache[name]; console.warn('[rr-audio] ambience failed:', name); return null; }));
-      load.then((buf) => {
-        if (!buf || token !== ambToken || ambienceTarget() <= 0) return;
-        const src = ctx.createBufferSource(), g = ctx.createGain();
-        src.buffer = buf; src.loop = true;
-        g.gain.setValueAtTime(0, ctx.currentTime);
-        g.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.5);
-        src.connect(g); g.connect(ambBus); src.start();
-        ambLive.push({ court, src, g, fading: false });
-      });
-    }
-    // fade out other courts over 1.5s then stop
-    for (const x of ambLive) if (x.court !== court && !x.fading) {
-      x.fading = true;
-      x.g.gain.cancelScheduledValues(ctx.currentTime);
-      x.g.gain.setValueAtTime(x.g.gain.value, ctx.currentTime);
-      x.g.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.5);
-      try { x.src.stop(ctx.currentTime + 1.6); } catch (e) {}
-      setTimeout(() => { const i = ambLive.indexOf(x); if (i >= 0) ambLive.splice(i, 1); }, 1700);
-    }
-  }
-  function setCourtAudio(court) { ambCourt = court; applyAmbience(); }
   // name: [file, gain, fade-out start in seconds (0 = play out), rate jitter]
   const SAMPLES = {
     bounce: ['dribble', 0.8, 0, 0.028], // Blankened CC0 bounce; rate jitter so repeats don't machine-gun
@@ -8316,7 +8265,6 @@ for (const c of ball.children) freezeStatic(c);
     gain(master, enabled && !document.hidden && !away ? 0.85 : 0);
     gain(bus, Math.max(0, Math.min(1, prefs.sfx ?? 0.75)));
     applyMusic();
-    applyAmbience();
   }
   function unlock() {
     away = false;
@@ -8343,9 +8291,6 @@ for (const c of ball.children) freezeStatic(c);
         musicGain = ctx.createGain();
         musicGain.gain.value = 0;
         musicGain.connect(master);
-        ambBus = ctx.createGain();
-        ambBus.gain.value = 0;
-        ambBus.connect(master);
         const room = ctx.createDelay(),
           wall = ctx.createBiquadFilter(),
           wet = ctx.createGain();
@@ -8573,7 +8518,6 @@ for (const c of ball.children) freezeStatic(c);
   window.sound = play;
   window.toggleAudio = toggle;
   window.setMusicContext = setMusicContext;
-  window.setCourtAudio = setCourtAudio;
   window.addEventListener(
     'keydown',
     (e) => {
@@ -9508,7 +9452,7 @@ function hints() {
     '</kbd>Confirm</span><span><kbd>' +
     drive +
     '</kbd>Resume</span></div>' +
-    '</div><p class="ctlNote">Chain moves late to cancel into the next. Hold RS down for a planted pull-up, or hold RT with RS down for a stepback jumper. Hold RT with RS up for a fast pull-up. Release in green; hold RS sideways for a sidestep, center before lift to cancel, flick opposite in green. Move away from the basket while shooting to fade, including in the post. Double tap for an open lob, tap again in green.</p>';
+    '</div><p class="ctlNote">Chain moves late to cancel into the next. Hold RS down for a planted pull-up, or hold RT with RS down for a stepback jumper. Hold RT with RS up for a fast pull-up. Release in green; hold RS sideways for a sidestep, center before lift to cancel, flick opposite in green. Fadeaways only come from the post: hold LB and RT with RS down (keyboard: post key, turbo and shot key). Post shot without turbo is a static jumper. RT with RS down alone is a stepback jumper. Double tap for an open lob, tap again in green.</p>';
   if (phase === 'loose')
     return [a[5] + ' Dive', a[0] + ' Dash', a[2] + (freestyle ? ' Ball back' : ' Rebound')];
   return off === me
@@ -10099,14 +10043,32 @@ function pollPadInner(dt) {
       }
       if (phase === 'live' && !pad.shoot) {
         let last = pad.flickDir;
+        // Step9 BUG-028: a combo flick consumes the RS gesture (flickDir dot
+        // gate), so rotating/holding into a vertical shot-hold never created
+        // a flick and the DOWN_HOLD shot branches were unreachable until the
+        // stick centered. Re-arm a shot-only flick in a vertical hold
+        // direction regardless of the dot gate; marked rearm so releasing it
+        // early cannot fire a duplicate dribble move.
+        let shotHold =
+          ry > 0.86 || (ry < -0.86 && (pad.turbo || down('ShiftLeft') || down('ShiftRight')));
         if (
           !pad.flick &&
           !(pad.turbo && ry < -0.55 && range(me) <= RESTRICTED) &&
           r > 0.63 &&
-          (pad.neutral || (last && performance.now() - last.t > 70 && (rx * last.x + ry * last.y) / r < 0.35))
+          (pad.neutral ||
+            shotHold ||
+            (last && performance.now() - last.t > 70 && (rx * last.x + ry * last.y) / r < 0.35))
         ) {
           pad.neutral = false;
-          pad.flick = { x: rx / r, y: ry / r, sx: rx / r, sy: ry / r, r, dt: 0 };
+          pad.flick = {
+            x: rx / r,
+            y: ry / r,
+            sx: rx / r,
+            sy: ry / r,
+            r,
+            dt: 0,
+            rearm: !pad.neutral && shotHold && !!last,
+          };
         }
         let f = pad.flick;
         if (f) {
@@ -10116,13 +10078,13 @@ function pollPadInner(dt) {
             f.x = rx / r;
             f.y = ry / r;
           }
-          if (!posting && spinArc(f, rx, ry, r)) {
+          if (!posting && !f.rearm && spinArc(f, rx, ry, r)) {
             if (abs(f.arc) > 4.05) {
               dribbleMove(f.arc > 0 ? 'KeyX' : 'KeyZ');
               pad.flick = pad.flickDir = null;
               pad.neutral = false;
             }
-          } else if (!posting && r > 0.63 && f.dt > 0.05 && (rx * f.sx + ry * f.sy) / r < 0.35) {
+          } else if (!posting && !f.rearm && r > 0.63 && f.dt > 0.05 && (rx * f.sx + ry * f.sy) / r < 0.35) {
             pad.flickDir = { x: f.x, y: f.y, t: performance.now() };
             if (pad.turbo && f.y < -0.55 && range(me) <= RESTRICTED && hypot(me.vx, me.vz) < 2.4) {
               pad.standLatch = true;
@@ -10164,7 +10126,6 @@ function pollPadInner(dt) {
             pad.flick = pad.flickDir = null;
             pad.neutral = false;
           } else if (
-            !posting &&
             !clearNeeded &&
             !carry &&
             !me.jump &&
@@ -10187,6 +10148,11 @@ function pollPadInner(dt) {
             }
             pad.flick = null;
             pad.flickDir = null;
+          } else if (f.rearm && (r < 0.4 || f.dt >= 0.16)) {
+            // Re-armed shot-hold released early / no shot branch matched:
+            // clear only, never a duplicate dribble move.
+            pad.flick = null;
+            pad.flickDir = { x: f.x, y: f.y, t: performance.now() };
           } else if (r < 0.4 || f.dt >= 0.16) {
             let wasPosting = posting;
             if (
@@ -12560,15 +12526,30 @@ function shotStart(sideDir = 0, fastPull = false) {
     } else guestInput('Space');
     return;
   }
-  if (sideDir && (posting || off.stun || off.dive || range(off) <= CFG.restricted)) return;
+  if (sideDir && ((posting && sideDir !== BACK_STEP) || off.stun || off.dive || range(off) <= CFG.restricted)) return;
   if (phase !== 'live' || off.jump > 0 || clearNeeded || carry) return;
   let posted = posting;
   const turboHeld =
     off === me
       ? pad.turbo || down('ShiftLeft') || down('ShiftRight')
       : !!(onlineRole && remoteInput.turbo);
-  const fast = !!fastPull && turboHeld;
-  const planted = fast || fastPull || (sideDir === BACK_STEP && !turboHeld);
+  // CEO fade rule v2 (corrected): fadeaways ONLY from post, and turbo
+  // decides in post — post + turbo + shot (pad RS down/button, keyboard
+  // post key + turbo + shot key, host+guest) = post fadeaway; post shot
+  // WITHOUT turbo = static jumper. Inside the restricted arc the
+  // hook/dunk finish paths keep owning the shot. Outside post:
+  // static/pull-up/fast/stepback unchanged.
+  const postFadeCombo = posted && turboHeld && range(off) > CFG.restricted;
+  const stickStarted = sideDir === BACK_STEP || !!fastPull;
+  const fast = !!fastPull && turboHeld && !postFadeCombo;
+  const planted = !postFadeCombo && (fast || fastPull || (sideDir === BACK_STEP && !turboHeld));
+  if (postFadeCombo) {
+    // Release follows the input that started it: RS-down stick return,
+    // RS-up stick return, button/key release handled by their callers.
+    if (off === me && sideDir === BACK_STEP) pad.shoot = 'stick';
+    if (off === me && fastPull) pad.shoot = 'stickUp';
+    sideDir = 0;
+  }
   if (planted) {
     sideDir = 0;
     if (off === me) pad.shoot = fastPull ? 'stickUp' : 'stick';
@@ -12608,9 +12589,12 @@ function shotStart(sideDir = 0, fastPull = false) {
   const retreatSpeed = (off.vx * off.x + off.vz * off.z) / shotRadius;
   const retreatInput = (inputX * off.x + inputZ * off.z) / shotRadius;
   const retreat =
-    !planted &&
-    retreatSpeed > 0.38 &&
-    (off === cpu && !onlineRole ? retreatSpeed > 1.5 : retreatInput > 0.24);
+    postFadeCombo ||
+    (posted &&
+      off === cpu &&
+      !onlineRole &&
+      !planted &&
+      retreatSpeed > 1.5);
   entry.postFade = posted && retreat;
   const hook = posted && !entry.postFade && range(off) < 3.1;
   let willFinish =
@@ -12692,7 +12676,7 @@ function shotStart(sideDir = 0, fastPull = false) {
     chainTime = max(chainTime, 1.1);
   }
   if (off.fade && !off.gatherBall) off.gatherBall = off.root.worldToLocal(ball.position.clone());
-  entry.stickPull = fastPull ? 'fast' : planted;
+  entry.stickPull = postFadeCombo ? (fastPull ? 'fast' : stickStarted) : fastPull ? 'fast' : planted;
   entry.fastPull = fast;
   if (planted) {
     aim = fast ? FAST_PULL_AIM : 0.54;
@@ -15821,7 +15805,6 @@ let config = {
     byTwo: true,
     difficulty: 'normal',
     music: 0.7,
-    ambience: 0.6,
     sfx: 0.75,
     halftone: true,
     calmUI: false,
@@ -15923,7 +15906,7 @@ try {
       if (
         rrOptions[k]?.includes(v) ||
         (k === 'number' && typeof v === 'string' && /^\d{1,2}$/.test(v)) ||
-        ((k === 'sfx' || k === 'music' || k === 'ambience') && typeof v === 'number' && v >= 0 && v <= 1)
+        ((k === 'sfx' || k === 'music') && typeof v === 'number' && v >= 0 && v <= 1)
       )
         obj[k] = v;
     }
@@ -16155,7 +16138,6 @@ const rrNames = {
   difficulty: 'CPU level',
   sfx: 'Court sounds',
   music: 'Music',
-  ambience: 'Ambience',
   halftone: 'Delta film',
   calmUI: 'Calm UI',
   map: 'Map',
@@ -16185,7 +16167,7 @@ function rrRow(k) {
     title = rrNames[k],
     v = rrPage === 'locker' ? look[k] : locked ? matchRules[k] : config[k],
     content = '';
-  if (k === 'sfx' || k === 'music' || k === 'ambience')
+  if (k === 'sfx' || k === 'music')
     content =
       '<input aria-label="' +
       title +
@@ -16399,7 +16381,7 @@ function rrBuild(i = 0) {
                   '</button><h3>Court</h3>' +
                   ['map'].map(rrRow).join('') +
                   '<h3>Audio &amp; display</h3>' +
-                  ['sfx', 'ambience', 'halftone', 'calmUI'].map(rrRow).join('')) +
+                  ['sfx', 'music', 'halftone', 'calmUI'].map(rrRow).join('')) +
               '<button data-row class="rrAction" data-back>' +
               rrIcon('back') +
               (rrPaused ? 'Back to pause' : 'Main menu') +
@@ -16441,7 +16423,7 @@ function rrAdjust(dir, choice) {
     currentBallStyle = look;
   }
   if (k === 'halftone' && printing !== obj[k]) togglePrint();
-  if (k === 'sfx' || k === 'music' || k === 'ambience') syncAudio(k === 'music');
+  if (k === 'sfx' || k === 'music') syncAudio(k === 'music');
   if (k === 'calmUI') rrCalm();
   if (k === 'netStyle') {
     selectNet(obj[k]);
@@ -16543,7 +16525,7 @@ rrPanel.oninput = (e) => {
     input.value = input.value.replace(/\D/g, '');
     look.number = input.value || '00';
     dressPlayer(me, look);
-  } else if (k === 'sfx' || k === 'music' || k === 'ambience') {
+  } else if (k === 'sfx' || k === 'music') {
     config[k] = +input.value / 100;
     input.nextElementSibling.textContent = input.value + '%';
     syncAudio(false);
