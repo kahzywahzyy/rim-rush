@@ -4,7 +4,7 @@ Every shipped build is saved here, labeled, and never overwritten.
 
 ## Current build
 
-**0.30** — see [`0.30/`](0.30/) and [`../VERSION`](../VERSION).
+**0.31** — see [`0.31/`](0.31/) and [`../VERSION`](../VERSION).
 
 The live game is always the root [`index.html`](../index.html) on `main`,
 served at https://kahzywahzyy.github.io/rim-rush/
@@ -68,3 +68,4 @@ and note the rollback in its `BUILD.md`.
 | [0.28](0.28/) | 2026-12-21 | 9faf45e | Online ankle-breaker animation and self-lob timing sync (protocol 8). See [0.28/BUILD.md](0.28/BUILD.md). |
 | [0.29](0.29/) | 2026-12-21 | 6652361 | Sunset Court concrete, Horizon Glass and Mesa Steel backboards with amber shot clocks. See [0.29/BUILD.md](0.29/BUILD.md). |
 | [0.30](0.30/) | 2026-12-21 | merge | White mesh net all courts, Sunset clocks themed, Join Room split, version UI, bug/animation/review merge. See [0.30/BUILD.md](0.30/BUILD.md). |
+| [0.31](0.31/) | 2026-12-21 | merge | Overhaul: UI fixes, court fixes, reflection off Sunset/Delta, Starlight ground removed, code cleanup, optimization. See [0.31/BUILD.md](0.31/BUILD.md). |
