@@ -1,0 +1,8 @@
+{
+ "move": "quick_turnaround_fade_v2",
+ "variant": "quick-turnaround",
+ "shimmy_sec": 0.2,
+ "fakes": 1,
+ "sell_ry_rad": -0.26,
+ "note": "v2 sequential legs; QA in REPORT-quick-turnaround-v2.md"
+}
