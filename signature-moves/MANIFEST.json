@@ -1,0 +1,428 @@
+{
+ "generated": "2026-12-26",
+ "note": "Second-pass (v2) signature move trajectories. Irving authored but render/QA was paused before completion - unverified. Miller excluded: its v2_curl is a first-pass variant, not second pass. Remaining players not yet second-passed.",
+ "players": [
+  "bird",
+  "booker",
+  "brunson",
+  "butler",
+  "curry",
+  "davis",
+  "dirk",
+  "doncic",
+  "durant",
+  "edwards",
+  "embiid",
+  "garnett",
+  "george",
+  "giannis",
+  "haliburton",
+  "harden",
+  "irving",
+  "iverson",
+  "jokic",
+  "jordan",
+  "kareem",
+  "kawhi",
+  "kobe",
+  "lebron",
+  "lillard",
+  "mitchell",
+  "morant",
+  "shai",
+  "tatum",
+  "trae"
+ ],
+ "files": [
+  {
+   "player": "bird",
+   "file": "moves/bird/tilted_sidecatapult_dwell_pullup_v2.json",
+   "bytes": 100477,
+   "sha256": "3755a6f472d41b57af8733bb6c07b6ac2d8220458f16bfcf52b05e4fb2ec645f"
+  },
+  {
+   "player": "bird",
+   "file": "moves/bird/tilted_sidecatapult_v2.json",
+   "bytes": 76662,
+   "sha256": "e78efd2b53e90d5e482837cb0d54a330419928c45b52d5790ce1ace73cb17fa4"
+  },
+  {
+   "player": "booker",
+   "file": "moves/booker/textbook_12pullup_v2.json",
+   "bytes": 95290,
+   "sha256": "3448f5c8ee407b6d80d2b88c901a3fd3711d4b9c37572653b789b7bc68dd6a55"
+  },
+  {
+   "player": "booker",
+   "file": "moves/booker/textbook_catch_v2.json",
+   "bytes": 74609,
+   "sha256": "ccddc0b9e5daaca567507c1710f7dfc50e7ee60db997b4cc74849f817f6dd6c3"
+  },
+  {
+   "player": "brunson",
+   "file": "moves/brunson/crafty_lefty_catch_v2.json",
+   "bytes": 93583,
+   "sha256": "bbb4c7db96ec2cf29dfd90f2eefe330f466305ab4152e2090d8348bed37277bc"
+  },
+  {
+   "player": "brunson",
+   "file": "moves/brunson/shot_crafty_lefty_pullup_v2.json",
+   "bytes": 95361,
+   "sha256": "7a05d4b6e132a73e502802adacbd305b57097888c6d94726befca356e8a17e09"
+  },
+  {
+   "player": "butler",
+   "file": "moves/butler/power_wing_iso_jab_v2.json",
+   "bytes": 100050,
+   "sha256": "4ffafb29bc7f11ecc1ccb178465355386368ccdafab656014b2b05c6deb8d169"
+  },
+  {
+   "player": "butler",
+   "file": "moves/butler/power_wing_set_v2.json",
+   "bytes": 79544,
+   "sha256": "0b8e4b9b79fe793221c5478b96dfd7b86837a9f0b41521a8ecb6ee202644303f"
+  },
+  {
+   "player": "curry",
+   "file": "moves/curry/quickdip_onemotion_v2.json",
+   "bytes": 77367,
+   "sha256": "17eb638fd918412c20c408c4fa28f9338ae0ec725eb36f9cd1e7a38240d78f6c"
+  },
+  {
+   "player": "curry",
+   "file": "moves/curry/quickdip_stepback_v2.json",
+   "bytes": 89040,
+   "sha256": "46f984308e2c1b84d3daa68ff9262522692cebfb55794a2c13ae6e6fa850bd72"
+  },
+  {
+   "player": "davis",
+   "file": "moves/davis/tall_faceset_highrelease_v2.json",
+   "bytes": 79505,
+   "sha256": "ef0b986f887dd422730f7497b8b86bf0ec42525ba2e4ee1840996c7bf1fecf2e"
+  },
+  {
+   "player": "davis",
+   "file": "moves/davis/tall_faceset_jab_onedribble_v2.json",
+   "bytes": 109158,
+   "sha256": "89c25c6c585f1553ada88b368db873f2adf306f3dc75ce4d2cb641b6fea2d3aa"
+  },
+  {
+   "player": "dirk",
+   "file": "moves/dirk/higharc_elbowhoist_v2.json",
+   "bytes": 80467,
+   "sha256": "31957ded4c54680209b847e8ff82e942560f799a1b00887a7087b75c6e413691"
+  },
+  {
+   "player": "dirk",
+   "file": "moves/dirk/oneleg_kneeshield_fade_v2.json",
+   "bytes": 100227,
+   "sha256": "3b1dc402e31c422df1163a27437e618d9322094395def4f9794a99cef967f7a9"
+  },
+  {
+   "player": "doncic",
+   "file": "moves/doncic/slowpace_shortstep_back_v2.json",
+   "bytes": 99351,
+   "sha256": "d82884b764ac14e9f585295d1eb1fe580624fdc062bffbc30a53c775ed700c29"
+  },
+  {
+   "player": "doncic",
+   "file": "moves/doncic/slowpace_shortstep_v2.json",
+   "bytes": 74042,
+   "sha256": "4f957d0e6eeaafffd70855394d797f8efa363838743199fcdf41799c51cdcb05"
+  },
+  {
+   "player": "durant",
+   "file": "moves/durant/highset_weakside_fade_v2.json",
+   "bytes": 105187,
+   "sha256": "c4237918e274a23c26e8411235abffc16411899f70d38e7ca2406e7e33cc34fc"
+  },
+  {
+   "player": "durant",
+   "file": "moves/durant/highset_weakside_lift_v2.json",
+   "bytes": 88396,
+   "sha256": "823b2659b29c3121f0192a1c66c7ed3a6c905283d04962115a5fe019d7abacdb"
+  },
+  {
+   "player": "edwards",
+   "file": "moves/edwards/explosive_rise_stepback_v2.json",
+   "bytes": 99608,
+   "sha256": "65ea5a818d639ea1978be856c0abdca3af812f16e254140d0b3fb2f097047c91"
+  },
+  {
+   "player": "edwards",
+   "file": "moves/edwards/explosive_rise_v2.json",
+   "bytes": 78058,
+   "sha256": "8baa7fb11f7577312f1204c6f82044213269037a687d878bf437e60d6419cfcb"
+  },
+  {
+   "player": "embiid",
+   "file": "moves/embiid/elbow_fade_kick_v2.json",
+   "bytes": 99538,
+   "sha256": "39a099847ce6c3c37483be7b85adb488036e9dcfc8571147b3f1edff4ea6f994"
+  },
+  {
+   "player": "embiid",
+   "file": "moves/embiid/elbow_middie_hesi_v2.json",
+   "bytes": 78341,
+   "sha256": "cc14e2e10cb001c9e0cfcdf0e37c779eeefdc3ab2be005df935020b03ec05247"
+  },
+  {
+   "player": "garnett",
+   "file": "moves/garnett/highrelease_elbowpop_v2.json",
+   "bytes": 88668,
+   "sha256": "1f6d85dc37fe5d27cd576dd8983646eb0b9e431223476e64d193b006f18ec17e"
+  },
+  {
+   "player": "garnett",
+   "file": "moves/garnett/quick_turnaround_fade_v2-params.json",
+   "bytes": 195,
+   "sha256": "f193915fd4b8ee4f34b688efdb3a88a78641cd0b393dbaef4dfe9e65a9e94618"
+  },
+  {
+   "player": "garnett",
+   "file": "moves/garnett/quick_turnaround_fade_v2.json",
+   "bytes": 102103,
+   "sha256": "332014f6eb2330792ef32883b545185195ed819131292f9437268e5dc1914c5c"
+  },
+  {
+   "player": "garnett",
+   "file": "moves/garnett/shimmy_turnaround_fade_v2-params.json",
+   "bytes": 166,
+   "sha256": "97b31fb1dcdb085850d5c678a6b75d74a9c00e0dc701845a5ef36142e52eb81b"
+  },
+  {
+   "player": "garnett",
+   "file": "moves/garnett/shimmy_turnaround_fade_v2.json",
+   "bytes": 223293,
+   "sha256": "84176a34be6c9bf3f5453cb1351bb4aa8cef06683ea9787688547eae8ddb5cbc"
+  },
+  {
+   "player": "george",
+   "file": "moves/george/shot_fluid_onemotion_catch_v2.json",
+   "bytes": 84483,
+   "sha256": "2b604a876ec6b770e5be43cff205ca8e6e8b038b87f73607bb7f1a020735bf73"
+  },
+  {
+   "player": "george",
+   "file": "moves/george/shot_fluid_onemotion_stepback_v2.json",
+   "bytes": 85390,
+   "sha256": "2358b18fc0595f23923fa0ece541858d3aaca669d71a7f8a49bd9b01206f4a3d"
+  },
+  {
+   "player": "giannis",
+   "file": "moves/giannis/longlever_catchhold_dwell_v2.json",
+   "bytes": 99127,
+   "sha256": "cdb8c6ef2aa0148a3f4dd1ad8851fb0f996963517c9a4dfbc819d0b1c1a9e01f"
+  },
+  {
+   "player": "giannis",
+   "file": "moves/giannis/longlever_lateaccel_v2.json",
+   "bytes": 83738,
+   "sha256": "1dcc7ec7629f43adb31782c7f27326fd54912c53c8879c1140d5d55b7f9cfae5"
+  },
+  {
+   "player": "haliburton",
+   "file": "moves/haliburton/low_push_catch_v2.json",
+   "bytes": 74520,
+   "sha256": "34e6d2de5abd311dae423f0ab16d65f46ad9ea4971d06d01066c5174903a942c"
+  },
+  {
+   "player": "haliburton",
+   "file": "moves/haliburton/low_push_stepback_v2.json",
+   "bytes": 95228,
+   "sha256": "13b29352197a264a0df8dfe13112bda540ade2f35ff46bdc98bc6319c5d67f62"
+  },
+  {
+   "player": "harden",
+   "file": "moves/harden/lefty_lull_stepback_v2.json",
+   "bytes": 94789,
+   "sha256": "851f462c5099c2280f12972e86693729a2b0c0b3329d17c9fbf134ce1d1282f7"
+  },
+  {
+   "player": "harden",
+   "file": "moves/harden/lefty_square_onemotion_catch_v2.json",
+   "bytes": 80202,
+   "sha256": "cdf0c0a4b81658c427796a056df579c8bd5136ab375e8f49d40cd515b19b2268"
+  },
+  {
+   "player": "irving",
+   "file": "moves/irving/delayed_lift_catch_v2.json",
+   "bytes": 78788,
+   "sha256": "73062489cce543708887481d4220fb5988f904b0b9c5c6e6c55fb2f1d520478f"
+  },
+  {
+   "player": "irving",
+   "file": "moves/irving/delayed_lift_stepback_v2.json",
+   "bytes": 96651,
+   "sha256": "b06c358a2ca7c7cd2e67ea2516db8649e68138f1e64b760332eb5330a197ff13"
+  },
+  {
+   "player": "iverson",
+   "file": "moves/iverson/low_hang_snap_pullup_v2.json",
+   "bytes": 99724,
+   "sha256": "47facea30c0b02a93aedc43c9ac3a20a7f74ea94698899a9ac46a9f4321e8dd6"
+  },
+  {
+   "player": "iverson",
+   "file": "moves/iverson/quickrise_highset_v2.json",
+   "bytes": 83904,
+   "sha256": "7d5501810899836761fe72f1185543409407a5e2ed42b7bfe6c0c267cdd2d331"
+  },
+  {
+   "player": "jokic",
+   "file": "moves/jokic/catapult_higharc_v2.json",
+   "bytes": 83277,
+   "sha256": "0a20cbbd999c55714cdd423268f65d015e4db629d499483bef1870706714decd"
+  },
+  {
+   "player": "jokic",
+   "file": "moves/jokic/oneleg_behindhead_fade_v2.json",
+   "bytes": 100623,
+   "sha256": "76b500fc4d9199e92821fffcc4ae42c769d72b8ac73eb65cb8cfb2d647a83842"
+  },
+  {
+   "player": "jordan",
+   "file": "moves/jordan/apex_triple90_fade_v2.json",
+   "bytes": 105460,
+   "sha256": "6caf4b4015c2fde34c2f923480c39baf5cd53258e2c8eb606b63759e1222cfdd"
+  },
+  {
+   "player": "jordan",
+   "file": "moves/jordan/apex_triple90_v2.json",
+   "bytes": 82412,
+   "sha256": "99d86eb5e82834c38f003b11ba666b48a54673555b9983ed63f6b87737105f9a"
+  },
+  {
+   "player": "kareem",
+   "file": "moves/kareem/sideways_sky_release_v2.json",
+   "bytes": 100466,
+   "sha256": "65fc67d9327d64f06d94feef1fbd929103be4df49bdf9bad050551ceba59dce2"
+  },
+  {
+   "player": "kareem",
+   "file": "moves/kareem/tall_turnaround_bank_v2.json",
+   "bytes": 92401,
+   "sha256": "5d7685985df4877b69346406ade59db2037c3521de2757fd127f67e7e6892c53"
+  },
+  {
+   "player": "kawhi",
+   "file": "moves/kawhi/shot_compact_high_set_catch_v2.json",
+   "bytes": 78737,
+   "sha256": "3ef13d413f637af55bdb444b4e8919564337a1721392e4a5b838b0edb4a1149a"
+  },
+  {
+   "player": "kawhi",
+   "file": "moves/kawhi/shot_compact_high_set_stepback_v2.json",
+   "bytes": 90955,
+   "sha256": "e7397a63b7e97053f1756a7572b4092dfe429f30ebb3602830c8186e1ba8c7e9"
+  },
+  {
+   "player": "kobe",
+   "file": "moves/kobe/high_back_jumper_v2.json",
+   "bytes": 89279,
+   "sha256": "6c3e87a60add999e3ef032a610eadbca12bccf253c639831ad9af52019859124"
+  },
+  {
+   "player": "kobe",
+   "file": "moves/kobe/planted_hold_post_fade_v2.json",
+   "bytes": 95569,
+   "sha256": "15eb025a51e5ac93bf4afb8d9449f9501ba43fb9d436a2c04d92ce810c70e0a5"
+  },
+  {
+   "player": "kobe",
+   "file": "moves/kobe/post_turnaround_fade_v2.json",
+   "bytes": 112834,
+   "sha256": "dfa861bb49d67932af30f55892de39221c38cb586506fc8501acdbf552b888ee"
+  },
+  {
+   "player": "lebron",
+   "file": "moves/lebron/power_compact_lean_v2.json",
+   "bytes": 77408,
+   "sha256": "b4911ac72b4bccec35ec2d57d4c48c7a9a5ea74752438272a15ec516fd1ea623"
+  },
+  {
+   "player": "lebron",
+   "file": "moves/lebron/power_stepback3_v2.json",
+   "bytes": 94544,
+   "sha256": "c4b9fb7d8b231871249f11a52b09d0789713f5f5a52e6adb7e32876dab2356e0"
+  },
+  {
+   "player": "lillard",
+   "file": "moves/lillard/deep_onemotion_v2.json",
+   "bytes": 74142,
+   "sha256": "b68062eafa0d37431eb86fa5bbfe8542c9582746205d88a49f5dee0517287478"
+  },
+  {
+   "player": "lillard",
+   "file": "moves/lillard/deep_stepback_onemotion_v2.json",
+   "bytes": 89478,
+   "sha256": "85f269a07227c20f0fe220a659df115f665ecac03a0da4e674865d78efd1061c"
+  },
+  {
+   "player": "mitchell",
+   "file": "moves/mitchell/elevator_arc_stepback_v2.json",
+   "bytes": 85023,
+   "sha256": "4935fd435c35d565de6b01d4b16b85e292d4b0e6a1847ffbc4c39c6b84823e26"
+  },
+  {
+   "player": "mitchell",
+   "file": "moves/mitchell/elevator_arc_v2.json",
+   "bytes": 84126,
+   "sha256": "f00ffe7c0dd31faf70c7f1b6b1a19f7b1031d82684b06dc5b3ec9aa73fac60ff"
+  },
+  {
+   "player": "morant",
+   "file": "moves/morant/lowpush_twohand_stepback_v2.json",
+   "bytes": 84582,
+   "sha256": "c252d96f58a6608738d15fcf27200f2d9a79d7c3ec92473ea59b5f335beb3219"
+  },
+  {
+   "player": "morant",
+   "file": "moves/morant/lowpush_twohand_v2.json",
+   "bytes": 77981,
+   "sha256": "fe161ce284d4abd629f4250a9dfc49fd403ba36ccc52c8f55611095c8e82eb24"
+  },
+  {
+   "player": "shai",
+   "file": "moves/shai/calm_brake_stepback_v2.json",
+   "bytes": 99596,
+   "sha256": "bb231e78eafab5456d3606c0ca3757d08298a4e811d78ba5b895803063019090"
+  },
+  {
+   "player": "shai",
+   "file": "moves/shai/calm_brake_v2.json",
+   "bytes": 73431,
+   "sha256": "48f7b56ef39a1a6a9bd06ae8759c4f956132563cf2f1572538282012e7b86fa2"
+  },
+  {
+   "player": "tatum",
+   "file": "moves/tatum/sidestep_straightpath_elbowpop_v2.json",
+   "bytes": 104164,
+   "sha256": "40d7c18b2f0bf23113edf3b2ea593318dd7487bd1d84516f2bff8dd9982fe28c"
+  },
+  {
+   "player": "tatum",
+   "file": "moves/tatum/straightpath_elbowpop_v2.json",
+   "bytes": 83119,
+   "sha256": "888dac5600361a4917432de663e9429d04481b3d658b204282f0688dcc03c0b5"
+  },
+  {
+   "player": "trae",
+   "file": "moves/trae/deep_hinge_deep_pullup_v2.json",
+   "bytes": 85064,
+   "sha256": "31e32db3955e3671acd920d50f04628ccf0674ab27e6f8bdecaadb7b1f297934"
+  },
+  {
+   "player": "trae",
+   "file": "moves/trae/deep_hinge_onemotion_catch_v2.json",
+   "bytes": 78985,
+   "sha256": "fedebb0ca455f0f3d3098fb4a631f62ffd4ea62b00f06d2b3497fdf9878c5127"
+  },
+  {
+   "player": "trae",
+   "file": "moves/trae/deep_hinge_stepback_v2.json",
+   "bytes": 85167,
+   "sha256": "88c055f1690c99cf678de2d367e8bfb31f947b10045c260883296251c4d2a852"
+  }
+ ]
+}
