@@ -11,6 +11,8 @@ Test controller, CPU and guest paths when changing shared actions. Preserve embe
 Layout: styles and markup, then Three.js and PeerJS, then the game script.
 Game sections in source order (search by name, independent of line numbers):
   REMASTER | Depth effects, cloth, rigs and contacts
+  FOUR | Online four-player rooms
+  DUO | Local half-court game
   LAB | Shooting form browser and preview
   CONFIG | Simulation constants and math
   RENDER | Renderer, geometry and transforms
@@ -416,7 +418,7 @@ article button.focused {
   padding: 1.75em 0;
 }
 #rr.home .rrBody {
-  width: 18.6em;
+  font-size:max(12px,.87em);width: 20em;
 }
 #rr .rrStamp,
 #rr .rrMeta,
@@ -15799,6 +15801,7 @@ onkeyup = (e) => {
 };
 onblur = () => {
   keys.clear();
+  if(duo){duo.keys.clear();if(!four)duo.pause=true;return}
   if(lab.active)return;
   if (homeOpen || lobbyOpen) return;
   if (phase !== 'ready' && phase !== 'over') menu(true);
@@ -15926,6 +15929,8 @@ function render(now) {
   netStale(now, netWake);
   netWake = false;
   last = now;
+  if(room4.open){requestAnimationFrame(render);return}
+  if(duo){duoTick(dt);requestAnimationFrame(render);return;}
   if(lab.active){labTick(dt);requestAnimationFrame(render);return;}
   pollPad(dt);
   if (lobbyOpen) {
@@ -16846,11 +16851,11 @@ function rrBuild(i = 0) {
             ? '<h1><span>RIM' +
               ballMark +
               '</span><span>RUSH</span></h1>' +
-              ['Play CPU', 'Freestyle', 'Play online', 'Locker room', 'Settings','Shot lab']
+              ['Play CPU', 'Freestyle', 'Play online', 'Locker room', 'Settings','Shot lab','2v2 local','2v2 online']
                 .map(
                   (s, j) =>
                     '<button data-row class="rrAction">' +
-                    rrIcon(['play', 'free', 'online', 'locker', 'settings','lab'][j]) +
+                    rrIcon(['play', 'free', 'online', 'locker', 'settings','lab','free','online'][j]) +
                     s +
                     rrIcon('right') +
                     '</button>',
@@ -16889,7 +16894,7 @@ function rrBuild(i = 0) {
               (rrPaused ? 'Back to pause' : 'Main menu') +
               '</button>';
   rrPanel.innerHTML =
-    '<div class="rrBody"><div class="rrStamp"><i></i> Delta Vipers &nbsp; / &nbsp; 1 on 1</div>' +
+    '<div class="rrBody"><div class="rrStamp"><i></i> Delta Vipers &nbsp; / &nbsp; 1v1 + 2v2</div>' +
     html +
     '</div>';
   rrSelect(i);
@@ -16990,6 +16995,8 @@ function rrAct() {
       },
       openSettings,
       openShotLab,
+      startDuo,
+      openFour,
     ][rrIndex]();
     return;
   }
@@ -17137,7 +17144,7 @@ function menuPad(b, prevB, lx, lz) {
 // CHUNK: 11 NET (lobby, PeerJS room codes, manual invite)
 // Signaling/lobby only. Host sim remains authoritative; guest sends input intents.
 // ============================================================
-const BUILD = '0.32'; // display only; NET_VERSION is the compat gate. Bump at ship.
+const BUILD = '0.33'; // display only; NET_VERSION is the compat gate. Bump at ship.
 let lobbyOpen = false;
 // Room-code online via PeerJS signaling; manual invite fallback below.
 const { openOnline, closeLobby, transmit, netFail } = (() => {
@@ -18697,6 +18704,600 @@ function formForPlayer(p){
  if(p===me)return selectedShotStyle();
  const i=isHost()?remoteLook?.shot031:0;
  return Number.isInteger(i)&&i>=0&&i<=25?i:0;
+}
+
+// Half-court ball simulation. Positions are in court units and time in seconds.
+function duoClaim(D,i) {
+  D.owner=i;
+  D.air=null;
+  if(i<2) D.control=i;
+  D.dribbleTime=0;
+  const p=D.players[i];
+  Object.assign(D.ball,{x:p.x,y:1.2+p.jump,z:p.z});
+}
+function duoTakeoff(p,h) {
+  p.duoUp=Math.sqrt(h*19.62);
+}
+function duoPass(D,kind='chest') {
+  if(D.owner<0 || D.air || !['bounce','chest','lob'].includes(kind))return false;
+  const from=D.owner,to=from^1,s=D.players[from],r=D.players[to];
+  const len=Math.hypot(s.x-r.x,s.z-r.z);
+  const dur=Math.min(.94,Math.max(.22,len/(kind==='lob'?8:kind==='bounce'?10:14))+(kind==='lob'?.38:0));
+  const start={x:s.x,y:1.34+s.jump,z:s.z};
+  const goal={x:r.x,y:kind==='lob'?2.18:1.26,z:r.z};
+  D.air={kind:'pass',type:kind,from,to,start,goal,dur,t:0};
+  D.owner=-1;
+  Object.assign(D.ball,start);
+  D.msg=kind==='lob'?'Lob · Shoot for alley-oop':kind==='bounce'?'Bounce pass':'Chest pass';
+  return true;
+}
+function duoFinish(D,i,kind,start) {
+  const p=D.players[i],d=Math.hypot(p.x,p.z),close=kind!=='shot';
+  let pressure=0;
+  for(let k=(i<2?2:0);k<(i<2?4:2);k++){
+    const a=D.players[k];
+    pressure=Math.max(pressure,Math.min(1,Math.max(0,1-Math.hypot(a.x-p.x,a.z-p.z)/1.85)*(1+.6*a.jump)));
+  }
+  const odds=kind==='dunk'?.97-.26*pressure:kind==='putback'?.87-.35*pressure:
+    Math.max(.1,.87-.044*d-.40*pressure);
+  const make=Math.random()<odds;
+  const theta=Math.random()*Math.PI*2;
+  const goal={x:make?0:.272*Math.sin(theta),y:3.05,z:make?0:.272*Math.cos(theta)};
+  const dur=close?.35:.49+.065*d;
+  D.air={kind,from:i,to:-1,t:0,dur,start,goal,points:d>=6.75?3:2,make,pressure};
+  D.owner=-1;
+  Object.assign(D.ball,start);
+  duoTakeoff(p,close?.82:.42);
+  D.msg=kind==='dunk'?'Alley-oop!':kind==='putback'?'Putback!':pressure>.3?'Contested shot':d>=6.75?'Three-point shot':'Jumper';
+  return true;
+}
+function duoShoot(D) {
+  if(D.air?.kind==='pass' && D.air.type==='lob'){
+    D.air.oop=true;
+    D.msg='Alley-oop queued';
+    return true;
+  }
+  if(D.owner<0 || D.air)return false;
+  const i=D.owner,p=D.players[i];
+  return duoFinish(D,i,'shot',{x:p.x,y:2.04+p.jump,z:p.z});
+}
+function duoPutback(D,i=D.control) {
+  const p=D.players[i];
+  if(!p || Math.hypot(p.x,p.z)>1.8)return false;
+  if(D.owner===i && !D.air)return duoFinish(D,i,'putback',{x:p.x,y:2.16+p.jump,z:p.z});
+  const a=D.air;
+  if(!a || a.kind!=='rebound')return false;
+  (a.tips??={})[i]=true;
+  // The tip jumper tracks the ball to its descending catch height.
+  return true;
+}
+function duoBall(D,dt) {
+  if(!(dt>0) || !Number.isFinite(dt))return;
+  // Substeps prevent a short pass or a catch window from being skipped.
+  for(let left=Math.min(dt,4);left>1e-8;left-=1/90){
+    const h=Math.min(left,1/90);
+    for(const p of D.players) {
+      if(p.jump>0 || p.duoUp>0){
+        p.duoUp=(p.duoUp||0)-9.81*h;
+        p.jump=Math.max(0,(p.jump||0)+p.duoUp*h);
+        if(!p.jump)p.duoUp=0;
+      }
+    }
+    const a=D.air,b=D.ball;
+    if(!a && D.owner>=0){
+      const p=D.players[D.owner];
+      const q=D.dribbleTime=((D.dribbleTime||0)+h*1.85)%1;
+      const side=D.owner%2?-.33:.33;
+      b.x=p.x+side*Math.cos(p.yaw)-.24*Math.sin(p.yaw);
+      b.z=p.z-side*Math.sin(p.yaw)-.24*Math.cos(p.yaw);
+      b.y=.152+1.03*(1-(q*2-1)**2)+p.jump;
+      continue;
+    }
+    if(!a){
+      b.y=Math.max(.152,b.y-5*h);
+      let closest=.94,winner=-1;
+      for(let i=0;i<4;i++){
+        const p=D.players[i],dist=Math.hypot(p.x-b.x,p.z-b.z);
+        if(b.y<=2+p.jump&&dist<closest){closest=dist;winner=i}
+      }
+      if(winner>=0){duoClaim(D,winner);D.msg='Loose ball recovered'}
+      continue;
+    }
+    a.t+=h;
+    const u=Math.min(1,a.t/a.dur),s=a.start,g=a.goal;
+    if(a.kind==='pass'){
+      const r=D.players[a.to];
+      g.x=r.x;g.z=r.z;
+      const canDunk=a.oop && Math.hypot(r.x,r.z)<=2.15;
+      if(a.type==='lob')g.y=canDunk?2.71:2.08;
+      if(a.type==='lob'&&!a.leap&&a.dur-a.t<.32){
+        a.leap=true;duoTakeoff(r,canDunk?.69:.22);
+      }
+    }
+    b.x=s.x+(g.x-s.x)*u;
+    b.z=s.z+(g.z-s.z)*u;
+    if(a.kind==='pass' && a.type==='bounce'){
+      const q=u<.58?u/.58:(1-u)/.42;
+      b.y=.152+((u<.58?s.y:g.y)-.152)*(1-q*q);
+    }else if(a.kind==='rebound'){
+      b.y=s.y+a.up*a.t-4.905*a.t*a.t;
+    }else{
+      const arc=a.kind==='pass'?(a.type==='lob'?1.52:.13):a.kind==='shot'?a.dur*a.dur*1.22625:.43;
+      b.y=s.y+(g.y-s.y)*u+4*u*(1-u)*arc;
+    }
+    if(a.kind==='rebound'){
+      let best=Infinity,winner=-1,tip=false;
+      if(a.t>a.up/9.81){
+        for(let i=0;i<4;i++){
+          const p=D.players[i],dist=Math.hypot(p.x-b.x,p.z-b.z);
+          const queued=a.tips?.[i] && Math.hypot(p.x,p.z)<=1.8;
+          if(queued && !p.jump && !p.duoUp && !a.bounces && b.y>2.1)duoTakeoff(p,.65);
+          if(dist<.94 && b.y<=(queued?2.17:1.96)+p.jump && dist<best){
+            best=dist;winner=i;tip=queued;
+          }
+        }
+      }
+      if(winner>=0){
+        duoClaim(D,winner);
+        if(tip)duoFinish(D,winner,'putback',{x:b.x,y:2.1+D.players[winner].jump,z:b.z});
+        else D.msg='Rebound';
+      }else if(u>=1){
+        b.y=.152;
+        if(a.bounces<2){
+          a.bounces++;a.up*=.61;a.start={...b};a.dur=2*a.up/9.81;a.t=0;
+          a.goal={x:b.x*.99,y:.152,z:b.z+.13};
+        }else D.air=null;
+      }
+      continue;
+    }
+    if(u<1)continue;
+    if(a.kind==='pass'){
+      const p=D.players[a.to];
+      const dunk=a.oop && Math.hypot(p.x,p.z)<=2.15;
+      const catchPoint={...b};
+      duoClaim(D,a.to);
+      if(dunk)duoFinish(D,a.to,'dunk',catchPoint);
+      else D.msg=a.oop?'Lob caught · Outside reach':'Pass complete';
+    }else if(a.make){
+      const team=a.from<2?0:1;
+      D.score[team]+=a.points;
+      const next=team===0?2:0;
+      // Check the ball outside the arc after every made basket.
+      for(let slot=0;slot<4;slot++){
+        const j=next^slot;
+        Object.assign(D.players[j],{x:[-1,3,-1,3][slot],z:[7.4,4.7,5.3,3][slot],vx:0,vz:0,jump:0,duoUp:0,yaw:slot<2?0:Math.PI});
+      }
+      D.control=0;D.duoBrain=null;
+      duoClaim(D,next);
+      D.msg=(team?'Opponents':'Your team')+' +'+a.points;
+    }else{
+      const angle=(Math.random()-.5)*2.2,len=.92+Math.random()*1.78,up=1.9+Math.random()*.6;
+      const goal={x:Math.sin(angle)*len,y:.152,z:Math.cos(angle)*len};
+      D.air={kind:'rebound',from:a.from,to:-1,goal,start:{...b},t:0,up,dur:(up+Math.sqrt(up*up+19.62*(b.y-.152)))/9.81,bounces:0};
+      D.msg='Off the rim · Rebound!';
+    }
+  }
+}
+
+// Half-court movement. All bot decisions are per possession, in simulation seconds.
+function duoMove(D,dt,x=0,z=0,turbo=false) {
+  if (!(dt > 0)) return;
+  const P=D.players,A=D.air,B=D.ball,o=D.owner,ctrl=D.control;
+  const m=D.duoBrain||(D.duoBrain={last:-1,side:-1,age:0,swing:0,n:0,clock:0,tip:false});
+  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  const len=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), rim=p=>Math.hypot(p.x,p.z);
+  m.clock+=dt;
+  if(o!==m.last) {
+    m.last=o; m.age=0;
+    if(o>=0){
+      if((o>>1)!==m.side)m.swing=0;
+      m.side=o>>1;
+      m.n++;m.tip=false;
+      m.wing=P[o].x>.5?-1:P[o].x<-.5?1:(m.n%2?1:-1);
+      m.attack=m.n%4;
+    }
+  }
+  if(A&&A.kind==='shot')m.swing=0;
+  m.age+=dt;
+  const receiver=A&&A.kind==='pass'?A.to:-1;
+  const focus=o>=0?o:(receiver>=0?receiver:-1);
+  const attacking=focus>=0?focus>>1:-1;
+  const mark=[2,3,0,1];
+  if(focus>=0){
+    const a=attacking*2,b=2-a;
+    const matchup=len(P[a],P[b])+len(P[a+1],P[b+1])-len(P[a+1],P[b])-len(P[a],P[b+1]);
+    if(m.swap===undefined||Math.abs(matchup)>1.15)m.swap=matchup>0;
+    if(m.swap){mark[0]=3;mark[1]=2;mark[2]=1;mark[3]=0;}
+  }
+  const goal=A&&A.goal?A.goal:B;
+  const dish=o>=0?P[o^1]:null;
+  const opp=attacking===1?0:2;
+  const pressure=p=>Math.min(len(p,P[opp]),len(p,P[opp+1]));
+  for(let i=0;i<4;i++){
+    const p=P[i],mate=P[i^1],r=rim(p);
+    let vx=0,vz=0,faceX=0,faceZ=0;
+    if(D.human){
+      const u=D.human[i],scale=(u.turbo?5.18:3.95)/Math.max(1,Math.hypot(u.x,u.z));
+      vx=u.x*scale;vz=u.z*scale;
+      if(focus<0||i!==focus){faceX=B.x;faceZ=B.z}
+    } else if(i===ctrl){
+      const v=(turbo?5.18:3.95)/Math.max(1,Math.hypot(x,z));
+      vx=x*v;vz=z*v;
+      if(focus>=2){faceX=P[focus].x;faceZ=P[focus].z;}
+      else if(focus<0){faceX=B.x;faceZ=B.z;}
+    } else {
+      let gx=p.x,gz=p.z,speed=4;
+      if(i===receiver){
+        gx=goal.x;gz=goal.z;faceX=B.x;faceZ=B.z; if(A.type==='lob'&&A.oop){gx=p.x<0?-.54:.54;gz=.74;speed=5.1;}
+      } else if(focus<0){
+        const loose=!A||A.kind==='rebound';
+        const tx=loose?goal.x:0,tz=loose?goal.z:1.15;
+        const first=Math.hypot(p.x-tx,p.z-tz)<=Math.hypot(mate.x-tx,mate.z-tz);
+        gx=tx+(first?0:(mate.x>tx?-1.05:1.05));
+        gz=tz+(first?0:.8);speed=loose?5.05:3.7;
+        faceX=B.x;faceZ=B.z;
+      } else if(i===o){
+        // Shoulder past the primary defender, then square up for the finish.
+        const d=P[mark[i]],lean=p.x-d.x;
+        const side=Math.abs(lean)>.25?Math.sign(lean):-m.wing;
+        if(m.attack===2&&r>5.2&&m.age<1.05) {
+          gx=p.x+side*1.1;gz=Math.min(8.2,p.z+.85);speed=2.7;
+        }else{
+          const cut=r>2.4&&len(p,d)<2.15;
+          gx=cut?p.x+side*1.85:-m.wing*.62;
+          gz=cut?p.z-1.5:1.03;speed=cut?4.2:3.55;
+        }
+      } else if((i>>1)===attacking){
+        // Space weak side, then back-cut when the handler stays high.
+        const h=P[focus],side=h.x>1?-1:h.x< -1?1:m.wing||1;
+        const cut=rim(h)>3.7 && (m.age+((i+1)%2)*.3)%5.4>1.3 && (m.age+((i+1)%2)*.3)%5.4<3.65;
+        gx=side*(cut?.75:5.25);gz=cut?1.05:(rim(h)<3?5.35:3.55);
+        speed=cut?4.9:3.55;faceX=h.x;faceZ=h.z;
+      } else {
+        // Position between the assignment and rim. Hedge toward the ball on a drive.
+        const h=P[focus],a=P[mark[i]],ar=Math.max(.3,rim(a)),on=a===h;
+        const gap=Math.min(ar*.55,on?.94:1.23);
+        gx=a.x*(1-gap/ar)+a.vx*.12;
+        gz=a.z*(1-gap/ar)+a.vz*.12;
+        if(!on&&rim(h)<3.4){gx+=.26*(h.x-gx);gz+=.26*(h.z-gz);}
+        faceX=a.x;faceZ=a.z;speed=on?4.45:3.95;
+      }
+      const dx=clamp(gx,-6.65,6.65)-p.x,dz=clamp(gz,.42,9.96)-p.z;
+      const k=Math.min(6.8,speed/Math.max(.001,Math.hypot(dx,dz)));
+      vx=dx*k;vz=dz*k;
+    }
+    const ease=1-Math.exp(-dt*(D.human||i===ctrl?16:10));
+    p.vx+=(vx-p.vx)*ease;p.vz+=(vz-p.vz)*ease;
+    p.x+=p.vx*dt;p.z+=p.vz*dt;
+    const dx=p.x-faceX,dz=p.z-faceZ;
+    if(dx*dx+dz*dz>.01){
+      const da=Math.atan2(dx,dz)-p.yaw;
+      p.yaw+=Math.atan2(Math.sin(da),Math.cos(da))*(1-Math.exp(-dt*15));
+    }
+  }
+  for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){
+    const a=P[i],b=P[j],d=len(a,b);
+    if(d>=.73)continue;
+    const dx=d?(a.x-b.x)/d:1,dz=d?(a.z-b.z)/d:0;
+    const push=(.73-d)*.5;
+    a.x+=push*dx;a.z+=push*dz;b.x-=push*dx;b.z-=push*dz;
+  }
+  for(const p of P){
+    p.x=clamp(p.x,-6.7,6.7);p.z=clamp(p.z,.4,10);
+    if(p.x*p.vx>0&&Math.abs(p.x)>=6.7)p.vx=0;
+    if((p.z<=.4&&p.vz<0)||(p.z>=10&&p.vz>0))p.vz=0;
+  }
+  if(D.human)return;
+  if(A&&A.kind==='rebound'&&!m.tip&&A.t>A.dur*.2){
+    const i=len(P[2],B)<len(P[3],B)?2:3;
+    if(rim(P[i])<1.8&&len(P[i],B)<1.55){m.tip=true;duoPutback(D,i);}
+  }
+  if(receiver>=2 && A.type==='lob' && !A.oop && rim(P[receiver])<=2.1)duoShoot(D);
+  if(A||o<0||o===ctrl||m.age<.46)return;
+  const h=P[o],r=rim(h),space=pressure(h),open=pressure(dish);
+  if(r<1.78 || (r<7.9&&space>1.9&&m.age>.76) || m.age>2.67 ||
+     (m.attack===2&&m.age>1.13&&r>5.2)){
+    duoShoot(D);return;
+  }
+  if(m.swing<2&&m.age>.69&&len(h,dish)>1.65&&
+     (open>space+.48 || (m.swing===0&&m.attack!==2&&m.age>1.06&&r>3.2))){
+    m.swing++;
+    duoPass(D,rim(dish)<2.1&&r>3?'lob':space<1.25?'bounce':'chest');
+  }
+}
+
+// @RR/DUO | Local half-court prototype, independent of network and ranked state
+let duo=null,duoModels;
+const duoUI=document.createElement('section');
+duoUI.hidden=true;
+duoUI.id='duoHUD';
+duoUI.innerHTML=`<style>
+body.twoAside>:not(#duoHUD):not(#gl){display:none!important}
+#duoHUD{position:fixed;inset:0;pointer-events:none;text-align:center;z-index:302;color:#fff3d6;font:italic bold clamp(12px,1.6vw,22px)/1.4 Arial;text-transform:uppercase}
+#duoHUD header,#duoHUD footer,#duoHUD output{position:absolute;left:50%;transform:translateX(-50%) skewX(-7deg);padding:.45em 1.2em;background:#10192fee;box-shadow:0 3px #ff773e;white-space:nowrap}
+#duoHUD header{top:2%;left:auto;right:2%;transform:skewX(-7deg);font-size:1.14em}
+#duoHUD footer{bottom:2%;font-size:.76em;white-space:normal;width:min(94%,80em)}
+#duoHUD output{top:auto;bottom:15%;color:#5bf3ed;font-size:.82em;box-shadow:none}
+#duoHUD button{position:absolute;top:2%;left:2%;pointer-events:auto;border-radius:0;padding:.6em;transform:skewX(-7deg);background:#fff3d6;color:#10192f;font:inherit;border:0}
+</style><header></header><output></output><footer></footer><button>‹ Exit</button>`;
+document.body.append(duoUI);
+duoUI.querySelector('button').onclick=()=>duoAction('Escape');
+function startDuo(){
+ if(onlineRole||lab.active)return;
+ keys.clear();closeHome();paused=false;startFreestyle(false);
+ if(!duoModels){
+  duoModels=[player(0),player(0),player(1),player(1)];
+  duoModels.forEach((p,i)=>{dressPlayer(p,{team:i<2?2:clubNames.length-1,edition:2,skin:[1,3,2,4][i],number:['01','06','23','11'][i],hair:i,shoe:1});sunlit(p.root,true)});
+ }
+ for(const p of players)for(const o of [p.root,p.ring,p.shadow])o.visible=false;
+ duo={players:[[-1,7.4],[3,4.7],[-1,5.3],[3,3]].map(([x,z],i)=>({x,z,vx:0,vz:0,yaw:i<2?0:pi,jump:0,walk:0})),score:[0,0],owner:0,control:0,ball:{x:-1,y:1,z:7.4},air:null,msg:'First to 11',buttons:pad.buttons.slice(),keys:new Set(),fov:cam.fov};
+ duoUI.hidden=false;document.body.classList.add('twoAside');
+}
+function duoExit(){
+ if(!duo)return;
+ for(const p of duoModels)for(const o of [p.root,p.shadow,p.ring])o.visible=false;
+ cam.fov=duo.fov;resize();pad.buttons=duo.buttons.slice();duo=null;duoUI.hidden=true;
+ document.body.classList.remove('twoAside');keys.clear();leaveMatch();rrSelect(6);
+}
+function duoAction(k){
+ const d=duo;if(!d)return;
+ if(four){
+  if(k==='Escape')return fStop();
+  if(k==='KeyR'&&d.over&&four.host)return fLaunch(four);
+  if(k==='KeyP'&&four.host){d.pause=!d.pause;return}
+  if(four.host)fAction(d,0,k);else fSend(four.links[0],{t:'act',k,round:four.round});
+  return;
+ }
+ if(k==='Escape')return duoExit();
+ if(k==='KeyR'&&d.over){duoExit();startDuo();return}
+ if(k==='KeyP'){d.pause=!d.pause;return}
+ if(d.pause||d.over)return;
+ if(k==='KeyQ'&&d.owner!==d.control){d.control^=1;return}
+ if(d.air?.kind==='rebound'&&k==='Space'){
+   if(!duoPutback(d))d.msg='Move closer for a putback';
+   return;
+ }
+ if(d.air?.kind==='pass'&&d.air.type==='lob'&&d.air.from<2&&k==='Space'){duoShoot(d);return}
+ if(d.owner!==d.control)return;
+ if(k==='Space')duoShoot(d);
+ else if(k==='KeyF')duoPass(d,'chest');
+ else if(k==='KeyB')duoPass(d,'bounce');
+ else if(k==='KeyL')duoPass(d,'lob');
+}
+for(const type of ['keydown','keyup'])addEventListener(type,e=>{
+ if(!duo||e.ctrlKey||e.altKey||e.metaKey)return;
+ e.stopImmediatePropagation();e.preventDefault();
+ if(type==='keyup'){duo.keys.delete(e.code);return}
+ duo.keys.add(e.code);if(!e.repeat)duoAction(e.code);
+},true);
+function duoPose(p,a,i,dt){
+ const d=duo,A=d.air,run=cl(hypot(a.vx,a.vz)/4),hit=A?.from===i&&A.kind!=='rebound',getting=A?.to===i;
+ a.walk+=dt*run*12;
+ const hip=.91+.04*run*abs(sin(a.walk));
+ p.root.visible=p.shadow.visible=true;p.ring.visible=i===d.control;
+ p.root.position.set(a.x,a.jump,a.z);p.root.rotation.y=a.yaw;p.torso.position.set(0,hip,0);p.torso.rotation.x=-.13-run*.12;
+ p.ring.position.set(a.x,.012,a.z);p.shadow.position.set(a.x,.008,a.z);
+ const local=V(d.ball.x-a.x,d.ball.y-a.jump,d.ball.z-a.z).applyAxisAngle(up,-a.yaw);
+ for(const l of p.legs){
+   const t=sin(a.walk)*l.s*run,h=V(l.s*.14,hip,0),f=V(l.s*.19,.12+.19*max(0,t)+a.jump*.18,cos(a.walk)*l.s*.35*run);
+   const k=bend(h,f,V(l.s*.25,0,-1),.46);
+   l.knee.position.copy(k);fit(l.thigh,h,k);fit(l.shorts,h,h.clone().lerp(k,.76));fit(l.hem,h.clone().lerp(k,.69),h.clone().lerp(k,.8));articulateLeg(l,k,f);
+ }
+ for(const arm of p.arms){
+   const s=arm.s,shoulder=V(s*.26,hip+.47,-.08),hand=V(s*.39,hip-.03,-.27+run*.27*s*cos(a.walk));
+   if(d.owner===i&&s===(i%2?-1:1))hand.copy(local).add(V(0,.14,0));
+   if(getting)hand.lerp(local.clone().add(V(s*.12,0,0)),cl(A.t/A.dur*1.4));
+   if(hit)hand.lerp(A.kind==='pass'?V(s*.19,1.36,-.77):V(.12*s,2.03,-.32),cl(1.4-A.t*2.1));
+   if(A?.tips?.[i])hand.set(.16*s,2.06,-.1);
+   hand.sub(shoulder).clampLength(.15,.75).add(shoulder);
+   const e=bend(shoulder,hand,V(s*.55,-1,.34),.38);
+   arm.cap.position.copy(shoulder);arm.elbow.position.copy(e);arm.hand.position.copy(hand);
+   fit(arm.upper,shoulder,e);fit(arm.lower,e,hand);fit(arm.wrist,e.clone().lerp(hand,.69),e.clone().lerp(hand,.88));
+ }
+}
+function duoTick(dt){
+ const d=duo,k=d.keys,controller=pickController(),b=controller?.b||[],prev=d.buttons;d.buttons=b.slice();
+ for(const [idx,key] of [[0,'KeyF'],[1,'KeyB'],[2,'Space'],[3,'KeyL'],[4,'KeyQ'],[9,'KeyP'],[8,'Escape']]){
+   if(b[idx]&&!prev[idx]){duoAction(d.over&&idx===0?'KeyR':key);break}
+ }
+ if(!duo)return;
+ const axis=i=>abs(controller?.a[i]||0)>.19?controller.a[i]:0;
+ const x=axis(0)+k.has('KeyD')-k.has('KeyA'),z=axis(1)+k.has('KeyS')-k.has('KeyW');
+ if(four)fTick(four,d,dt,x,z,k.has('ShiftLeft')||k.has('ShiftRight')||!!b[7]);
+ else if(!d.pause&&!d.over){
+   for(let left=dt;left>1e-7;left-=1/90){
+     const h=min(left,1/90);duoMove(d,h,x,z,k.has('ShiftLeft')||k.has('ShiftRight')||b[7]);duoBall(d,h);
+     if(max(...d.score)>=11){d.over=true;break}
+   }
+   d.players.forEach((a,i)=>duoPose(duoModels[i],a,i,dt));
+   ball.position.copy(d.ball);bs.position.set(d.ball.x,.012,d.ball.z);
+ }
+ const [us,them]=d.score;
+ duoUI.querySelector('header').textContent='You  '+us+'   /   2v2   /   '+them+'  CPU';
+ duoUI.querySelector('output').textContent=d.over?(us>them?'Victory':'Defeat')+' · '+(controller?'A / ×':'R')+' rematch':d.pause?'Paused · '+(controller?'Start':'P')+' to resume':d.msg;
+ duoUI.querySelector('footer').textContent=controller?'A/× Pass  ·  B/○ Bounce  ·  Y/△ Lob  ·  X/□ Shoot / Oop / Putback  ·  LB Switch':'WASD Move · Shift Sprint · F Pass · B Bounce · L Lob · Space Shoot / Oop / Putback · Q Switch · P Pause';
+ if(four){
+   const names=['Teal 01','Teal 06','Orange 23','Orange 11'],i=four.seat;
+   duoUI.querySelector('header').textContent='Teal '+us+' / '+them+' Orange';
+   const cue=d.air?.type==='lob'&&d.air.to===i?'Shoot now for alley-oop':d.owner===i?'Your ball':d.owner>=0?names[d.owner]+' has ball':d.air?.kind==='rebound'?'Shoot for putback':d.air?.type||'Shot';
+   duoUI.querySelector('output').textContent=names[i]+' · '+(d.over?((d.score[i>>1]>d.score[1-(i>>1)]?'Win':'Loss')+(four.host?' · R rematch':' · Waiting for host')):d.pause?'Host paused':cue);
+   duoUI.querySelector('footer').textContent=controller?'A/× Pass · B/○ Bounce · Y/△ Lob · X/□ Shoot / Oop / Putback':'WASD Move · Shift Sprint · F Pass · B Bounce · L Lob · Space Shoot / Oop / Putback'+(four.host?' · P Pause':'');
+ }
+ const back=max(1,1.5/cam.aspect);
+ cam.fov=49;cam.position.set(d.ball.x*.2,7.8*back,5.1+11.3*back);cam.lookAt(0,1.05,5.1);cam.updateProjectionMatrix();
+ drawScene();
+}
+
+// @RR/FOUR | Separate four-seat PeerJS room. The host runs the only ball simulation.
+let four=null;
+const room4=document.createElement('dialog');
+room4.id='fourRoom';
+room4.innerHTML=`<style>
+#fourRoom{color:#fff3d6;background:#141f39;border:1px solid #fff3d655;border-top:6px solid #ff773e;padding:clamp(16px,4vw,34px);width:min(92vw,490px);max-height:94dvh;margin:auto;overflow:auto;font:600 15px/1.4 Arial;box-shadow:0 15px 55px #0009}
+#fourRoom::backdrop{background:#091126ce}
+#fourRoom h2{font:italic 900 40px/1 Impact,Arial;margin:0 0 15px}
+#fourRoom b{color:#5bf3ed}
+#fourRoom button,#fourRoom input{font:bold italic 16px Arial;padding:12px 14px;color:#fff3d6;background:#273652;transform:skewX(-6deg);border:1px solid #fff3d644;border-radius:1px;text-transform:uppercase;cursor:pointer}
+#fourRoom button:hover,#fourRoom button:focus-visible,#fourRoom .prime{color:#111b32;background:#fff3d6;box-shadow:0 3px #ff773e}
+#fourRoom input{letter-spacing:.14em;width:54%;cursor:text}
+#fourRoom button:disabled{opacity:.48;cursor:default}
+#fourRoom p{margin:14px 0}
+#fourRoom [hidden]{display:none!important}
+#fourRoom strong{font:900 28px monospace;color:#5bf3ed;letter-spacing:.12em}
+#fourRoom section{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+#fourRoom article{background:#23304a;padding:12px;border-left:3px solid #5bf3ed}
+#fourRoom article:nth-child(n+3){border-color:#ff773e}
+#fourRoom output{display:block;margin:14px 0;color:#ffcf98}
+</style>
+<h2>2V2 ONLINE</h2>
+<div id="fourEntry"><button class="prime" id="fourCreate">Create room</button>
+<p>Host and first guest play together. The next two guests form the other team. First to 11.</p><p>Share only with friends. Direct connections can expose your IP address.</p>
+<input aria-label="2v2 room code" id="fourCode" maxlength="6" placeholder="Room code" autocomplete="off"> <button id="fourJoin">Join</button></div>
+<div id="fourWait" hidden><b>ROOM &nbsp;</b><strong id="fourNumber"></strong> <button id="fourCopy">Copy</button>
+<section></section><button class="prime" id="fourStart">Start game</button></div>
+<output role="status"></output><button id="fourBack">Back</button>`;
+document.body.append(room4);
+const fEl=id=>room4.querySelector('#four'+id);
+function fStatus(s){room4.querySelector('output').textContent=s}
+function fEntry(msg=''){
+ fEl('Entry').hidden=false;fEl('Wait').hidden=true;fEl('Create').disabled=fEl('Join').disabled=false;fStatus(msg);
+}
+function openFour(){
+ closeHome();keys.clear();lobbyOpen=true;fEntry();room4.showModal();
+}
+function fStop(msg){
+ const r=four;four=null;
+ if(r){clearInterval(r.timer);try{r.peer?.destroy()}catch{}}
+ if(duo)duoExit();
+ if(msg){if(homeOpen)closeHome();lobbyOpen=true;if(!room4.open)room4.showModal();fEntry(msg)}
+ else {room4.close();lobbyOpen=false;if(!homeOpen)showHome();rrSelect(7)}
+}
+room4.oncancel=e=>{e.preventDefault();fStop()};
+fEl('Back').onclick=()=>fStop();
+fEl('Create').onclick=()=>fConnect(true);
+fEl('Join').onclick=()=>fConnect(false);
+fEl('Code').onkeydown=e=>{if(e.key==='Enter')fEl('Join').click()};
+fEl('Copy').onclick=async()=>{try{await navigator.clipboard.writeText(four.code);fStatus('Code copied')}catch{fStatus('Share the six characters above.')}};
+fEl('Start').onclick=()=>{if(four?.host&&four.links.filter(c=>c?.ready4).length===3)fLaunch(four)};
+function fSend(c,m){
+ if(!c?.open)return;
+ try{c.send(m)}catch{c.close()}
+}
+function fSeats(r,seats=[true,...[1,2,3].map(i=>!!r.links[i]?.ready4)]){
+ if(r.play)return;
+ fEl('Entry').hidden=true;fEl('Wait').hidden=false;fEl('Number').textContent=r.code;
+ const count=seats.filter(Boolean).length;
+ room4.querySelector('section').innerHTML=seats.map((v,i)=>'<article>'+['Teal 01','Teal 06','Orange 23','Orange 11'][i]+'<br>'+(i===r.seat?'<b>YOU</b>':v?i?'Ready':'Host':'Waiting')+'</article>').join('');
+ fEl('Start').hidden=!r.host;fEl('Start').disabled=count!==4;
+ fStatus(count+'/4 connected · '+(count<4?'Share the code with your friends.':r.host?'Ready to play.':'Waiting for host to start.'));
+ if(r.host)r.links.forEach((c,i)=>{if(c?.ready4)fSend(c,{t:'seats',seats,seat:i})});
+}
+function fEndRound(r){
+ if(duo)duoExit();
+ r.play=false;closeHome();lobbyOpen=true;if(!room4.open)room4.showModal();
+}
+function fLaunch(r,map=config.map,hoop=config.hoop,netStyle=config.netStyle){
+ r.play=true;r.round++;r.inputs=[];r.target=null;r.next=0;
+ room4.close();lobbyOpen=false;
+ if(duo)duoExit();
+ startDuo();if(!r.host)applyRules({map,hoop,netStyle});
+ duo.human=r.inputs;duo.control=r.seat;duo.pause=false;
+ if(r.host)r.links.forEach(c=>fSend(c,{t:'go',map,hoop,netStyle,round:r.round}));
+}
+function fConnect(host){
+ if(four)return;
+ const letters='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+ const code=host?Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>letters[n%32]).join(''):fEl('Code').value.trim().toUpperCase();
+ if(!/^[A-Z2-9]{6}$/.test(code))return fStatus('Enter the six-character room code.');
+ fEl('Create').disabled=fEl('Join').disabled=true;fStatus(host?'Creating room…':'Connecting…');
+ const name='rimrush-four-v1-'+code;
+ const r=four={host,code,seat:host?0:-1,links:[],play:false,inputs:[],round:0,opened:false,created:performance.now()};
+ const fail=msg=>{if(four===r)fStop(msg)};
+ function attach(c){
+   let i=host?[1,2,3].find(n=>!r.links[n]):0;
+   if(i===undefined||r.play){c.on('open',()=>{fSend(c,{t:'full'});setTimeout(()=>c.close(),500)});return}
+   r.links[i]=c;c.last4=performance.now();
+   const drop=()=>{
+    if(four!==r||r.links[i]!==c)return;
+    delete r.links[i];
+    if(!host)return fail('Host disconnected. Rejoin with the room code.');
+    if(r.play){fEndRound(r);r.links.forEach(ch=>fSend(ch,{t:'wait'}))}
+    fSeats(r);
+   };
+   c.on('close',drop);c.on('error',drop);
+   c.on('open',()=>{if(four!==r)return c.close();if(!host)fSend(c,{t:'hello',v:1})});
+   c.on('data',m=>{
+    if(four!==r||r.links[i]!==c||!m||typeof m!=='object')return;
+    c.last4=performance.now();
+    if(host){
+     if(m.t==='hello'&&m.v===1&&!r.play){c.ready4=true;fSeats(r)}
+     if(!r.play||!duo||m.round!==r.round)return;
+     if(m.t==='move'&&Number.isFinite(m.x)&&Number.isFinite(m.z))r.inputs[i]={x:cl(m.x,-1,1),z:cl(m.z,-1,1),turbo:!!m.turbo,at:c.last4};
+     if(m.t==='act'&&['KeyF','KeyB','KeyL','Space'].includes(m.k))fAction(duo,i,m.k);
+    }else{
+     if(m.t==='full')return fail('That room is full or already playing.');
+     if(m.t==='seats'){r.seat=m.seat;fSeats(r,m.seats)}
+     if(m.t==='go'&&r.seat>0){fLaunch(r,m.map,m.hoop,m.netStyle);r.round=m.round}
+     if(m.t==='wait')fEndRound(r);
+     if(m.t==='frame'&&r.play&&m.round===r.round)r.target=m.state;
+    }
+   });
+   c.drop4=drop;
+ }
+ try{
+ const peer=r.peer=new Peer(host?name:'rrguest-'+crypto.getRandomValues(new Uint32Array(3)).join('-'),{
+   host:'0.peerjs.com',port:443,path:'/',secure:true,key:'peerjs',config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}});
+ peer.on('open',()=>{
+  if(four!==r||r.opened)return;
+  r.opened=true;
+  if(host)fSeats(r);else attach(peer.connect(name,{reliable:true,serialization:'json'}));
+ });
+ peer.on('connection',c=>{if(host&&four===r)attach(c);else c.close()});
+ peer.on('error',e=>{if(!r.play&&(!host||!r.opened))fail('Room connection failed ('+e.type+'). Check the code and retry.')});
+ peer.on('disconnected',()=>{if(four===r&&!peer.destroyed)try{peer.reconnect()}catch{}});
+ r.timer=setInterval(()=>{
+  const now=performance.now();
+  if((!r.opened||r.seat<0)&&now-r.created>22000)return fail('Connection timed out. Retry or try a different host.');
+  r.links.forEach(c=>{if(now-c.last4>18000){c.drop4();c.close()}else fSend(c,{t:'ping'})});
+ },2000);
+ }catch{fail('Could not open PeerJS. Retry in a WebRTC browser.')}
+}
+function fAction(d,i,k){
+ if(d.over||d.pause)return;
+ if(k==='Space'){
+  if(d.air?.kind==='rebound')return duoPutback(d,i);
+  if(d.air?.type==='lob'&&d.air.to===i)return duoShoot(d);
+  if(i===d.owner)duoShoot(d);
+ }else if(i===d.owner&&['KeyF','KeyB','KeyL'].includes(k))duoPass(d,k==='KeyL'?'lob':k==='KeyB'?'bounce':'chest');
+}
+function fTick(r,d,dt,x,z,turbo){
+ const now=performance.now();
+ if(r.host){
+   r.inputs[0]={x,z,turbo,at:now};
+   for(let i=0;i<4;i++)if(!r.inputs[i]||now-r.inputs[i].at>400)r.inputs[i]={x:0,z:0,at:now};
+   for(let left=dt;left>1e-7&&!d.pause&&!d.over;left-=1/90){
+     const h=min(left,1/90);duoMove(d,h,0,0,false);duoBall(d,h);d.over=max(...d.score)>=11;
+   }
+   if(now>=r.next){
+     const {players,owner,air,score,ball,msg,pause,over}=d;
+     for(const c of r.links)if(c&&(c.dataChannel?.bufferedAmount??0)<32000)fSend(c,{t:'frame',round:r.round,state:{players,owner,air,score,ball,msg,pause,over}});
+     r.next=now+32;
+   }
+ }else{
+   if(now>=r.next){fSend(r.links[0],{t:'move',round:r.round,x,z,turbo});r.next=now+30}
+   const s=r.target;
+   if(s){
+     const w=1-Math.exp(-dt*42);
+     for(let i=0;i<4;i++){
+       const a=d.players[i],p=s.players[i];a.x+=w*(p.x-a.x);a.z+=w*(p.z-a.z);
+       a.yaw+=w*Math.atan2(sin(p.yaw-a.yaw),cos(p.yaw-a.yaw));a.jump=p.jump;a.vx=p.vx;a.vz=p.vz;
+     }
+     Object.assign(d,{ball:s.ball,score:s.score,msg:s.msg,owner:s.owner,air:s.air,pause:s.pause,over:s.over});
+   }
+ }
+ d.control=r.seat;
+ d.players.forEach((a,i)=>duoPose(duoModels[i],a,i,d.pause||d.over?0:dt));
+ ball.position.copy(d.ball);bs.position.set(d.ball.x,.012,d.ball.z);
 }
 
 showHome();
